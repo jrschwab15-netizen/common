@@ -29,6 +29,20 @@ export default function CityMap({name,boundary,issues,cities,summary}:{name:stri
  const visible=mapped.filter(i=>!bounds||bounds.contains({lat:publicPoint(i.public_point)![0],lng:publicPoint(i.public_point)![1]}));
  const visibleCities=cityMarkers.filter(({point:[lat,lng]})=>!bounds||bounds.contains({lat,lng}));
  const counts=categoryCounts(visible),areas=reportAreas(visible);
+ const cityPadding=(padding:number)=>{
+  const banner=snapshot.current;
+  return banner?{top:banner.offsetTop+banner.offsetHeight+padding,right:padding,bottom:padding,left:padding}:padding;
+ };
+ const fitReportPoints=(g:CityMapsAPI,instance:CityGoogleMap,points:[number,number][])=>{
+  const extent=new g.LatLngBounds();
+  points.forEach(([lat,lng])=>extent.extend({lat,lng}));
+  const [lat,lng]=points[0];
+  const latMargin=regional ? .08 : .005;
+  const lngMargin=regional ? .11 : .007;
+  extent.extend({lat:lat-latMargin,lng:lng-lngMargin});
+  extent.extend({lat:lat+latMargin,lng:lng+lngMargin});
+  instance.fitBounds(extent,cityPadding(45));
+ };
  useEffect(()=>{
   let cancelled=false;const listeners:{remove:()=>void}[]=[];
   setReady(false);setFailed(false);setSelected(null);
@@ -46,9 +60,10 @@ export default function CityMap({name,boundary,issues,cities,summary}:{name:stri
      instance.fitBounds(extent,45);
     }
    }
-   if(!regional&&!extent.isEmpty()){cityBounds.current=extent;instance.fitBounds(extent,32);}
+   if(!regional&&!extent.isEmpty()){cityBounds.current=extent;instance.fitBounds(extent,cityPadding(32));}
+   if(!regional&&initialPoints.current.length)fitReportPoints(g,instance,initialPoints.current);
    let townCenter:{lat:number;lng:number}|null=null;
-   if(!regional){try{await loaded.importLibrary('geocoding');const result=await new g.Geocoder().geocode({address:name+', Massachusetts, USA'});if(cancelled)return;const geometry=result.results[0]?.geometry;if(geometry){if(!cityBounds.current)cityBounds.current=geometry.viewport;townCenter={lat:geometry.location.lat(),lng:geometry.location.lng()};instance.panTo(townCenter);instance.setZoom(14);}}catch{/* A directory boundary still supplies the town view if geocoding is unavailable. */}}
+   if(!regional&&!initialPoints.current.length&&!cityBounds.current){try{await loaded.importLibrary('geocoding');const result=await new g.Geocoder().geocode({address:name+', Massachusetts, USA'});if(cancelled)return;const geometry=result.results[0]?.geometry;if(geometry){cityBounds.current=geometry.viewport;townCenter={lat:geometry.location.lat(),lng:geometry.location.lng()};instance.panTo(townCenter);instance.setZoom(14);}}catch{/* The default view remains available if geocoding fails. */}}
    if(boundary){try{instance.data.addGeoJson(boundary);instance.data.setStyle({strokeColor:'#205bd6',strokeWeight:2,fillOpacity:.025,clickable:false});}catch{/* Reports stay visible if the boundary is unavailable. */}}
    let centered=false;listeners.push(instance.addListener('idle',()=>{if(cancelled)return;if(!centered&&townCenter){centered=true;instance.panTo(townCenter);instance.setZoom(14);}setBounds(instance.getBounds()||null);}));setBounds(instance.getBounds()||null);setReady(true);
   }catch{if(!cancelled)setFailed(true);}})();
@@ -160,8 +175,8 @@ export default function CityMap({name,boundary,issues,cities,summary}:{name:stri
  return <section className="city-explorer common-city-explorer" aria-labelledby="city-map-title">
   <div className="city-map-intro"><div><h2 id="city-map-title">{regional?'Published reports map':`${name} issue map`}</h2>{!regional&&<p>See reported conditions and what still needs attention.</p>}</div><span className="google-map-label">Google Maps</span></div>
   <div className="map-toolbar">
-   {regional?<button className="secondary" disabled={!ready||failed||locating} onClick={locate}>{locating?'Finding your location…':'Use my location'}</button>:<button className="secondary" disabled={!ready||failed} onClick={()=>{if(cityBounds.current)map.current?.fitBounds(cityBounds.current,32);}}>Fit city</button>}
-   <button className="secondary" disabled={!mapPoints.length||!ready||failed} onClick={()=>{const g=api.current;if(!g)return;const extent=new g.LatLngBounds();mapPoints.forEach(([lat,lng])=>extent.extend({lat,lng}));if(regional&&mapPoints.length===1){const [lat,lng]=mapPoints[0];extent.extend({lat:lat-.08,lng:lng-.11});extent.extend({lat:lat+.08,lng:lng+.11});}map.current?.fitBounds(extent,45);}}>{regional?'Fit cities':'Fit reports'}</button>
+   {regional?<button className="secondary" disabled={!ready||failed||locating} onClick={locate}>{locating?'Finding your location…':'Use my location'}</button>:<button className="secondary" disabled={!ready||failed} onClick={()=>{if(cityBounds.current)map.current?.fitBounds(cityBounds.current,cityPadding(32));}}>Fit city</button>}
+   <button className="secondary" disabled={!mapPoints.length||!ready||failed} onClick={()=>{if(api.current&&map.current)fitReportPoints(api.current,map.current,mapPoints);}}>{regional?'Fit cities':'Fit reports'}</button>
    {!regional&&<button className="secondary" disabled={!mapped.length||!ready||failed} aria-pressed={density} onClick={()=>setDensity(!density)}>Report concentrations</button>}
   </div>
   {locationStatus&&<p className="map-location-status" role="status">{locationStatus}</p>}

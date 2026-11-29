@@ -36,7 +36,8 @@ export function loadGoogleMaps():Promise<MapsAPI> {
 }
 // Additional city-map surfaces; the shared loader also serves Quick Report.
 export type CityBounds = { contains:(point:{lat:number;lng:number})=>boolean; extend:(point:{lat:number;lng:number})=>CityBounds; isEmpty:()=>boolean };
-export type CityGoogleMap = GoogleMap & { fitBounds:(bounds:CityBounds,padding?:number)=>void; getBounds:()=>CityBounds|undefined; setZoom:(zoom:number)=>void; data:{addGeoJson:(value:unknown)=>unknown;setStyle:(value:Record<string,unknown>)=>void} };
+export type CityMapPadding = number | {top:number;right:number;bottom:number;left:number};
+export type CityGoogleMap = GoogleMap & { fitBounds:(bounds:CityBounds,padding?:CityMapPadding)=>void; getBounds:()=>CityBounds|undefined; setZoom:(zoom:number)=>void; data:{addGeoJson:(value:unknown)=>unknown;setStyle:(value:Record<string,unknown>)=>void} };
 export type CityOverlay = {onAdd:()=>void;draw:()=>void;onRemove:()=>void;setMap:(map:CityGoogleMap|null)=>void;getPanes:()=>{overlayMouseTarget:HTMLElement}|null;getProjection:()=>{fromLatLngToDivPixel:(point:unknown)=>{x:number;y:number}|null;fromLatLngToContainerPixel?:(point:unknown)=>{x:number;y:number}|null}};
 export type CityMapsAPI = {
  Map:new(element:HTMLElement,options:Record<string,unknown>)=>CityGoogleMap;
