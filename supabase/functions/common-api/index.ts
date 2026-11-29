@@ -41,7 +41,7 @@ async function publishDetails(record: {id:string;photo_path:string;photo_bytes:n
  catch { fail('Choose a complete, still JPEG, PNG, or WebP photo.'); }
  const path = `reports/${await hash(`public-photo:${record.id}`)}`;
  const {error:uploadError} = await db.storage.from('approved').upload(path, clean, {contentType:mime,upsert:true});
- if (uploadError) fail('Could not prepare the public photo. Please retry.', 503);
+ if (uploadError) fail('Could not prepare the report photo. Please retry.', 503);
  const {data:status,error} = await db.rpc('publish_report_details', {
   p_id:record.id,p_derivative_path:path,p_publish_location:publishLocation,
  });
@@ -77,6 +77,11 @@ Deno.serve(async req=>{
   fail('Open the latest Quick Report page and agree to the Terms of Service before publishing.');
  }
  if (b.public_details===true && b.publish===true && ['awaiting_upload','under_review'].includes(record.status)) {
+  if (b.photo_use_acknowledged===true && !record.photo_use_acknowledged_at) {
+   const {error}=await db.from('submissions').update({photo_use_acknowledged_at:new Date().toISOString()})
+    .eq('id',record.id).is('photo_use_acknowledged_at',null);
+   if(error)fail('Could not save your photo-use acknowledgement. Please retry.',503);
+  }
   return send({id:record.id,status:await publishDetails(record,true)});
  }
  const publish=async()=>{const{data:status,error}=await db.rpc('publish_submission',{p_id:record.id});if(error)fail('Could not publish the report. Retry safely.',503);return send({id:record.id,status});};
@@ -124,32 +129,10 @@ Deno.serve(async req=>{
  if(typeof b.q!=='string'||b.q.trim().length<3||b.q.length>200)fail('Enter a street and city.');await limited('geocoder-global-second',1,1);await limited(`geocode:${network}`,25,3600);
  const provider=Deno.env.get('GEOCODER_BASE_URL');if(!provider||!provider.startsWith('https://'))fail('Address search is not configured yet. Use coordinates or move the map pin.',503);const q=encodeURIComponent(b.q);const r=await fetch(`${provider}?format=jsonv2&countrycodes=us&viewbox=-73.6,42.95,-69.85,41.2&bounded=1&limit=5&q=${q}`,{headers:{'User-Agent':'Common/0.1 (https://ourcommon.co)','Accept-Language':'en'}});if(!r.ok)fail('Address search is unavailable. Enter coordinates or move the map pin.',503);const list=await r.json();return send(list.map((p:{display_name:string;lat:string;lon:string})=>({label:p.display_name,lat:Number(p.lat),lng:Number(p.lon)})));
  }
- if(b.action==='issue-list-photos'){
-  if(!Array.isArray(b.public_ids)||b.public_ids.length<1||b.public_ids.length>40||!b.public_ids.every(uuid))fail('Invalid public case list.');
-  const {data:issues,error:issueError}=await db.from('issues').select('id,public_id')
-   .in('public_id',b.public_ids).eq('publication_status','published')
-   .or('geo_status.eq.reported_unverified,and(geo_status.eq.eligible_verified,media_approved.eq.true)');
-  if(issueError)fail('Could not load public photos.',503);
-  if(!issues.length)return send({});
-  const {data:media,error:mediaError}=await db.from('media').select('issue_id,derivative_path')
-   .in('issue_id',issues.map(issue=>issue.id)).eq('privacy_status','approved')
-   .not('derivative_path','is',null).order('created_at').order('id');
-  if(mediaError)fail('Could not load public photos.',503);
-  const paths=new Map<string,string>();
-  for(const photo of media){if(photo.issue_id&&photo.derivative_path&&!paths.has(photo.issue_id))paths.set(photo.issue_id,photo.derivative_path);}
-  if(!paths.size)return send({});
-  const {data:urls,error:signError}=await db.storage.from('approved').createSignedUrls([...new Set(paths.values())],3600);
-  if(signError)fail('Could not load public photos.',503);
-  const signedByPath=new Map(urls.map(photo=>[photo.path,photo.signedUrl]));
-  return send(Object.fromEntries(issues.flatMap(issue=>{
-   const path=paths.get(issue.id);
-   const signed=path&&signedByPath.get(path);
-   return signed?[[issue.public_id,signed]]:[];
-  })));
- }
+ if(b.action==='issue-list-photos')return send({});
  if(b.action==='issue'){
  if(!uuid(b.public_id))fail('Issue not found.',404);const{data:issue}=await db.from('issues').select('id,public_id,title,category,public_location,public_note,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at').eq('public_id',b.public_id).eq('publication_status','published').or('geo_status.eq.reported_unverified,and(geo_status.eq.eligible_verified,media_approved.eq.true)').maybeSingle();if(!issue)fail('Issue not found or not public.',404);
- const{data:events}=await db.from('issue_events').select('id,created_at,public_summary,evidence_type').eq('issue_id',issue.id).eq('public_visible',true).order('created_at');const{data:media}=await db.from('media').select('derivative_path').eq('issue_id',issue.id).eq('privacy_status','approved').not('derivative_path','is',null);const photos:string[]=[];for(const m of media||[]){const{data}=await db.storage.from('approved').createSignedUrl(m.derivative_path,300);if(data)photos.push(data.signedUrl);}return send({issue,events:events||[],photos});
+ const{data:events}=await db.from('issue_events').select('id,created_at,public_summary,evidence_type').eq('issue_id',issue.id).eq('public_visible',true).order('created_at');return send({issue,events:events||[],photos:[]});
  }
  if(b.action==='community-check'){
  const uid=requireUser();if(!uuid(b.public_id)||typeof b.answer!=='boolean')fail('Invalid check.');await limited(`checks:${uid}`,5,86400);const{data:issue}=await db.from('issues').select('id').eq('public_id',b.public_id).eq('publication_status','published').maybeSingle();if(!issue)fail('Issue not found.',404);const{error}=await db.from('community_checks').insert({issue_id:issue.id,user_id:uid,answer:b.answer});if(error)fail(error.code==='23505'?'You have already submitted a check for this case.':'Could not save this check.',409);return send({pending_review:true});
