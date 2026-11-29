@@ -51,6 +51,8 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await expect(page.getByText(/review your report and photo privately/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Track my report" })).toHaveAttribute("href", "#/track/test-report/test-token");
   await expect(page.getByRole("link", { name: "Save this report to an account" })).toHaveAttribute("href", "#/auth?claim=test-report");
+  await page.getByRole("link", { name: "Quick Report", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Continue as guest" })).toBeVisible();
 });
 test("unknown route has a useful fallback and layout fits narrow screens", async ({
   page,

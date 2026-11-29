@@ -1602,7 +1602,7 @@ export default function App() {
             <Route path="/town-commons" element={<TownCommonsPage />} />
             <Route path="/town-commons/:slug" element={<PlacePage />} />
             <Route path="/places/:slug" element={<PlacePage />} />
-            <Route path="/report" element={<ReportPage session={session} />} />
+            <Route path="/report" element={<ReportPage key={route.key} session={session} />} />
             <Route path="/auth" element={session ? <Navigate to="/my-reports" replace /> : <AccountEntry />} />
             <Route path="/auth/member" element={<AuthPage session={session} />} />
             <Route
