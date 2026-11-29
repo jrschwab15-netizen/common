@@ -679,6 +679,14 @@ textarea {
   gap: 14px;
   min-width: 0;
 }
+.public-issue-thumbnail {
+  width: clamp(64px, 16vw, 112px);
+  aspect-ratio: 4 / 3;
+  flex: none;
+  object-fit: cover;
+  border-radius: 8px;
+  background: #edf3ff;
+}
 .public-issue-content > div {
   min-width: 0;
   overflow-wrap: anywhere;

@@ -211,6 +211,8 @@ type Issue = {
   category: string;
   public_location: string;
   public_note?: string;
+  public_details?: boolean;
+  media_approved?: boolean;
   public_point?: unknown;
   first_reported_at: string;
   verified_fixed_at: string | null;
@@ -224,7 +226,7 @@ async function publishedIssues(signal: AbortSignal, municipalityId?: string) {
   const issues: Issue[] = [];
   for (let offset = 0; !signal.aborted; offset += 1000) {
     let query = supabase.from("issues")
-      .select("id,public_id,title,category,public_location,public_note,public_point,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at")
+      .select("id,public_id,title,category,public_location,public_note,public_details,media_approved,public_point,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at")
       .eq("publication_status", "published");
     if (municipalityId) query = query.eq("municipality_id", municipalityId);
     const { data, error } = await query
@@ -458,14 +460,35 @@ function PlacePage() {
   );
 }
 function IssueList({ issues }: { issues: Issue[] }) {
+  const photoIds = issues.filter(issue => issue.public_details || issue.media_approved).map(issue => issue.public_id).join(",");
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!photoIds) return;
+    let current = true;
+    const ids = photoIds.split(",");
+    void (async () => {
+      for (let offset = 0; current && offset < ids.length; offset += 40) {
+        try {
+          const urls = await api<Record<string, string>>("issue-list-photos", {
+            public_ids: ids.slice(offset, offset + 40),
+          });
+          if (current) setPhotos(previous => ({ ...previous, ...urls }));
+        } catch {
+          // The text and case links remain usable if preview photos fail.
+        }
+      }
+    })();
+    return () => { current = false; };
+  }, [photoIds]);
   return <div className="public-issue-list">
-    {issues.map(issue => <IssueCard key={issue.id} issue={issue} />)}
+    {issues.map(issue => <IssueCard key={issue.id} issue={issue} photo={photos[issue.public_id]} />)}
   </div>;
 }
-function IssueCard({ issue: i }: { issue: Issue }) {
+function IssueCard({ issue: i, photo }: { issue: Issue; photo?: string }) {
   return (
     <Link className="issue-card public-issue-card" to={`/issues/${i.public_id}`}>
       <div className="public-issue-content">
+        {photo && <img className="public-issue-thumbnail" src={photo} alt={`Report photo for ${i.title}`} loading="lazy" decoding="async" />}
         <div>
           <span className="eyebrow">{i.category}</span>
           <h3>{i.title}</h3>
@@ -742,7 +765,7 @@ function ReportPage({ session }: { session: Session | null }) {
           Sign in or create an account
         </Link>
         <p className="muted">
-          The issue location and notes will be public. Your photo and account details won’t appear on the public report.
+          The issue location, photo, and notes will be public. Your account and contact information stay private.
         </p>
       </section>
     );
@@ -756,7 +779,7 @@ function ReportPage({ session }: { session: Session | null }) {
           <h1 ref={reportHeading} tabIndex={-1}>Thanks for looking out for your community.</h1>
           <p>You helped bring a local issue to light.</p>
         </div>
-        <p className="receipt-next">Your report and any notes are on the public map. Your photo is hidden from public view.</p>
+        <p className="receipt-next">Your report, photo, and any notes are on the public map.</p>
         {session ? (
           <Link className="button wide report-next" to="/my-reports">
             View in My reports →
@@ -1072,7 +1095,7 @@ function ReportPage({ session }: { session: Session | null }) {
             </dl>
           </div>
           <div className="report-review-card">
-            <h2>Submitted photo</h2>
+            <h2>Public photo</h2>
             <dl><div>
               <dt>Photo</dt>
               <dd>{preview && <img className="report-review-photo" src={preview} alt="Report photo preview" />}</dd>
@@ -1085,7 +1108,7 @@ function ReportPage({ session }: { session: Session | null }) {
               <span>I agree to Common’s Terms of Service. I acknowledge that Common may use this photo in a report to the town about its cleanliness or in a public forum.</span>
             </label>
             <p id="report-public-privacy" className="report-review-terms">
-              The issue location and any notes will be public. Photos are hidden on public report pages. Common keeps your account and contact information private. Leave out names, faces, license plates, and anything else that could identify you or anyone else.
+              The issue location, photo, and any notes will be public. Common keeps your account and contact information private. Leave out names, faces, license plates, and anything else that could identify you or anyone else.
             </p>
             <p className="report-review-terms">
               <Link to="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</Link>
@@ -1393,10 +1416,10 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
             )}
             {report.public_case?.geo_status === "reported_unverified" && !report.public_case.public_details && (
               <details className="notice">
-                <summary>Share this report’s notes</summary>
-                <p>Anyone will be able to see your notes. Share them only if they contain no identifying information.</p>
+                <summary>Share this report’s photo and notes</summary>
+                <p>Anyone will be able to see the photo and notes. Share them only if they contain no identifying information.</p>
                 <button className="button" type="button" disabled={sharing} onClick={shareDetails}>
-                  {sharing ? "Publishing…" : "Publish notes"}
+                  {sharing ? "Publishing…" : "Publish photo and notes"}
                 </button>
               </details>
             )}
@@ -1436,6 +1459,7 @@ function IssuePage() {
         public_summary: string;
         evidence_type: string;
       }[];
+      photos: string[];
     } | null>(null),
     [error, E] = useState(""),
     [notice, N] = useState("");
@@ -1452,6 +1476,14 @@ function IssuePage() {
           <div className="eyebrow">THE PUBLIC RECORD</div>
           <h1>{data.issue.title}</h1>
           <p>{data.issue.public_location}</p>
+          {data.photos.map((url, i) => (
+            <img
+              className="photo-preview"
+              src={url}
+              alt={`Report photo ${i + 1}`}
+              key={url}
+            />
+          ))}
           {data.issue.public_note && (
             <section aria-label="Report note">
               <h2>Report note</h2>
@@ -1536,7 +1568,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
     title: "Evidence before conclusions.",
     paragraphs: [
       "Common maps reports about shared public infrastructure. Directory boundaries establish a municipality. Maintenance responsibility requires separate verification.",
-      "New reports publish the issue location, category, and any notes. Photos are hidden on public report pages.",
+      "New reports publish the issue location, category, photo, and any notes. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
       "Town Commons shows the share of published cases marked independently verified fixed. The rate describes the cases reported to Common and does not measure overall cleanliness or municipal performance.",
       "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. Alias results appear only after a source-supported import.",
@@ -1545,9 +1577,9 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
   privacy: {
     title: "What Common makes public.",
     paragraphs: [
-      "Common publishes the issue location, category, and notes. Your account details and private tracking link stay private. Photos are hidden on public report pages.",
+      "Common publishes the issue location, category, notes, and a copy of your photo with embedded personal metadata removed. Your account details and private tracking link stay private.",
       "With your acknowledgement, Common may use a copy of the photo in a report to the town about its cleanliness or in a public forum. Public use must protect the identity of the submitter and anyone else. Leave out faces, license plates, names, and other identifying details.",
-      "Notes from reports submitted under the previous privacy notice become public only if the submitter chooses to share them.",
+      "Photos and notes from reports submitted under the previous privacy notice become public only if the submitter chooses to share them.",
       "Unsent drafts, including photos, are stored on your device using IndexedDB so sign-in does not lose your work. Use Discard draft on the report page to remove them. Shared devices may retain drafts until discarded.",
       "Guest receipt links are bearer credentials. Keep them private; claiming a report with an authenticated account revokes guest access. There is no third-party analytics or advertising in this application. Google Maps receives map requests and the displayed map location when the Quick Report map is loaded. OpenStreetMap receives tile requests on city issue maps.",
       "Private/rejected submissions are scheduled for retention review at 90 days. Automated deletion and a staffed privacy contact must be configured before public launch; expiration alone is not deletion. Do not submit sensitive personal data.",

@@ -61,7 +61,7 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await acknowledgement.check();
   await page.getByRole("button", { name: "Publish report" }).click();
   await expect(page.getByRole("heading", { name: "Thanks for looking out for your community." })).toBeVisible();
-  await expect(page.getByText(/Your photo is hidden from public view/)).toBeVisible();
+  await expect(page.getByText(/Your report, photo, and any notes are on the public map/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Track my report" })).toHaveAttribute("href", "#/track/test-report/test-token");
   await expect(page.getByRole("link", { name: "Save this report to an account" })).toHaveAttribute("href", "#/auth?claim=test-report");
   await page.getByRole("link", { name: "Quick Report", exact: true }).click();
@@ -81,7 +81,7 @@ test("unknown route has a useful fallback and layout fits narrow screens", async
   }));
   expect(width.scroll).toBeLessThanOrEqual(width.viewport);
 });
-test("an older report shares notes after receipt opt-in while keeping its photo hidden", async ({ page }) => {
+test("an older report shares photo and notes only after receipt opt-in", async ({ page }) => {
   const publicCase = { public_id: "public-test", public_details: false, geo_status: "reported_unverified" };
   let shared = false;
   await page.route("**/functions/v1/common-api", route => {
@@ -110,13 +110,13 @@ test("an older report shares notes after receipt opt-in while keeping its photo 
     return route.continue();
   });
   await page.goto("/#/track/older-test/private-test-token");
-  await page.getByText("Share this report’s notes", { exact: true }).click();
+  await page.getByText("Share this report’s photo and notes", { exact: true }).click();
   expect(shared).toBe(false);
-  await page.getByRole("button", { name: "Publish notes" }).click();
-  await expect(page.getByRole("button", { name: "Publish notes" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Publish photo and notes" }).click();
+  await expect(page.getByRole("button", { name: "Publish photo and notes" })).toHaveCount(0);
   await page.getByRole("link", { name: "View public report" }).click();
   await expect(page.getByText("Paint on the public wall.")).toBeVisible();
-  await expect(page.getByRole("img", { name: "Report photo 1" })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Report photo 1" })).toBeVisible();
 });
 test("directory search uses official live records and keyboard selection", async ({
   page,
