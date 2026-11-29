@@ -2,7 +2,7 @@ import NearbyCases from "./NearbyCases";
 import AccountEntry from "./AccountEntry";
 import ApprovedHome from "./ApprovedHome";
 import CityMap from "./CityMap";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Link,
   Navigate,
@@ -16,6 +16,7 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { get, set, del } from "idb-keyval";
 import GoogleReportMap from "./GoogleReportMap";
+import { categoryCounts } from "./map-data";
 import "leaflet/dist/leaflet.css";
 import {
   api,
@@ -39,25 +40,23 @@ function ErrorNotice({ error }: { error: string }) {
     </p>
   ) : null;
 }
-function Search({ initial = "", compact = false }: { initial?: string; compact?: boolean }) {
+function Search({ initial = "" }: { initial?: string }) {
   const [q, Q] = useState(initial),
     [results, R] = useState<Place[]>([]),
     [error, E] = useState(""),
     [loading, B] = useState(false),
     [active, A] = useState(-1),
-    [open, O] = useState(false);
+    [open, O] = useState(Boolean(initial));
   const navigate = useNavigate();
-  const uid = useRef(`places-${Math.random().toString(36).slice(2)}`);
+  const uid = useId();
   useEffect(() => {
-    let current = true;
-    if (q.trim().length < 2) {
-      R([]);
-      return;
-    }
+    const query = q.trim();
+    if (query.length < 2) return;
+    const request = new AbortController();
+    B(true);
     const timer = setTimeout(async () => {
-      B(true);
-      const { data, error } = await supabase.rpc("search_places", { q });
-      if (current) {
+      const { data, error } = await supabase.rpc("search_places", { q: query }).abortSignal(request.signal);
+      if (!request.signal.aborted) {
         R(data || []);
         E(error ? "Search is temporarily unavailable. Please try again." : "");
         B(false);
@@ -65,44 +64,58 @@ function Search({ initial = "", compact = false }: { initial?: string; compact?:
       }
     }, 200);
     return () => {
-      current = false;
+      request.abort();
       clearTimeout(timer);
     };
   }, [q]);
   const choose = (p: Place) => {
     O(false);
+    Q("");
+    R([]);
+    B(false);
+    A(-1);
     navigate(
-      `/places/${p.slug}${p.matched_alias ? `?neighborhood=${encodeURIComponent(p.matched_alias)}` : ""}`,
+      `/town-commons/${p.slug}${p.matched_alias ? `?neighborhood=${encodeURIComponent(p.matched_alias)}` : ""}`,
     );
   };
   return (
     <form
-      className={compact ? "search header-city-search" : "search"}
+      className="search town-search"
       onSubmit={(e) => {
         e.preventDefault();
-        if (active >= 0 && results[active]) choose(results[active]);
-        else navigate(`/search?q=${encodeURIComponent(q)}`);
+        const result = results[active] || results[0];
+        if (result) choose(result);
+        else if (q.trim().length >= 2) {
+          O(true);
+          navigate(`/search?q=${encodeURIComponent(q.trim())}`);
+        }
       }}
     >
-      <label htmlFor={uid.current}>{compact ? "Search your city" : "Find your community"}</label>
+      <label htmlFor={uid}>Search a Massachusetts city, town, or neighborhood</label>
       <div className="searchbar">
         <span aria-hidden="true">⌕</span>
         <input
-          id={uid.current}
+          id={uid}
+          autoComplete="off"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={open && results.length > 0}
-          aria-controls={`${uid.current}-list`}
+          aria-controls={open && results.length > 0 ? `${uid}-list` : undefined}
           aria-activedescendant={
-            active >= 0 ? `${uid.current}-${active}` : undefined
+            open && active >= 0 ? `${uid}-${active}` : undefined
           }
-          placeholder={compact ? "Search for city or town" : "Search a city, town or neighborhood"}
+          placeholder="Search a city, town or neighborhood"
           value={q}
           onChange={(e) => {
             Q(e.target.value);
+            R([]);
+            E("");
+            B(e.target.value.trim().length >= 2);
+            A(-1);
             O(true);
           }}
           onFocus={() => O(true)}
+          onBlur={() => { O(false); A(-1); }}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") {
               e.preventDefault();
@@ -111,53 +124,62 @@ function Search({ initial = "", compact = false }: { initial?: string; compact?:
             }
             if (e.key === "ArrowUp") {
               e.preventDefault();
-              A(Math.max(active - 1, 0));
+              A(results.length ? (active < 0 ? results.length - 1 : Math.max(active - 1, 0)) : -1);
+              O(true);
             }
-            if (e.key === "Escape") O(false);
+            if (e.key === "Escape") { O(false); A(-1); }
           }}
         />
-        {!compact && <button aria-label="Search places" type="submit">
-          →
-        </button>}
+        <button type="submit" onMouseDown={(e) => e.preventDefault()}>Search</button>
       </div>
       {open && results.length > 0 && (
-        <ul className="suggestions" role="listbox" id={`${uid.current}-list`}>
+        <ul className="suggestions" role="listbox" id={`${uid}-list`}>
           {results.map((p, i) => (
             <li
               key={`${p.id}-${i}`}
               role="option"
               aria-selected={active === i}
-              id={`${uid.current}-${i}`}
+              id={`${uid}-${i}`}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(p)}
             >
-              {p.matched_alias && <small>{p.matched_alias} → </small>}
-              {p.name}, MA <small>· {p.county} County</small>
+              {p.matched_alias && <small>{p.matched_alias} · </small>}
+              {p.name}, MA {p.county && <small>· {p.county} County</small>}
             </li>
           ))}
         </ul>
       )}
-      {!compact && <p className="searchhint" aria-live="polite">
-        {loading
-          ? "Searching…"
-          : q.length > 1 && results.length === 0
-            ? "No matching Massachusetts community. Coverage elsewhere is not yet available."
-            : "Massachusetts directory · Coverage varies by community"}
-      </p>}
+      <p className="searchhint" aria-live="polite">
+        {open && loading ? "Searching…" :
+          open && !error && q.trim().length >= 2 && results.length === 0
+            ? "No matching Massachusetts community."
+            : ""}
+      </p>
       <ErrorNotice error={error} />
     </form>
   );
 }
 function Home() {
-  return <ApprovedHome />;
+  return <>
+    <section className="home-town-bar" aria-labelledby="home-town-title">
+      <div className="home-town-inner">
+        <h2 id="home-town-title">Find your town</h2>
+        <Search />
+        <Link className="secondary" to="/town-commons">Explore Town Commons</Link>
+      </div>
+    </section>
+    <ApprovedHome />
+  </>;
 }
 function SearchPage() {
   const [params] = useSearchParams();
+  const query = params.get("q") || "";
   return (
     <section className="page narrow">
       <div className="eyebrow">YOUR COMMUNITY</div>
       <h1>Find your place.</h1>
-      <Search initial={params.get("q") || ""} />
+      <Search key={query} initial={query} />
+      <Link to="/town-commons">Browse the Town Commons map</Link>
       <p>
         Search official municipality names and source-supported aliases. Places
         outside Massachusetts currently have no directory coverage.
@@ -197,6 +219,56 @@ type Issue = {
   routing_delivery_status: string;
   reopened_at: string | null;
 };
+async function publishedIssues(signal: AbortSignal, municipalityId?: string) {
+  const issues: Issue[] = [];
+  for (let offset = 0; !signal.aborted; offset += 1000) {
+    let query = supabase.from("issues")
+      .select("id,public_id,title,category,public_location,public_point,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at")
+      .eq("publication_status", "published");
+    if (municipalityId) query = query.eq("municipality_id", municipalityId);
+    const { data, error } = await query
+      .order("first_reported_at", { ascending: false })
+      .order("id")
+      .range(offset, offset + 999)
+      .abortSignal(signal);
+    if (error) return { issues, incomplete: true };
+    issues.push(...data);
+    if (data.length < 1000) break;
+  }
+  return { issues, incomplete: false };
+}
+const incompleteReports = "Published reports could not be fully loaded. Map and counts may be incomplete.";
+
+function TownCommonsPage() {
+  const [issues, setIssues] = useState<Issue[] | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const request = new AbortController();
+    void publishedIssues(request.signal).then(({ issues, incomplete }) => {
+      if (request.signal.aborted) return;
+      setIssues(issues);
+      if (incomplete) setError(incompleteReports);
+    });
+    return () => request.abort();
+  }, []);
+  return <section className="page town-commons">
+    <div className="town-commons-heading">
+      <div>
+        <h1>Town Commons<span className="punctuation">.</span></h1>
+        <p>Explore published reports across Massachusetts or find your town’s public record.</p>
+      </div>
+      <Search />
+    </div>
+    <ErrorNotice error={error} />
+    {issues ? <>
+      <CityMap name="Town Commons" issues={issues} regional />
+      {issues.length > 0 && <details className="city-coverage-details">
+        <summary>Browse published reports</summary>
+        {issues.map(issue => <IssueCard key={issue.id} issue={issue} />)}
+      </details>}
+    </> : <p role="status">Loading published reports…</p>}
+  </section>;
+}
 function PlacePage() {
   const { slug } = useParams();
   const [params] = useSearchParams();
@@ -208,9 +280,13 @@ function PlacePage() {
     [cat, C] = useState("all"),
     [requested, R] = useState(false);
   useEffect(() => {
-    let live = true;
+    const request = new AbortController();
     B(true);
     E("");
+    P(null);
+    S("all");
+    C("all");
+    R(false);
     (async () => {
       const { data, error } = await supabase
         .from("municipalities")
@@ -218,39 +294,23 @@ function PlacePage() {
           "id,name,slug,county,municipality_type,source_version,imported_at,boundary,coverage(*)",
         )
         .eq("slug", slug)
+        .abortSignal(request.signal)
         .maybeSingle();
-      if (!live) return;
+      if (request.signal.aborted) return;
       if (error || !data) {
         E(error ? "Could not load this community." : "Community not found.");
         B(false);
         return;
       }
       P({ ...data, coverage: data.coverage as unknown as Coverage });
-      const collected: Issue[] = [];
-      let reportError = false;
-      for (let offset = 0; ; offset += 1000) {
-      const r = await supabase
-        .from("issues")
-        .select("id,public_id,title,category,public_location,public_point,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at")
-        .eq("municipality_id", data.id)
-        .eq("publication_status", "published")
-        .order("first_reported_at", { ascending: false })
-        .order("id")
-        .range(offset, offset + 999);
-      if (!live) return;
-      if (r.error) { reportError = true; break; }
-      collected.push(...(r.data || []));
-      if ((r.data || []).length < 1000) break;
-      }
-      if (live) {
-        I(collected);
-        if (reportError) E("Published reports could not be fully loaded. Map and counts may be incomplete. Please reload to retry.");
+      const { issues, incomplete } = await publishedIssues(request.signal, data.id);
+      if (!request.signal.aborted) {
+        I(issues);
+        if (incomplete) E(incompleteReports);
         B(false);
       }
     })();
-    return () => {
-      live = false;
-    };
+    return () => request.abort();
   }, [slug]);
   if (loading)
     return (
@@ -265,43 +325,52 @@ function PlacePage() {
         <Search />
       </section>
     );
-  return (
-    <section className="page">
-      <div className="eyebrow">MASSACHUSETTS / {p.county} COUNTY</div>
-      <h1>
-        {p.name}
-        <span className="punctuation">.</span>
-      </h1>
-      {params.get("neighborhood") && (
-        <p>
-          Search context: {params.get("neighborhood")} · Municipality-level
-          information
-        </p>
-      )}
+  const filteredIssues = issues.filter(i =>
+    (status === "all" || (status === "open" ? i.maintenance_status !== "verified_fixed" : i.maintenance_status === status)) &&
+    (cat === "all" || i.category === cat)
+  );
+  const fixed = issues.filter(i => i.maintenance_status === "verified_fixed").length;
+  const topCategories = categoryCounts(issues).slice(0, 3);
+  const townSummary = (
+    <aside className="town-map-summary" aria-label={`${p.name} report summary`}>
+      <h3>{p.name} at a glance</h3>
       <div className="metrics">
         <div>
           <strong>{issues.length}</strong>
           <span>Published cases</span>
         </div>
         <div>
-          <strong>
-            {
-              issues.filter((i) => i.maintenance_status !== "verified_fixed")
-                .length
-            }
-          </strong>
+          <strong>{issues.length - fixed}</strong>
           <span>Open cases</span>
         </div>
         <div>
-          <strong>
-            {
-              issues.filter((i) => i.maintenance_status === "verified_fixed")
-                .length
-            }
-          </strong>
-          <span>Independently verified fixed</span>
+          <strong>{fixed}</strong>
+          <span>Verified fixed</span>
         </div>
       </div>
+      <h4>Top report categories</h4>
+      {topCategories.length > 0 ? (
+        <ol>
+          {topCategories.map(([category, count]) => <li key={category}>
+            <span>{category}</span><strong>{count}</strong>
+          </li>)}
+        </ol>
+      ) : <p>No published categories yet.</p>}
+    </aside>
+  );
+  return (
+    <section className="page town-commons">
+      <div className="town-commons-heading">
+        <div>
+          <Link className="textlink" to="/town-commons">Town Commons</Link>
+          <h1>{p.name}<span className="punctuation">.</span></h1>
+          <p>{p.county && `${p.county} County, `}Massachusetts</p>
+          {params.get("neighborhood") && <p>Showing town-wide reports for {params.get("neighborhood")}.</p>}
+        </div>
+        <Search />
+      </div>
+      <ErrorNotice error={error} />
+      <CityMap name={p.name} boundary={p.boundary} issues={filteredIssues} summary={townSummary} />
       <div className="section-head">
         <h2>The public record</h2>
         <Link to="/report" className="button">
@@ -327,11 +396,6 @@ function PlacePage() {
           </select>
         </label>
       </div>
-      <ErrorNotice error={error} />
-      <CityMap name={p.name} boundary={p.boundary} issues={issues.filter(i =>
-        (status === "all" || (status === "open" ? i.maintenance_status !== "verified_fixed" : i.maintenance_status === status)) &&
-        (cat === "all" || i.category === cat)
-      )} />
       {issues.length === 0 ? (
         <div className="empty">
           <h3>No Common reports yet</h3>
@@ -341,16 +405,8 @@ function PlacePage() {
           </p>
         </div>
       ) : (
-        issues
-          .filter(
-            (i) =>
-              (status === "all" ||
-                (status === "open"
-                  ? i.maintenance_status !== "verified_fixed"
-                  : i.maintenance_status === status)) &&
-              (cat === "all" || i.category === cat),
-          )
-          .map((i) => <IssueCard key={i.id} issue={i} />)
+        filteredIssues.length ? filteredIssues.map((i) => <IssueCard key={i.id} issue={i} />)
+          : <p className="notice">No published cases match these filters.</p>
       )}
       <details className="city-coverage-details"><summary>Reporting coverage &amp; data sources</summary><CoveragePanel coverage={p.coverage} />
       <p className="muted">
@@ -1520,7 +1576,9 @@ export default function App() {
       "content",
       privateRoute ? "noindex,nofollow,noarchive" : "index,follow",
     );
-    document.title = "common — Public spaces. Public record.";
+    document.title = route.pathname.startsWith("/town-commons")
+      ? "Town Commons | Common"
+      : "common — Public spaces. Public record.";
   }, [route.pathname]);
   return (
     <div className={route.pathname === "/report" ? "report-shell" : undefined}>
@@ -1534,7 +1592,7 @@ export default function App() {
           <Link to="/?section=how">How it works</Link>
           <Link to="/?section=issues">Public reports</Link>
           <Link to="/my-reports">My Reports</Link>
-          <Search compact />
+          <Link to="/town-commons">Town Commons</Link>
           {session ? <button className="inline-button" onClick={()=>supabase.auth.signOut()}>Log out</button> : <Link to="/auth">Log in</Link>}
         </nav>
       </header>
@@ -1544,6 +1602,8 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/search" element={<SearchPage />} />
+            <Route path="/town-commons" element={<TownCommonsPage />} />
+            <Route path="/town-commons/:slug" element={<PlacePage />} />
             <Route path="/places/:slug" element={<PlacePage />} />
             <Route path="/report" element={<ReportPage session={session} />} />
             <Route path="/auth" element={session ? <Navigate to="/my-reports" replace /> : <AccountEntry />} />
@@ -1608,7 +1668,7 @@ export default function App() {
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Common · openbeta.net</span>
           <div>
-            <Link to="/?section=towns">For your town</Link>
+            <Link to="/town-commons">Town Commons</Link>
             {["methodology", "privacy", "terms", "accessibility", "safety"].map(
               (k) => (
                 <Link key={k} to={`/${k}`}>

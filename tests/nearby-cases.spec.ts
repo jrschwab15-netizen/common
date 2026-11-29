@@ -8,10 +8,12 @@ test('step two suggests matching nearby open cases and preserves the draft',asyn
  const matches=page.getByRole('complementary',{name:'Nearby existing cases'});await expect(matches).toContainText('Nearby bin');await expect(matches).not.toContainText('Far away');await expect(matches).not.toContainText('Fixed bin');await expect(matches).not.toContainText('Different category');
  await matches.getByRole('link',{name:'Check existing case'}).click();await expect(page).toHaveURL(/issues\/Nearby/);
 });
-test('search sits before login and city coverage is at the bottom',async({page})=>{
+test('home search opens a Town Commons profile with coverage below the map',async({page})=>{
  await page.goto('/');const nav=page.getByRole('navigation',{name:'Main navigation'});
- expect(await nav.evaluate(n=>Array.from(n.children).map(c=>c.tagName==='FORM'?'search':c.textContent?.trim()))).toEqual(['How it works','Public reports','My Reports','search','Log in']);
- const search=page.getByRole('combobox',{name:'Search your city'});await search.fill('Boston');await page.getByRole('listbox').getByRole('option').first().click();
+ await expect(nav.getByRole('link',{name:'Town Commons'})).toHaveAttribute('href','#/town-commons');
+ const search=page.getByRole('region',{name:'Find your town'}).getByRole('combobox');await search.fill('Boston');await page.getByRole('listbox').getByRole('option').first().click();
+ await expect(page).toHaveURL(/#\/town-commons\/boston/);
+ await expect(page.getByRole('complementary',{name:'Boston report summary'})).toBeVisible();
  await expect(page.getByText('Public spaces. A shared history.',{exact:false})).toHaveCount(0);
  await expect(page.getByRole('option',{name:'Other',exact:true})).toHaveAttribute('value','Other public infrastructure');
  expect(await page.locator('.city-coverage-details').evaluate(n=>!!(document.querySelector('.city-explorer')!.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);

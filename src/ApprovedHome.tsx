@@ -10,14 +10,6 @@ import { mountReportWalkthrough } from "./report-walkthrough";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "./lib";
 
-type PlaceResult = {
-  id: number | string;
-  name: string;
-  slug: string;
-  county?: string | null;
-  matched_alias?: string | null;
-};
-
 const examples = [
  { name:"Overflowing public trash bin", location:"Hamburg · Street-side bin", age:18, count:7, category:"waiting", status:"Awaiting response", response:"No response yet", detail:"The issue stays visible while the community waits for an update.", photo:"hamburg-bin", credit:"Alexander Marks · 2005 · Public domain", source:"https://commons.wikimedia.org/wiki/File:Overflowing_Hamburg_street_garbage_bin.jpg" },
  { name:"Overflowing public trash bin", location:"Helsinki · Public waste container", age:11, count:4, category:"acknowledged", status:"Acknowledged", response:"Acknowledged · Cleanup planned", detail:"Town response: “We have received the reports and will arrange a cleanup.”", photo:"helsinki-bin", credit:"Ilkka Jukarainen · 2019 · CC BY-SA 2.0", source:"https://commons.wikimedia.org/wiki/File:Overflowing_garbage_bin_in_Helsinki,_Finland,_2019.jpg" },
@@ -36,7 +28,6 @@ export default function ApprovedHome() {
     const root = holder.shadowRoot || holder.attachShadow({ mode: "open" });
     let cancelled = false;
     let stopAnimation: (()=>void) | undefined;
-    let searchTimer: ReturnType<typeof setTimeout> | undefined;
     let authSubscription: { unsubscribe: () => void } | undefined;
 
     const render = async () => {
@@ -213,107 +204,15 @@ export default function ApprovedHome() {
           });
         });
 
-        // Restore live Supabase municipality/alias search in the approved card.
-        const search = root.querySelector<HTMLInputElement>("#placeSearch");
-        const matches = root.querySelector<HTMLElement>("#placeMatches");
-        const selected = root.querySelector<HTMLElement>("#placeSelected");
-        if (search && matches && selected) {
-          search.setAttribute("aria-label", "Search a Massachusetts city, town, or neighborhood");
-          search.setAttribute("autocomplete", "off");
-          search.setAttribute("role", "combobox");
-          search.setAttribute("aria-autocomplete", "list");
-          search.setAttribute("aria-controls", "placeMatches");
-          search.setAttribute("aria-expanded", "false");
-          matches.setAttribute("role", "listbox");
-          let active = -1;
-          let requestSerial = 0;
-          const performSearch = async () => {
-            const q = search.value.trim();
-            const thisRequest = ++requestSerial;
-            matches.replaceChildren();
-            active = -1;
-            search.removeAttribute("aria-activedescendant");
-            search.setAttribute("aria-expanded", "false");
-            selected.hidden = true;
-            if (q.length < 2) return;
-            const loading = document.createElement("div");
-            loading.className = "demo";
-            loading.textContent = "Searching Massachusetts…";
-            matches.append(loading);
-            const { data, error } = await supabase.rpc("search_places", { q });
-            if (cancelled || thisRequest !== requestSerial) return;
-            matches.replaceChildren();
-            if (error) {
-              const msg = document.createElement("div");
-              msg.className = "info";
-              msg.textContent = "Search is temporarily unavailable. Please try again.";
-              matches.append(msg);
-              return;
-            }
-            const result = (data || []) as PlaceResult[];
-            if (!result.length) {
-              const msg = document.createElement("div");
-              msg.className = "info";
-              msg.textContent = "No matching Massachusetts community. Other states are not yet covered.";
-              matches.append(msg);
-              return;
-            }
-            search.setAttribute("aria-expanded", "true");
-            result.slice(0, 7).forEach((place, index) => {
-              const button = document.createElement("button");
-              button.type = "button";
-              button.className = "place-match";
-              button.id = `approved-place-${index}`;
-              button.setAttribute("role", "option");
-              button.setAttribute("aria-selected", "false");
-              const name = document.createElement("span");
-              name.textContent = `${place.name}, MA`;
-              const detail = document.createElement("small");
-              detail.textContent = place.matched_alias
-                ? `${place.matched_alias} · ${place.county || "Massachusetts"}`
-                : `${place.county || "Massachusetts"} County`;
-              button.append(name, detail);
-              button.addEventListener("click", () => navigate(
-                `/places/${place.slug}${place.matched_alias ? `?neighborhood=${encodeURIComponent(place.matched_alias)}` : ""}`,
-              ));
-              matches.append(button);
-            });
-          };
-          search.addEventListener("input", () => {
-            ++requestSerial;
-            matches.replaceChildren();
-            search.setAttribute("aria-expanded", "false");
-            search.removeAttribute("aria-activedescendant");
-            active = -1;
-            if (searchTimer) clearTimeout(searchTimer);
-            searchTimer = setTimeout(performSearch, 220);
-          });
-          search.addEventListener("keydown", (event) => {
-            const options = Array.from(matches.querySelectorAll<HTMLButtonElement>("button.place-match"));
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-              event.preventDefault();
-              active = event.key === "ArrowDown" ? Math.min(active + 1, options.length - 1) : Math.max(active - 1, 0);
-              options.forEach((option, index) => option.setAttribute("aria-selected", String(index === active)));
-              if (options[active]) search.setAttribute("aria-activedescendant", options[active].id);
-            }
-            if (event.key === "Escape") {
-              ++requestSerial;
-              matches.replaceChildren();
-              search.setAttribute("aria-expanded", "false");
-              search.removeAttribute("aria-activedescendant");
-            }
-            if (event.key === "Enter") {
-              const first = options[active] || options[0];
-              if (first) { event.preventDefault(); first.click(); }
-              else if (search.value.trim()) {
-                event.preventDefault();
-                navigate(`/search?q=${encodeURIComponent(search.value.trim())}`);
-              }
-            }
-          });
-          // The v7 HTML labels this a demo search; update to truthful live copy.
-          const hint = search.closest(".common-search-card")?.querySelector("small:last-child");
-          if (hint) hint.textContent = "Search all 351 Massachusetts municipalities and supported community aliases.";
+        const townCard = content.querySelector(".common-search-card");
+        if (townCard) {
+          const link = document.createElement("a");
+          link.className = "btn";
+          link.href = "#/town-commons";
+          link.textContent = "Explore Town Commons";
+          townCard.replaceChildren(link);
+          const intro = townCard.previousElementSibling?.querySelector("p");
+          if (intro) intro.textContent = "Find a Massachusetts town and see its public reports, open cases, and verified fixes.";
         }
 
         // Pair licensed historical photos with clearly labeled example histories.
@@ -411,7 +310,6 @@ export default function ApprovedHome() {
     return () => {
       cancelled = true;
       stopAnimation?.();
-      if (searchTimer) clearTimeout(searchTimer);
       authSubscription?.unsubscribe();
       root.replaceChildren();
     };

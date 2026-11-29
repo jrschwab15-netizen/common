@@ -1130,3 +1130,194 @@ footer > small {
 .shared-header nav{gap:12px}.shared-header nav .header-city-search{width:210px;min-width:190px;flex:0 1 210px}.header-left{justify-content:flex-start}.nearby-cases{padding:16px;background:#edf3ff;border:1px solid #c8d9ff;border-radius:10px;margin:16px 0}.nearby-cases h2{font-size:18px;margin:0 0 8px}.nearby-cases p,.nearby-cases small{font-size:12px;color:#52647c}.nearby-cases article{display:flex;align-items:center;gap:12px;justify-content:space-between;border-top:1px solid #c8d9ff;padding:12px 0}.nearby-cases article strong,.nearby-cases article small{display:block}.nearby-cases article strong{font-size:14px}.nearby-cases article a{font-size:12px;color:#205bd6;font-weight:700}.nearby-cases>small{display:block}
 @media(max-width:1200px){.shared-header nav .header-city-search{grid-row:auto;grid-column:auto;max-width:260px;width:240px}.shared-header nav{gap:16px}}
 @media(max-width:600px){.shared-header nav,.report-shell>.shared-header nav{display:grid;grid-template-columns:1fr 1fr auto;gap:8px 12px;justify-content:stretch}.shared-header nav .header-city-search{grid-row:2;grid-column:1/3;width:100%;min-width:0;max-width:none;flex:auto}.shared-header nav>:last-child{grid-row:2;grid-column:3;justify-self:end}.shared-header nav>a{font-size:11px}.nearby-cases article{align-items:start;flex-direction:column}}
+
+/* Town search and regional public map */
+.home-town-bar {
+  background: #edf3ff;
+  border-bottom: 1px solid #d7e3f6;
+}
+.home-town-inner {
+  width: min(1240px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: 16px 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 22px;
+}
+.home-town-inner h2 {
+  font-family: Georgia, serif;
+  font-size: clamp(22px, 2.5vw, 28px);
+  margin: 0;
+}
+.home-town-inner > a {
+  white-space: nowrap;
+  padding: 11px 15px;
+}
+.town-search {
+  margin: 0;
+  max-width: none;
+}
+.town-search > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.town-search .searchbar {
+  min-height: 48px;
+  border-radius: 8px;
+  padding-right: 4px;
+}
+.town-search .searchbar:focus-within {
+  border-color: #205bd6;
+  box-shadow: 0 0 0 2px #dce8ff;
+}
+.town-search .searchbar input {
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  padding: 10px 0;
+  min-height: 44px;
+}
+.town-search .searchbar > span {
+  font-size: 23px;
+  margin: 0 12px;
+}
+.town-search .searchbar button {
+  font-size: 14px;
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 5px;
+  font-weight: 700;
+}
+.town-search .searchbar button:focus-visible {
+  outline: 2px solid #205bd6;
+  outline-offset: -2px;
+}
+.town-search .suggestions {
+  top: 100%;
+  border-radius: 8px;
+  max-height: min(300px, 44vh);
+}
+.town-search .searchhint:empty {
+  margin: 0;
+}
+.town-search .searchhint {
+  color: #52647c;
+  font-size: 13px;
+}
+.town-commons-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, .9fr);
+  gap: 24px;
+  align-items: center;
+  margin-bottom: 26px;
+}
+.town-commons-heading h1 {
+  margin: 7px 0 12px;
+}
+.town-commons-heading p {
+  margin: 0;
+}
+.town-commons .section-head {
+  margin-top: 0;
+}
+.town-commons .common-city-explorer {
+  margin-bottom: 24px;
+}
+.map-location-status {
+  color: var(--muted);
+  margin: 4px 0 10px;
+}
+.city-map-frame {
+  position: relative;
+}
+.town-map-summary {
+  width: min(330px, 100%);
+  padding: 17px 19px;
+  background: #fff;
+  border: 1px solid #dbe5f2;
+  border-radius: 12px;
+  box-shadow: 0 9px 24px #17223522;
+  margin-bottom: 12px;
+}
+.town-map-summary h3 {
+  font-family: Georgia, serif;
+  font-size: 23px;
+  margin: 0 0 12px;
+}
+.town-map-summary .metrics {
+  gap: 8px;
+  margin: 0;
+}
+.town-map-summary .metrics strong {
+  font-size: 28px;
+  letter-spacing: 0;
+  line-height: 1.15;
+}
+.town-map-summary .metrics span {
+  font-size: 13px;
+}
+.town-map-summary h4 {
+  font-size: 14px;
+  margin: 14px 0 7px;
+}
+.town-map-summary ol {
+  padding-left: 21px;
+  margin: 0;
+  font-size: 14px;
+}
+.town-map-summary p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.town-map-summary li {
+  padding-block: 3px;
+}
+.town-map-summary li strong {
+  float: right;
+  margin-left: 8px;
+}
+@media (min-width: 901px) {
+  .has-town-summary .town-map-summary {
+    position: relative;
+    z-index: 2;
+    margin: 0 0 -20px 16px;
+  }
+  .city-map-stage .city-selected-case {
+    z-index: 3;
+  }
+}
+@media (max-width: 720px) {
+  .home-town-inner {
+    width: calc(100% - 36px);
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .home-town-inner .town-search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .home-town-inner > a {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .town-commons-heading {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .shared-header nav, .report-shell > .shared-header nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px 12px;
+  }
+  .town-commons.page {
+    padding-top: 24px;
+  }
+}

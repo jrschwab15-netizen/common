@@ -5,13 +5,13 @@ test('walkthrough shows the complete report and shared navigation searches a cit
  await expect(section.locator('.animation-controls,.animation-chapters')).toHaveCount(0);
  await expect(section.locator('.animation-caption')).toHaveText('1. Location',{timeout:7000});
  const phone=await page.locator('.animated-phone').boundingBox();expect(phone!.width).toBeLessThanOrEqual(300);
- const search=page.getByRole('combobox',{name:'Search your city'});await expect(search).toHaveAttribute('placeholder','Search for city or town');
- await expect(page.locator('.header-city-search button')).toHaveCount(0);
+ const search=page.getByRole('region',{name:'Find your town'}).getByRole('combobox');await expect(search).toHaveAttribute('placeholder','Search a city, town or neighborhood');
+ await search.click();await expect(search).toHaveCSS('outline-style','none');
  await expect(page.locator('.header-quick-report')).toHaveText('+Quick Report');
  await section.screenshot({path:info.outputPath('animated-walkthrough.png')});
  await expect(section).toContainText('Your reporting area');
  await page.getByRole('link',{name:'My Reports',exact:true}).click();await expect(page).toHaveURL(/auth/);await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();
- await expect(page.getByRole('combobox',{name:'Search your city'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Town Commons'})).toBeVisible();
  await page.getByRole('link',{name:'Public reports',exact:true}).click();await expect(page.locator('#issues')).toBeVisible();
  await expect(page.locator('.common-approved-page')).toContainText('openbeta.net');
 });
