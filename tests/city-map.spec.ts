@@ -1,4 +1,28 @@
 import {test,expect} from '@playwright/test';
+
+test('homepage opens regional rankings and cities can be compared by three measures',async({page})=>{
+ await page.route('**/rest/v1/rpc/town_commons_city_summaries',route=>route.fulfill({json:[
+  {name:'Cambridge',slug:'cambridge-test',point:null,reports:5,verified_fixed:4},
+  {name:'Boston',slug:'boston-test',point:null,reports:10,verified_fixed:2},
+ ]}));
+ await page.route('**/rest/v1/issues?*',route=>route.fulfill({json:[
+  {id:'1',public_id:'1',town:{slug:'cambridge-test'},category:'Litter / public bins',maintenance_status:'open'},
+  {id:'2',public_id:'2',town:{slug:'boston-test'},category:'Illegal dumping',maintenance_status:'verified_fixed'},
+ ]}));
+ await page.goto('/');
+ await page.getByRole('link',{name:/Explore public reports/}).click();
+ await expect(page).toHaveURL(/#\/town-commons$/);
+ const rankings=page.getByRole('region',{name:'City statistics'});
+ await expect(rankings.getByRole('rowheader').first()).toHaveText('Cambridge');
+ await expect(rankings.getByRole('link',{name:'Cambridge'})).toHaveAttribute('href','#/town-commons/cambridge-test');
+ await expect(rankings.getByRole('row').filter({hasText:'Cambridge'})).toContainText('80 / 100');
+ await rankings.getByRole('combobox',{name:'Rank by'}).selectOption('reports');
+ await expect(rankings.getByRole('rowheader').first()).toHaveText('Boston');
+ await rankings.getByRole('combobox',{name:'Rank by'}).selectOption('litter');
+ await expect(rankings.getByRole('rowheader').first()).toHaveText('Boston');
+ await expect(rankings.getByRole('row').filter({hasText:'Cambridge'}).getByRole('cell').last()).toHaveText('1');
+});
+
 test('city map shows published locations, synchronized filters, and concentrations',async({page},info)=>{
  await page.addInitScript(()=>{
   class Bounds {south=90;north=-90;west=180;east=-180;extend(p:{lat:number;lng:number}){this.south=Math.min(this.south,p.lat);this.north=Math.max(this.north,p.lat);this.west=Math.min(this.west,p.lng);this.east=Math.max(this.east,p.lng);return this;}contains(p:{lat:number;lng:number}){return p.lat>=this.south&&p.lat<=this.north&&p.lng>=this.west&&p.lng<=this.east;}isEmpty(){return this.south===90;}}

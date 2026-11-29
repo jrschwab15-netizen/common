@@ -1860,3 +1860,135 @@ footer > small {
   .city-snapshot-actions { grid-column: 1 / -1; }
   .common-city-explorer .city-issue-map { height: clamp(500px, 74dvh, 660px); }
 }
+
+/* Regional city statistics */
+.city-statistics {
+  margin: 0 0 28px;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid #dce6f2;
+  border-radius: 18px;
+  background: #f4f7fd;
+}
+.city-statistics-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.city-statistics-heading h2 {
+  margin: 0;
+  font-size: clamp(23px, 4vw, 34px);
+}
+.city-statistics-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+}
+.city-statistics-heading label {
+  min-width: min(100%, 212px);
+  font-size: 13px;
+  font-weight: 700;
+}
+.city-statistics-heading select {
+  display: block;
+  min-height: 42px;
+  margin: 4px 0 0;
+  border: 1px solid #cdd9e9;
+  border-radius: 8px;
+  background: white;
+  font: inherit;
+  font-size: 14px;
+}
+.city-statistics-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+}
+.city-statistics-totals div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 3px;
+  padding: 12px 14px;
+  border: 1px solid #e0e7f1;
+  border-radius: 10px;
+  background: white;
+}
+.city-statistics-totals dd {
+  margin: 0;
+  color: #205bd6;
+  font-size: clamp(23px, 3.3vw, 36px);
+  font-weight: 800;
+  line-height: 1;
+}
+.city-statistics-totals dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.city-rankings-scroll {
+  max-height: 360px;
+  overflow: auto;
+  border: 1px solid #dce6f2;
+  border-radius: 10px;
+  background: white;
+}
+.city-rankings {
+  width: 100%;
+  min-width: 525px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  text-align: left;
+}
+.city-rankings caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.city-rankings :is(th,td) {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e7edf5;
+}
+.city-rankings thead th {
+  position: sticky;
+  top: 0;
+  background: #edf3ff;
+  white-space: nowrap;
+}
+.city-rankings tbody a {
+  color: #205bd6;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.common-index-score {
+  color: #205bd6;
+  font-size: 16px;
+}
+.common-index-scale {
+  color: var(--muted);
+  font-size: 12px;
+}
+.city-statistics-method {
+  margin-top: 13px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.city-statistics-method summary {
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 700;
+}
+.city-statistics-method p {
+  margin: 6px 0 0;
+}
+@media (max-width: 600px) {
+  .city-statistics-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .city-statistics-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

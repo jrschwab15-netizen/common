@@ -3,6 +3,7 @@ import AccountEntry from "./AccountEntry";
 import ApprovedHome from "./ApprovedHome";
 import CityMap from "./CityMap";
 import CitySnapshot from "./CitySnapshot";
+import CityStatistics from "./CityStatistics";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Link,
@@ -215,6 +216,7 @@ type Issue = {
   public_details?: boolean;
   media_approved?: boolean;
   public_point?: unknown;
+  town?: { slug: string } | null;
   first_reported_at: string;
   verified_fixed_at: string | null;
   maintenance_status: string;
@@ -227,7 +229,7 @@ async function publishedIssues(signal: AbortSignal, municipalityId?: string) {
   const issues: Issue[] = [];
   for (let offset = 0; !signal.aborted; offset += 1000) {
     let query = supabase.from("issues")
-      .select("id,public_id,title,category,public_location,public_note,public_details,media_approved,public_point,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at")
+      .select("id,public_id,title,category,public_location,public_note,public_details,media_approved,public_point,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at,town:municipalities(slug)")
       .eq("publication_status", "published");
     if (municipalityId) query = query.eq("municipality_id", municipalityId);
     const { data, error } = await query
@@ -236,7 +238,7 @@ async function publishedIssues(signal: AbortSignal, municipalityId?: string) {
       .range(offset, offset + 999)
       .abortSignal(signal);
     if (error) return { issues, incomplete: true };
-    issues.push(...data);
+    issues.push(...data as unknown as Issue[]);
     if (data.length < 1000) break;
   }
   return { issues, incomplete: false };
@@ -246,6 +248,7 @@ const incompleteReports = "Published reports could not be fully loaded. Map and 
 function TownCommonsPage() {
   const [issues, setIssues] = useState<Issue[] | null>(null);
   const [cities, setCities] = useState<MapCity[]>([]);
+  const [litterComplete, setLitterComplete] = useState(false);
   const [error, setError] = useState("");
   const [showReports, setShowReports] = useState(false);
   useEffect(() => {
@@ -256,22 +259,32 @@ function TownCommonsPage() {
     ]).then(([{ issues, incomplete }, summaries]) => {
       if (request.signal.aborted) return;
       setCities(summaries.data || []);
+      setLitterComplete(!incomplete);
       setIssues(issues);
       if (summaries.error) setError("City markers could not be loaded. You can still search for a town or browse reports below.");
       else if (incomplete) setError(incompleteReports);
     });
     return () => request.abort();
   }, []);
+  const openLitterByCity = new Map<string, number>();
+  for (const issue of issues ?? []) {
+    const slug = issue.town?.slug;
+    if (slug && issue.maintenance_status !== "verified_fixed" &&
+      (issue.category === "Litter / public bins" || issue.category === "Illegal dumping")) {
+      openLitterByCity.set(slug, (openLitterByCity.get(slug) || 0) + 1);
+    }
+  }
   return <section className="page town-commons">
     <div className="town-commons-heading">
       <div>
         <h1>Town Commons<span className="punctuation">.</span></h1>
-        <p>Select a city on the map to see its report counts and verified-fix rate.</p>
+        <p>Compare city statistics, then open a city to see what’s been reported.</p>
       </div>
       <Search />
     </div>
     <ErrorNotice error={error} />
     {issues ? <>
+      <CityStatistics cities={cities} openLitterByCity={openLitterByCity} litterComplete={litterComplete} />
       <CityMap name="Town Commons" issues={issues} cities={cities} />
       {cities.length > 0 && <details className="city-coverage-details">
         <summary>Browse cities with reports</summary>
@@ -1542,7 +1555,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
       "Common maps reports about shared public infrastructure. Directory boundaries establish a municipality. Maintenance responsibility requires separate verification.",
       "New reports publish the issue location, category, photo, and any notes. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
-      "Town Commons shows the share of published cases marked independently verified fixed. The rate describes the cases reported to Common and does not measure overall cleanliness or municipal performance.",
+      "The Common Index is the share of a city’s published cases independently verified fixed, expressed as a score out of 100. Open litter and dumping totals reflect cases reported to Common. A cleanest-city ranking requires comparable street observations across cities.",
       "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. Alias results appear only after a source-supported import.",
     ],
   },
