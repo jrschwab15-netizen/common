@@ -43,7 +43,7 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
       return route.fulfill({ json: { id: "test-report", token: "test-token", status: "under_review" } });
     }
     if (request?.action === "finalize") {
-      expect(request).toMatchObject({ id: "test-report", token: "test-token", publish: true, public_details: true });
+      expect(request).toMatchObject({ id: "test-report", token: "test-token", publish: true, public_details: true, accepted_terms: true });
       return route.fulfill({ json: { id: "test-report", status: "accepted" } });
     }
     return route.continue();
@@ -55,6 +55,8 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await page.getByRole("button", { name: "Save and return to review" }).click();
   await expect(page.getByText("Beside the library entrance.")).toBeVisible();
   await expect(page.getByText("Public sidewalk near the library")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Publish report" })).toBeDisabled();
+  await page.getByRole("checkbox", { name: /I agree to Common’s Terms of Service/ }).check();
   await page.getByRole("button", { name: "Publish report" }).click();
   await expect(page.getByRole("heading", { name: "Thanks for looking out for your community." })).toBeVisible();
   await expect(page.getByText(/Your report, photo, and any notes are on the public map/)).toBeVisible();

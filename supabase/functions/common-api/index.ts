@@ -73,6 +73,9 @@ Deno.serve(async req=>{
  }
  if(b.action==='finalize'){
  const record=await lookupReceipt(b.id,b.token);
+ if (b.publish===true && ['awaiting_upload','under_review'].includes(record.status) && b.accepted_terms!==true) {
+  fail('Open the latest Quick Report page and agree to the Terms of Service before publishing.');
+ }
  if (b.public_details===true && b.publish===true && ['awaiting_upload','under_review'].includes(record.status)) {
   return send({id:record.id,status:await publishDetails(record,true)});
  }

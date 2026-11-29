@@ -1533,7 +1533,23 @@ footer > small {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-.report-wizard > .report-review-terms {
+.report-acknowledgement {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid #d7e3f6;
+  border-radius: 12px;
+}
+.report-acknowledgement .check {
+  align-items: flex-start;
+  margin: 0;
+  font-size: 14px;
+  cursor: pointer;
+}
+.report-acknowledgement .check input {
+  flex-shrink: 0;
+}
+.report-acknowledgement .report-review-terms {
+  margin: 8px 0 0 30px;
   font-size: 13px;
 }
 .report-actions {

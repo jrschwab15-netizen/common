@@ -505,6 +505,7 @@ function ReportPage({ session }: { session: Session | null }) {
   const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
   const [devicePoint, setDevicePoint] = useState<[number, number] | null>(null);
   const [editingReview, setEditingReview] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
   const reportHeading = useRef<HTMLHeadingElement>(null);
@@ -570,6 +571,7 @@ function ReportPage({ session }: { session: Session | null }) {
   );
   const goToStep = (next: number) => {
     E("");
+    if (next !== 3) setAcceptedTerms(false);
     S(next);
   };
   const editReport = (next: number) => {
@@ -629,6 +631,7 @@ function ReportPage({ session }: { session: Session | null }) {
       : (E("Device location is unavailable in this browser. Enter coordinates below."), setLocating(false));
   }
   async function submit() {
+    if (!acceptedTerms) return;
     B(true);
     E("");
     try {
@@ -660,7 +663,7 @@ function ReportPage({ session }: { session: Session | null }) {
         token: response.token,
       });
       const publish = () => api<{ status: string }>("finalize", {
-        id: response.id, token: response.token, publish: true, public_details: true,
+        id: response.id, token: response.token, publish: true, public_details: true, accepted_terms: true,
       });
       let status = response.status;
       if (response.status === "awaiting_upload") {
@@ -1048,11 +1051,17 @@ function ReportPage({ session }: { session: Session | null }) {
               </div>
             </dl>
           </div>
-          <p>Anyone can see these report details. Your account information and tracking link stay private.</p>
-          <p className="report-review-terms">
-            By publishing, you agree to the <Link to="/terms">terms</Link> and{" "}
-            <Link to="/privacy">privacy notice</Link>.
-          </p>
+          <div className="report-acknowledgement">
+            <label className="check">
+              <input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.currentTarget.checked)} required disabled={busy} />
+              <span>I agree to Common’s Terms of Service and understand that the issue location, photo, and any notes will be public.</span>
+            </label>
+            <p className="report-review-terms">
+              <Link to="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</Link>
+              <span aria-hidden="true"> · </span>
+              <Link to="/privacy" target="_blank" rel="noopener noreferrer">Privacy notice</Link>
+            </p>
+          </div>
         </>
       )}
       <details className="report-draft-tools">
@@ -1086,7 +1095,7 @@ function ReportPage({ session }: { session: Session | null }) {
           {step > 1 && <button className="secondary" disabled={busy} onClick={() => goToStep(step - 1)}>Back</button>}
           <button
             className="button report-next"
-            disabled={busy || (step === 1 && !selected) || (step === 2 && !draft.file)}
+            disabled={busy || (step === 1 && !selected) || (step === 2 && !draft.file) || (step === 3 && !acceptedTerms)}
             onClick={step === 3 ? submit : finishStep}
           >
             {step === 3 ? (busy ? "Publishing…" : "Publish report")
