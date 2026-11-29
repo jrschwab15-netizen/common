@@ -127,7 +127,7 @@ test("directory search uses official live records and keyboard selection", async
   await expect(page.getByRole("listbox").getByRole("option").first()).toContainText("Cambridge");
   await search.press("ArrowDown");
   await search.press("Enter");
-  await expect(page.getByRole("heading", { name: "Cambridge." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cambridge, Massachusetts" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Cambridge issue map", exact: true })).toBeVisible();
   await expect(
     page.getByRole("complementary", { name: "Cambridge report summary" }),

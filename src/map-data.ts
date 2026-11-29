@@ -2,6 +2,8 @@ import { validPoint } from './lib';
 export type MapIssue = {
  id: string; public_id: string; title: string; category: string; public_location: string;
  public_point?: unknown; maintenance_status: string; first_reported_at: string;
+ public_note?: string;
+ verified_fixed_at?: string | null;
 };
 export type MapCity = {
  slug: string;

@@ -2,6 +2,7 @@ import NearbyCases from "./NearbyCases";
 import AccountEntry from "./AccountEntry";
 import ApprovedHome from "./ApprovedHome";
 import CityMap from "./CityMap";
+import CitySnapshot from "./CitySnapshot";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Link,
@@ -16,7 +17,7 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { get, set, del } from "idb-keyval";
 import GoogleReportMap from "./GoogleReportMap";
-import { categoryCounts, verifiedFixRate, type MapCity } from "./map-data";
+import { verifiedFixRate, type MapCity } from "./map-data";
 import "leaflet/dist/leaflet.css";
 import {
   api,
@@ -349,47 +350,18 @@ function PlacePage() {
     (cat === "all" || i.category === cat)
   );
   const fixed = issues.filter(i => i.maintenance_status === "verified_fixed").length;
-  const topCategories = categoryCounts(issues).slice(0, 3);
-  const townSummary = (
-    <aside className="town-map-summary" aria-label={`${p.name} report summary`}>
-      <h3>{p.name} at a glance</h3>
-      <div className="metrics">
-        <div>
-          <strong>{issues.length}</strong>
-          <span>Published cases</span>
-        </div>
-        <div>
-          <strong>{issues.length - fixed}</strong>
-          <span>Open cases</span>
-        </div>
-        <div>
-          <strong>{fixed}</strong>
-          <span>Verified fixed</span>
-        </div>
-      </div>
-      <h4>Top report categories</h4>
-      {topCategories.length > 0 ? (
-        <ol>
-          {topCategories.map(([category, count]) => <li key={category}>
-            <span>{category}</span><strong>{count}</strong>
-          </li>)}
-        </ol>
-      ) : <p>No published categories yet.</p>}
-    </aside>
-  );
   return (
     <section className="page town-commons">
-      <div className="town-commons-heading">
+      <div className="town-commons-heading town-profile-search">
         <div>
           <Link className="textlink" to="/town-commons">Town Commons</Link>
-          <h1>{p.name}<span className="punctuation">.</span></h1>
-          <p>{p.county && `${p.county} County, `}Massachusetts</p>
           {params.get("neighborhood") && <p>Showing town-wide reports for {params.get("neighborhood")}.</p>}
         </div>
         <Search />
       </div>
       <ErrorNotice error={error} />
-      <CityMap name={p.name} boundary={p.boundary} issues={filteredIssues} summary={townSummary} />
+      <CityMap name={p.name} boundary={p.boundary} issues={filteredIssues}
+        summary={<CitySnapshot name={p.name} reports={issues.length} fixed={fixed} profile />} />
       <div className="section-head">
         <h2>The public record</h2>
         <Link to="/report" className="button">

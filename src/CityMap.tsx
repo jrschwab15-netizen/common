@@ -1,5 +1,7 @@
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
-import {Link,useNavigate} from 'react-router-dom';
+import {Link} from 'react-router-dom';
+import CitySnapshot from './CitySnapshot';
+import MapReportPreview,{type PinPreviewPosition} from './MapReportPreview';
 import {categoryCounts,publicPoint,reportAreas,verifiedFixRate,type MapCity,type MapIssue} from './map-data';
 import {loadGoogleMaps,commonMapStyles,type CityBounds,type CityGoogleMap,type CityMapsAPI} from './google-maps';
 
@@ -12,7 +14,8 @@ export default function CityMap({name,boundary,issues,cities,summary}:{name:stri
  const root=useRef<HTMLDivElement>(null),map=useRef<CityGoogleMap|null>(null),api=useRef<CityMapsAPI|null>(null),cityBounds=useRef<CityBounds|null>(null);
  const [ready,setReady]=useState(false),[failed,setFailed]=useState(false),[bounds,setBounds]=useState<CityBounds|null>(null),[density,setDensity]=useState(false),[selected,setSelected]=useState<MapIssue[]|null>(null);
  const [selectedCity,setSelectedCity]=useState<MapCity|null>(null);
- const navigate=useNavigate();
+ const snapshot=useRef<HTMLDivElement>(null);
+ const [previewPosition,setPreviewPosition]=useState<PinPreviewPosition|null>(null);
  const mapped=useMemo(()=>issues.filter(i=>publicPoint(i.public_point)),[issues]);
  const cityMarkers=useMemo(()=>cities?.flatMap(city=>{
   const point=publicPoint(city.point);
@@ -118,11 +121,41 @@ export default function CityMap({name,boundary,issues,cities,summary}:{name:stri
   else{const groups=new Map<string,MapIssue[]>();for(const issue of mapped){const key=publicPoint(issue.public_point)!.join(',');groups.set(key,[...(groups.get(key)||[]),issue]);}
    for(const items of groups.values()){
     const [lat,lng]=publicPoint(items[0].public_point)!;const button=document.createElement('button');button.type='button';button.className='city-issue-pin common-city-pin';button.setAttribute('aria-label',items.map(i=>i.title).join('; '));
-    const image=document.createElement('img');image.src=import.meta.env.BASE_URL+'brand/common-map-pin.png';image.alt='';button.append(image);if(items.length>1){const count=document.createElement('span');count.className='pin-count';count.textContent=String(items.length);button.append(count);}button.onclick=()=>setSelected(items);
+    const image=document.createElement('img');image.src=import.meta.env.BASE_URL+'brand/common-map-pin.png';image.alt='';button.append(image);if(items.length>1){const count=document.createElement('span');count.className='pin-count';count.textContent=String(items.length);button.append(count);}
+    button.onclick=()=>{setPreviewPosition(null);setSelected(current=>current===items?null:items);};
     addPin(button,[lat,lng]);
    }
   }return()=>cleanup.forEach(f=>f());
  },[ready,mapped,density,regional,cityMarkers]);
+ useEffect(()=>{
+  const g=api.current,instance=map.current,node=root.current;
+  const pin=selected&&publicPoint(selected[0].public_point);
+  if(!ready||!g||!instance||!node||!pin)return;
+  const overlay=new g.OverlayView();
+  overlay.onAdd=()=>{};
+  overlay.onRemove=()=>{};
+  overlay.draw=()=>{
+   const projection=overlay.getProjection();
+   const latLng=new g.LatLng(...pin);
+   const point=projection.fromLatLngToContainerPixel?.(latLng)??projection.fromLatLngToDivPixel(latLng);
+   if(!point)return;
+   const {clientWidth:width,clientHeight:height}=node;
+   if(point.x<0||point.x>width||point.y<0||point.y>height){setPreviewPosition(null);return;}
+   const cardWidth=Math.min(354,width-24);
+   const banner=snapshot.current;
+   const topLimit=banner&&getComputedStyle(banner).position==='absolute'?banner.offsetTop+banner.offsetHeight+12:12;
+   const pinY=point.y-22;
+   const preferredLeft=point.x<width/2?point.x+25:point.x-cardWidth-25;
+   setPreviewPosition({
+    left:Math.max(12,Math.min(preferredLeft,width-cardWidth-12)),
+    top:Math.max(topLimit,Math.min(pinY+12,height-218)),
+    width:cardWidth,
+    pinX:point.x,pinY,
+   });
+  };
+  overlay.setMap(instance);
+  return()=>overlay.setMap(null);
+ },[ready,selected]);
  const zoomTo=(lat:number,lng:number)=>{map.current?.panTo({lat,lng});map.current?.setZoom(16);root.current?.scrollIntoView({block:'center',behavior:'smooth'});};
  return <section className="city-explorer common-city-explorer" aria-labelledby="city-map-title">
   <div className="city-map-intro"><div><h2 id="city-map-title">{regional?'Published reports map':`${name} issue map`}</h2>{!regional&&<p>See reported conditions and what still needs attention.</p>}</div><span className="google-map-label">Google Maps</span></div>
@@ -133,23 +166,20 @@ export default function CityMap({name,boundary,issues,cities,summary}:{name:stri
   </div>
   {locationStatus&&<p className="map-location-status" role="status">{locationStatus}</p>}
   <div className={`city-map-stage${summary&&!failed?' has-town-summary':''}`}>
-   {summary}
    <div className="city-map-frame">
+   <div className="city-map-viewport">
    <div ref={root} className="city-issue-map" role="region" aria-label={`${name} published issue map`} hidden={failed}/>
    {!ready&&!failed&&<p role="status">Loading Google Maps…</p>}
    {failed&&<div className="notice" role="status">Google Maps could not load. You can still browse the published reports below.</div>}
-   {selectedCity&&<div className="city-selected-case town-selected-summary">
-    <button className="case-close" aria-label="Close city summary" onClick={()=>setSelectedCity(null)}>×</button>
-    <h3>{selectedCity.name}</h3>
-    <dl>
-     <div><dt>Published reports</dt><dd>{selectedCity.reports}</dd></div>
-     <div><dt>Open</dt><dd>{selectedCity.reports-selectedCity.verified_fixed}</dd></div>
-     <div><dt>Verified fixed</dt><dd>{selectedCity.verified_fixed}</dd></div>
-    </dl>
-    <p><b>{verifiedFixRate(selectedCity)}% verified-fix rate</b> · Share of published cases</p>
-    <Link className="button small" to={`/town-commons/${selectedCity.slug}`}>Open city</Link>
+   {selected&&previewPosition&&<MapReportPreview key={selected[0].id} reports={selected} position={previewPosition} close={()=>setSelected(null)} />}
+   </div>
+   {summary&&<div className="city-snapshot-layer" ref={snapshot}>{summary}</div>}
+   {selectedCity&&<div className="city-snapshot-layer regional-snapshot-layer">
+    <CitySnapshot name={selectedCity.name} reports={selectedCity.reports} fixed={selectedCity.verified_fixed}>
+     <Link className="button small" to={`/town-commons/${selectedCity.slug}`}>Open city</Link>
+     <button className="secondary small" onClick={()=>setSelectedCity(null)}>Close</button>
+    </CitySnapshot>
    </div>}
-   {selected&&<div className="city-selected-case"><button className="case-close" aria-label="Close map report" onClick={()=>setSelected(null)}>×</button>{selected.map(i=><div key={i.id}><small>{i.category} · {i.maintenance_status.replaceAll('_',' ')}</small><h3>{i.title}</h3><p>{i.public_location}</p><strong>{Math.max(0,Math.floor((Date.now()-Date.parse(i.first_reported_at))/86400000))} days since first report</strong><button className="button small" onClick={()=>navigate('/issues/'+i.public_id)}>View report →</button></div>)}</div>}
    </div>
   </div>
   {regional?<p className="muted" aria-live="polite">{cityMarkers.length} {cityMarkers.length===1?'city':'cities'} with published reports · {visibleCities.length} in this view</p>:<>

@@ -3,7 +3,7 @@ test('city map shows published locations, synchronized filters, and concentratio
  await page.addInitScript(()=>{
   class Bounds {south=90;north=-90;west=180;east=-180;extend(p:{lat:number;lng:number}){this.south=Math.min(this.south,p.lat);this.north=Math.max(this.north,p.lat);this.west=Math.min(this.west,p.lng);this.east=Math.max(this.east,p.lng);return this;}contains(p:{lat:number;lng:number}){return p.lat>=this.south&&p.lat<=this.north&&p.lng>=this.west&&p.lng<=this.east;}isEmpty(){return this.south===90;}}
   class MapMock {bounds=new Bounds();pane:HTMLElement;listeners=new Map<string,()=>void>();data={addGeoJson(){},setStyle(){}};constructor(element:HTMLElement){this.pane=document.createElement('div');element.append(this.pane);}fitBounds(b:Bounds){this.bounds=b;this.listeners.get('idle')?.();}getBounds(){return this.bounds;}panTo(p:{lat:number;lng:number}){this.bounds=new Bounds().extend({lat:p.lat-.003,lng:p.lng-.003}).extend({lat:p.lat+.003,lng:p.lng+.003});this.listeners.get('idle')?.();}setZoom(){}addListener(n:string,f:()=>void){this.listeners.set(n,f);return{remove:()=>this.listeners.delete(n)};}}
-  class Overlay{map:MapMock|null=null;onAdd=()=>{};draw=()=>{};onRemove=()=>{};setMap(m:MapMock|null){this.map=m;if(m){this.onAdd();this.draw();}else this.onRemove();}getPanes(){return{overlayMouseTarget:this.map!.pane};}getProjection(){return{fromLatLngToDivPixel:()=>({x:150,y:200})};}}
+  class Overlay{map:MapMock|null=null;onAdd=()=>{};draw=()=>{};onRemove=()=>{};setMap(m:MapMock|null){this.map=m;if(m){this.onAdd();this.draw();}else this.onRemove();}getPanes(){return{overlayMouseTarget:this.map!.pane};}getProjection(){return{fromLatLngToDivPixel:()=>({x:150,y:280})};}}
   class LatLng{constructor(public lat:number,public lng:number){}}
   class Circle{setMap(){}}
   Object.assign(window,{google:{maps:{Map:MapMock,LatLngBounds:Bounds,OverlayView:Overlay,LatLng,Circle,importLibrary:async()=>({})}}});
@@ -40,12 +40,13 @@ test('city map shows published locations, synchronized filters, and concentratio
  await expect(page.locator('.public-issue-list')).toContainText('Raised concrete at the crosswalk.');
  await expect(page.getByRole('img',{name:'Report photo for Broken sidewalk'})).toBeVisible();
  await page.getByRole('button',{name:/Cambridge 4 reports.*25% fixed/}).click();
- await expect(page.getByText('25% verified-fix rate',{exact:true})).toBeVisible();
+ await expect(page.getByLabel('25% verified-fix rate',{exact:true})).toBeVisible();
  await page.getByRole('link',{name:'Open city'}).click();
  await expect(page).toHaveURL(/#\/town-commons\/cambridge-test$/);
  const summary = page.getByRole('complementary',{name:'Cambridge report summary'});
- await expect(summary.getByRole('heading',{name:'Top report categories'})).toBeVisible();
- await expect(summary.getByRole('listitem').first()).toHaveText('Sidewalk obstruction2');
+ await expect(summary.getByRole('heading',{name:'Cambridge, Massachusetts'})).toBeVisible();
+ await expect(summary.getByText('Total reports')).toBeVisible();
+ await expect(summary.getByLabel('25% verified-fix rate',{exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Cambridge issue map'})).toBeVisible();
  await expect(page.locator('.public-issue-list')).toContainText('Raised concrete at the crosswalk.');
  await expect(page.getByRole('img',{name:'Report photo for Broken sidewalk'})).toBeVisible();
@@ -67,9 +68,11 @@ test('city map shows published locations, synchronized filters, and concentratio
  await expect(page.locator('.category-counts')).not.toContainText('Litter');
  await page.locator('.city-issue-pin').click();
  await expect(page.locator('.city-selected-case')).toContainText('Broken sidewalk');
+ await expect(page.locator('.map-report-preview').getByRole('img',{name:'Report photo for Broken sidewalk'})).toBeVisible();
+ await expect(page.locator('.map-preview-connector')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
- await page.screenshot({path:info.outputPath('city-map.png'),fullPage:true});
- await page.locator('.city-selected-case').getByRole('button',{name:'View report'}).click();
+ await page.locator('.city-map-frame').screenshot({path:info.outputPath('city-map.png')});
+ await page.locator('.city-selected-case').getByRole('link',{name:'View report'}).click();
  await expect(page).toHaveURL(/issues\/case-1/);
 });
 
