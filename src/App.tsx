@@ -680,17 +680,14 @@ function ReportPage({ session }: { session: Session | null }) {
   if (step === 5 && receipt) {
     const url = `${location.origin}${location.pathname}#/track/${receipt.id}/${receipt.token}`;
     return (
-      <section className="page narrow report-flow">
-        <div className="eyebrow">PRIVATE RECEIPT</div>
-        <h1>
-          Received.
-          <br />
-          Review comes next.
-        </h1>
-        <p>
-          Your report and photo are stored privately. This receipt does not mean
-          the report is public, routed or acknowledged by an agency.
-        </p>
+      <section className="page narrow report-flow report-receipt">
+        <div className="receipt-success">
+          <span className="receipt-check" aria-hidden="true">✓</span>
+          <div className="eyebrow">REPORT SUBMITTED</div>
+          <h1>Thanks for looking out for your community.</h1>
+          <p>You helped bring a local issue to light. Every report helps build a clearer picture of what needs attention in our shared spaces.</p>
+        </div>
+        <p className="receipt-next">Common will review your report and photo privately before any public posting.</p>
         {session ? (
           <Link className="button wide report-next" to="/my-reports">
             View in My reports →
@@ -699,18 +696,18 @@ function ReportPage({ session }: { session: Session | null }) {
           <>
             <Link
               className="button wide report-next"
+              to={`/track/${receipt.id}/${receipt.token}`}
+            >
+              Track my report
+            </Link>
+            <Link
+              className="secondary wide"
               to={`/auth?claim=${receipt.id}`}
               onClick={() =>
                 sessionStorage.setItem("common-claim", JSON.stringify(receipt))
               }
             >
-              Save this report to an account →
-            </Link>
-            <Link
-              className="secondary wide"
-              to={`/track/${receipt.id}/${receipt.token}`}
-            >
-              Finish as guest →
+              Save this report to an account
             </Link>
           </>
         )}

@@ -1231,6 +1231,33 @@ footer > small {
   color: var(--muted);
   margin: 4px 0 10px;
 }
+.receipt-success {
+  padding: clamp(20px, 5vw, 34px);
+  background: #edf3ff;
+  border: 1px solid #d7e3f6;
+  border-radius: 16px;
+}
+.receipt-check {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: #205bd6;
+  color: white;
+  font-size: 24px;
+}
+.receipt-success p {
+  margin: 0;
+  max-width: 48ch;
+  font-size: 16px;
+  line-height: 1.55;
+}
+.report-receipt > .receipt-next {
+  margin: 16px 0;
+  color: var(--muted);
+}
 .city-map-frame {
   position: relative;
 }

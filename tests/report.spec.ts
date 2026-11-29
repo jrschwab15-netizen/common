@@ -37,6 +37,20 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await expect(
     page.getByRole("button", { name: "Continue →", exact: true }),
   ).toBeDisabled();
+  const receipt = { id: "test-report", token: "test-token", status: "submitted" };
+  await page.route("**/functions/v1/common-api", route =>
+    route.request().postDataJSON()?.action === "intake"
+      ? route.fulfill({ json: receipt })
+      : route.continue(),
+  );
+  await page.locator("input[type=file]").first().setInputFiles("public/brand/common-mark.png");
+  await page.getByRole("button", { name: "Continue →", exact: true }).click();
+  await page.getByRole("button", { name: "Review report" }).click();
+  await page.getByRole("button", { name: "Submit private report" }).click();
+  await expect(page.getByRole("heading", { name: "Thanks for looking out for your community." })).toBeVisible();
+  await expect(page.getByText(/review your report and photo privately/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Track my report" })).toHaveAttribute("href", "#/track/test-report/test-token");
+  await expect(page.getByRole("link", { name: "Save this report to an account" })).toHaveAttribute("href", "#/auth?claim=test-report");
 });
 test("unknown route has a useful fallback and layout fits narrow screens", async ({
   page,
