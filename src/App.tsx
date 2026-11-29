@@ -211,6 +211,8 @@ type Issue = {
   category: string;
   public_location: string;
   public_note?: string;
+  public_details?: boolean;
+  media_approved?: boolean;
   public_point?: unknown;
   first_reported_at: string;
   verified_fixed_at: string | null;
@@ -224,7 +226,7 @@ async function publishedIssues(signal: AbortSignal, municipalityId?: string) {
   const issues: Issue[] = [];
   for (let offset = 0; !signal.aborted; offset += 1000) {
     let query = supabase.from("issues")
-      .select("id,public_id,title,category,public_location,public_point,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at")
+      .select("id,public_id,title,category,public_location,public_note,public_details,media_approved,public_point,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at")
       .eq("publication_status", "published");
     if (municipalityId) query = query.eq("municipality_id", municipalityId);
     const { data, error } = await query
@@ -243,6 +245,7 @@ const incompleteReports = "Published reports could not be fully loaded. Map and 
 function TownCommonsPage() {
   const [issues, setIssues] = useState<Issue[] | null>(null);
   const [error, setError] = useState("");
+  const [showReports, setShowReports] = useState(false);
   useEffect(() => {
     const request = new AbortController();
     void publishedIssues(request.signal).then(({ issues, incomplete }) => {
@@ -263,9 +266,9 @@ function TownCommonsPage() {
     <ErrorNotice error={error} />
     {issues ? <>
       <CityMap name="Town Commons" issues={issues} regional />
-      {issues.length > 0 && <details className="city-coverage-details">
+      {issues.length > 0 && <details className="city-coverage-details" onToggle={(event) => setShowReports(event.currentTarget.open)}>
         <summary>Browse published reports</summary>
-        {issues.map(issue => <IssueCard key={issue.id} issue={issue} />)}
+        {showReports && <IssueList issues={issues} />}
       </details>}
     </> : <p role="status">Loading published reports…</p>}
   </section>;
@@ -406,7 +409,7 @@ function PlacePage() {
           </p>
         </div>
       ) : (
-        filteredIssues.length ? filteredIssues.map((i) => <IssueCard key={i.id} issue={i} />)
+        filteredIssues.length ? <IssueList issues={filteredIssues} />
           : <p className="notice">No published cases match these filters.</p>
       )}
       <details className="city-coverage-details"><summary>Reporting coverage &amp; data sources</summary><CoveragePanel coverage={p.coverage} />
@@ -441,13 +444,42 @@ function PlacePage() {
     </section>
   );
 }
-function IssueCard({ issue: i }: { issue: Issue }) {
+function IssueList({ issues }: { issues: Issue[] }) {
+  const photoIds = issues.filter(issue => issue.public_details || issue.media_approved).map(issue => issue.public_id).join(",");
+  const [photos, setPhotos] = useState<Record<string, string>>({});
+  useEffect(() => {
+    if (!photoIds) return;
+    let current = true;
+    const ids = photoIds.split(",");
+    void (async () => {
+      for (let offset = 0; current && offset < ids.length; offset += 40) {
+        try {
+          const urls = await api<Record<string, string>>("issue-list-photos", {
+            public_ids: ids.slice(offset, offset + 40),
+          });
+          if (current) setPhotos(previous => ({ ...previous, ...urls }));
+        } catch {
+          // The text and case links remain usable if preview photos fail.
+        }
+      }
+    })();
+    return () => { current = false; };
+  }, [photoIds]);
+  return <div className="public-issue-list">
+    {issues.map(issue => <IssueCard key={issue.id} issue={issue} photo={photos[issue.public_id]} />)}
+  </div>;
+}
+function IssueCard({ issue: i, photo }: { issue: Issue; photo?: string }) {
   return (
-    <Link className="issue-card" to={`/issues/${i.public_id}`}>
-      <div>
-        <span className="eyebrow">{i.category}</span>
-        <h3>{i.title}</h3>
-        <p>{i.public_location}</p>
+    <Link className="issue-card public-issue-card" to={`/issues/${i.public_id}`}>
+      <div className="public-issue-content">
+        {photo && <img className="public-issue-thumbnail" src={photo} alt={`Report photo for ${i.title}`} loading="lazy" decoding="async" />}
+        <div>
+          <span className="eyebrow">{i.category}</span>
+          <h3>{i.title}</h3>
+          <p>{i.public_location}</p>
+          {i.public_note && <p className="public-issue-note">{i.public_note}</p>}
+        </div>
       </div>
       <div>
         <strong>

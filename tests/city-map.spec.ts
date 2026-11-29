@@ -10,13 +10,19 @@ test('city map shows published locations, synchronized filters, and concentratio
  });
  const point=(lng:number,lat:number)=>({type:'Point',coordinates:[lng,lat]});
  const rows=[
- {id:'1',public_id:'case-1',title:'Broken sidewalk',category:'Sidewalk obstruction',public_point:point(-71.11,42.37),maintenance_status:'open'},
+ {id:'1',public_id:'case-1',title:'Broken sidewalk',category:'Sidewalk obstruction',public_point:point(-71.11,42.37),maintenance_status:'open',public_details:true,public_note:'Raised concrete at the crosswalk.'},
  {id:'2',public_id:'case-2',title:'Public bin overflowing',category:'Litter / public bins',public_point:point(-71.11001,42.37001),maintenance_status:'open'},
  {id:'3',public_id:'case-3',title:'Road repaired',category:'Pothole / road damage',public_point:point(-71.12,42.38),maintenance_status:'verified_fixed'},
  {id:'4',public_id:'case-4',title:'Location withheld',category:'Sidewalk obstruction',public_point:null,maintenance_status:'open'}
  ].map(i=>({...i,public_location:'Reviewed public location',first_reported_at:'2026-11-01T00:00:00Z',verified_fixed_at:null,agency_status:'none'}));
  await page.route('**/rest/v1/municipalities?*',route=>route.fulfill({json:{id:'city',name:'Cambridge',slug:'cambridge-test',county:'Middlesex',source_version:'2026-11-01',imported_at:'2026-11-01',coverage:{},boundary:{type:'Polygon',coordinates:[[[-71.15,42.35],[-71.08,42.35],[-71.08,42.4],[-71.15,42.4],[-71.15,42.35]]]}}}));
  await page.route('**/rest/v1/issues?*',route=>route.fulfill({json:rows}));
+ await page.route('**/functions/v1/common-api',route=>{
+  const request = route.request().postDataJSON();
+  if (request?.action !== 'issue-list-photos') return route.continue();
+  expect(request.public_ids).toEqual(['case-1']);
+  return route.fulfill({json:{'case-1':'/brand/common-mark.png'}});
+ });
  await page.route('**/rest/v1/rpc/search_places',route=>route.fulfill({json:[{id:'city',name:'Cambridge',slug:'cambridge-test',county:'Middlesex'}]}));
  await page.context().grantPermissions(['geolocation']);
  await page.context().setGeolocation({latitude:42.37,longitude:-71.11});
@@ -26,6 +32,9 @@ test('city map shows published locations, synchronized filters, and concentratio
  await expect(page.locator('.city-issue-pin')).toHaveCount(3);
  await page.getByRole('button',{name:'Fit reports'}).click();
  await expect(page.getByText('3 mapped cases · 1 without a public location · 3 in this view')).toBeVisible();
+ await page.getByText('Browse published reports',{exact:true}).click();
+ await expect(page.locator('.public-issue-list')).toContainText('Raised concrete at the crosswalk.');
+ await expect(page.getByRole('img',{name:'Report photo for Broken sidewalk'})).toBeVisible();
  const search = page.getByRole('combobox',{name:'Search a Massachusetts city, town, or neighborhood'});
  await search.fill('Cambridge');
  await expect(page.getByRole('option',{name:/Cambridge/})).toBeVisible();
@@ -36,6 +45,8 @@ test('city map shows published locations, synchronized filters, and concentratio
  await expect(summary.getByRole('heading',{name:'Top report categories'})).toBeVisible();
  await expect(summary.getByRole('listitem').first()).toHaveText('Sidewalk obstruction2');
  await expect(page.getByRole('heading',{name:'Cambridge issue map'})).toBeVisible();
+ await expect(page.locator('.public-issue-list')).toContainText('Raised concrete at the crosswalk.');
+ await expect(page.getByRole('img',{name:'Report photo for Broken sidewalk'})).toBeVisible();
  await expect(page.locator('.city-issue-pin')).toHaveCount(3);
  await expect(page.locator('.common-city-pin > img').first()).toHaveAttribute('src', /common-map-pin\.png$/);
  await expect(page.getByText('3 mapped cases · 1 without a public location · 3 in this view')).toBeVisible();
