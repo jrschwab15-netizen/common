@@ -85,7 +85,7 @@ test("directory search uses official live records and keyboard selection", async
   await expect(page.getByRole("heading", { name: "Cambridge." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Cambridge issue map", exact: true })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "No Common reports yet" }),
+    page.getByRole("complementary", { name: "Cambridge report summary" }),
   ).toBeVisible();
   await expect(page.getByText("Reporting coverage & data sources", {exact:true})).toBeVisible();
 });
