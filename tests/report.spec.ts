@@ -28,7 +28,7 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
     .getByRole("textbox", { name: "Longitude", exact: true })
     .fill("-71.06");
   await page
-    .getByRole("textbox", { name: "Private location description" })
+    .getByRole("textbox", { name: "Location description" })
     .fill("Public sidewalk near the library");
   await page.getByRole("button", { name: "Continue to photo" }).click();
   await expect(
@@ -43,7 +43,7 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
       return route.fulfill({ json: { id: "test-report", token: "test-token", status: "under_review" } });
     }
     if (request?.action === "finalize") {
-      expect(request).toMatchObject({ id: "test-report", token: "test-token", publish: true });
+      expect(request).toMatchObject({ id: "test-report", token: "test-token", publish: true, public_details: true });
       return route.fulfill({ json: { id: "test-report", status: "accepted" } });
     }
     return route.continue();
@@ -54,10 +54,10 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await page.getByRole("textbox", { name: "Note", exact: true }).fill("Beside the library entrance.");
   await page.getByRole("button", { name: "Save and return to review" }).click();
   await expect(page.getByText("Beside the library entrance.")).toBeVisible();
-  await expect(page.getByText("Approximate map pin")).toBeVisible();
+  await expect(page.getByText("Public sidewalk near the library")).toBeVisible();
   await page.getByRole("button", { name: "Publish report" }).click();
   await expect(page.getByRole("heading", { name: "Thanks for looking out for your community." })).toBeVisible();
-  await expect(page.getByText(/Your report is on the map with an approximate location/)).toBeVisible();
+  await expect(page.getByText(/Your report, photo, and any notes are on the public map/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Track my report" })).toHaveAttribute("href", "#/track/test-report/test-token");
   await expect(page.getByRole("link", { name: "Save this report to an account" })).toHaveAttribute("href", "#/auth?claim=test-report");
   await page.getByRole("link", { name: "Quick Report", exact: true }).click();
@@ -76,6 +76,43 @@ test("unknown route has a useful fallback and layout fits narrow screens", async
     viewport: window.innerWidth,
   }));
   expect(width.scroll).toBeLessThanOrEqual(width.viewport);
+});
+test("an older report shares photo and notes only after receipt opt-in", async ({ page }) => {
+  const publicCase = { public_id: "public-test", public_details: false, geo_status: "reported_unverified" };
+  let shared = false;
+  await page.route("**/functions/v1/common-api", route => {
+    const request = route.request().postDataJSON();
+    if (request.action === "track") {
+      return route.fulfill({ json: {
+        id: "older-test", category: "Public graffiti", place_label: "Test location",
+        status: "accepted", created_at: "2026-11-29T10:00:00Z", public_case: publicCase,
+      } });
+    }
+    if (request.action === "share-details") {
+      expect(request).toMatchObject({ id: "older-test", token: "private-test-token" });
+      shared = true;
+      return route.fulfill({ json: { public_case: { ...publicCase, public_details: true } } });
+    }
+    if (request.action === "issue") {
+      return route.fulfill({ json: {
+        issue: {
+          title: "Public graffiti", public_location: "Test location", public_note: shared ? "Paint on the public wall." : "",
+          first_reported_at: "2026-11-29T10:00:00Z", maintenance_status: "open",
+          agency_status: "none", verification_status: "unverified", routing_delivery_status: "unavailable",
+        },
+        events: [], photos: shared ? ["/brand/common-mark.png"] : [],
+      } });
+    }
+    return route.continue();
+  });
+  await page.goto("/#/track/older-test/private-test-token");
+  await page.getByText("Share this report’s photo and notes", { exact: true }).click();
+  expect(shared).toBe(false);
+  await page.getByRole("button", { name: "Publish photo and notes" }).click();
+  await expect(page.getByRole("button", { name: "Publish photo and notes" })).toHaveCount(0);
+  await page.getByRole("link", { name: "View public report" }).click();
+  await expect(page.getByText("Paint on the public wall.")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Report photo 1" })).toBeVisible();
 });
 test("directory search uses official live records and keyboard selection", async ({
   page,

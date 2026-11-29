@@ -210,6 +210,7 @@ type Issue = {
   title: string;
   category: string;
   public_location: string;
+  public_note?: string;
   public_point?: unknown;
   first_reported_at: string;
   verified_fixed_at: string | null;
@@ -659,7 +660,7 @@ function ReportPage({ session }: { session: Session | null }) {
         token: response.token,
       });
       const publish = () => api<{ status: string }>("finalize", {
-        id: response.id, token: response.token, publish: true,
+        id: response.id, token: response.token, publish: true, public_details: true,
       });
       let status = response.status;
       if (response.status === "awaiting_upload") {
@@ -713,7 +714,7 @@ function ReportPage({ session }: { session: Session | null }) {
           Sign in or create an account
         </Link>
         <p className="muted">
-          Reports appear with an approximate location. Your photo and notes stay private.
+          The issue location, photo, and notes will be public. Your account details stay private.
         </p>
       </section>
     );
@@ -727,7 +728,7 @@ function ReportPage({ session }: { session: Session | null }) {
           <h1 ref={reportHeading} tabIndex={-1}>Thanks for looking out for your community.</h1>
           <p>You helped bring a local issue to light.</p>
         </div>
-        <p className="receipt-next">Your report is on the map with an approximate location. Your photo and notes stay private.</p>
+        <p className="receipt-next">Your report, photo, and any notes are on the public map.</p>
         {session ? (
           <Link className="button wide report-next" to="/my-reports">
             View in My reports →
@@ -927,9 +928,9 @@ function ReportPage({ session }: { session: Session | null }) {
                   {publicPlaceTypes.map(type => <option key={type}>{type}</option>)}
                 </select>
               </label>
-              <p className="muted">Agency delivery is not yet available. The map shows an approximate pin.</p>
+              <p className="muted">The pin marks the issue’s public location.</p>
               <label>
-                Private location description (optional)
+                Location description (optional)
                 <input
                   maxLength={200 - (draft.place_type ? draft.place_type.length + 3 : 0)}
                   value={draft.place_label}
@@ -949,7 +950,7 @@ function ReportPage({ session }: { session: Session | null }) {
           <div className="report-photo-field">
             {preview && (
               <div className="report-photo-selected">
-                <img src={preview} alt="Your private issue photo preview" />
+                <img src={preview} alt="Report photo preview" />
                 <div><strong>Photo added</strong><small>{draft.file?.name}</small></div>
               </div>
             )}
@@ -995,7 +996,8 @@ function ReportPage({ session }: { session: Session | null }) {
             </select>
           </label>
           <details className="report-disclosure" open={noteOpen} onToggle={(event) => setNoteOpen(event.currentTarget.open)}>
-            <summary>Add a private note <span>(optional)</span></summary>
+            <summary>Add a public note <span>(optional)</span></summary>
+            <p>Describe the issue. Leave out names, contact details, and other personal information.</p>
             <label>
               Note
               <textarea
@@ -1026,7 +1028,7 @@ function ReportPage({ session }: { session: Session | null }) {
             <dl>
               <div>
                 <dt>Location</dt>
-                <dd>Approximate map pin</dd>
+                <dd>{locationLabel}</dd>
                 <dd><button className="inline-button" disabled={busy} onClick={() => editReport(1)} aria-label="Edit location">Edit</button></dd>
               </div>
               <div>
@@ -1034,18 +1036,9 @@ function ReportPage({ session }: { session: Session | null }) {
                 <dd>{draft.category}</dd>
                 <dd><button className="inline-button" disabled={busy} onClick={() => editReport(2)} aria-label="Edit category">Edit</button></dd>
               </div>
-            </dl>
-          </div>
-          <div className="report-review-card">
-            <h2>Stays private</h2>
-            <dl>
-              <div>
-                <dt>Exact spot</dt>
-                <dd>{locationLabel}</dd>
-              </div>
               <div>
                 <dt>Photo</dt>
-                <dd>{preview && <img className="report-review-photo" src={preview} alt="Private report preview" />}</dd>
+                <dd>{preview && <img className="report-review-photo" src={preview} alt="Report photo preview" />}</dd>
                 <dd><button className="inline-button" disabled={busy} onClick={() => editReport(2)} aria-label="Edit photo">Edit</button></dd>
               </div>
               <div>
@@ -1055,6 +1048,7 @@ function ReportPage({ session }: { session: Session | null }) {
               </div>
             </dl>
           </div>
+          <p>Anyone can see these report details. Your account information and tracking link stay private.</p>
           <p className="report-review-terms">
             By publishing, you agree to the <Link to="/terms">terms</Link> and{" "}
             <Link to="/privacy">privacy notice</Link>.
@@ -1317,12 +1311,25 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
   const [report, R] = useState<Report | null>(null),
     [error, E] = useState(""),
     [loading, B] = useState(true);
+  const [sharing, setSharing] = useState(false);
   useEffect(() => {
     api<Report>(owner ? "owner-receipt" : "track", { id, token })
       .then(R)
       .catch((e) => E(e.message))
       .finally(() => B(false));
   }, [id, token, owner]);
+  async function shareDetails() {
+    setSharing(true);
+    E("");
+    try {
+      const { public_case } = await api<Pick<Report, "public_case">>("share-details", { id, token });
+      R(current => current && { ...current, public_case });
+    } catch (error) {
+      E((error as Error).message);
+    } finally {
+      setSharing(false);
+    }
+  }
   return (
     <section className="page narrow">
       <div className="eyebrow">PRIVATE REPORT STATUS</div>
@@ -1341,6 +1348,18 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
               A submission receipt is not evidence of publication, agency
               delivery or independent verification.
             </div>
+            {report.public_case && (
+              <Link className="secondary wide" to={`/issues/${report.public_case.public_id}`}>View public report</Link>
+            )}
+            {report.public_case?.geo_status === "reported_unverified" && !report.public_case.public_details && (
+              <details className="notice">
+                <summary>Share this report’s photo and notes</summary>
+                <p>Anyone will be able to see them on the public report. Only share if they’re free of personal information.</p>
+                <button className="button" type="button" disabled={sharing} onClick={shareDetails}>
+                  {sharing ? "Publishing…" : "Publish photo and notes"}
+                </button>
+              </details>
+            )}
             {!owner && (
               <>
                 <Link
@@ -1398,10 +1417,16 @@ function IssuePage() {
             <img
               className="photo-preview"
               src={url}
-              alt={`Reviewed issue evidence ${i + 1}`}
+              alt={`Report photo ${i + 1}`}
               key={url}
             />
           ))}
+          {data.issue.public_note && (
+            <section aria-label="Report note">
+              <h2>Report note</h2>
+              <p style={{whiteSpace: "pre-wrap", overflowWrap: "anywhere"}}>{data.issue.public_note}</p>
+            </section>
+          )}
           <h2>
             {ageLabel(
               data.issue.first_reported_at,
@@ -1480,7 +1505,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
     title: "Evidence before conclusions.",
     paragraphs: [
       "Common maps reports about shared public infrastructure. Directory boundaries establish a municipality. Maintenance responsibility requires separate verification.",
-      "Published reports show a category and an approximate location. Original photos and report notes are private.",
+      "New reports publish the issue location, category, photo, and any notes. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
       "Published case counts measure reports, not cleanliness. There are no letter grades or municipal rankings. Metrics need adequate geographic and observation coverage before conclusions are supported.",
       "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. Alias results appear only after a source-supported import.",
@@ -1489,7 +1514,8 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
   privacy: {
     title: "What Common makes public.",
     paragraphs: [
-      "Common publishes the report category and an approximate location. Your original photo, precise issue pin, notes, location description, and receipt token stay private.",
+      "Common publishes the issue location, category, a copy of the photo with embedded personal metadata removed, and any notes. Your account details and private tracking link stay private.",
+      "Photos and notes from reports submitted under the previous privacy notice become public only if the submitter chooses to share them.",
       "Unsent drafts, including photos, are stored on your device using IndexedDB so sign-in does not lose your work. Use Discard draft on the report page to remove them. Shared devices may retain drafts until discarded.",
       "Guest receipt links are bearer credentials. Keep them private; claiming a report with an authenticated account revokes guest access. There is no third-party analytics or advertising in this application. Google Maps receives map requests and the displayed map location when the Quick Report map is loaded. OpenStreetMap receives tile requests on city issue maps.",
       "Private/rejected submissions are scheduled for retention review at 90 days. Automated deletion and a staffed privacy contact must be configured before public launch; expiration alone is not deletion. Do not submit sensitive personal data.",

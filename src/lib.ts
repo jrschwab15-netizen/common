@@ -60,6 +60,7 @@ export type Report = {
   status: string;
   place_label: string;
   issue_id: string | null;
+  public_case?: { public_id: string; public_details: boolean; geo_status: string } | null;
 };
 export async function api<T>(
   action: string,

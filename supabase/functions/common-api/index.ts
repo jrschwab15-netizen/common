@@ -1,5 +1,6 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.118.0';
 import {imageSize} from 'npm:image-size@2.0.2';
+import {publicPhoto} from './public-photo.ts';
 const url=Deno.env.get('SUPABASE_URL')!,service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const db=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
 const allowed=new Set(['https://ourcommon.co','https://www.ourcommon.co','http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:4173']);
@@ -13,6 +14,40 @@ function fail(message:string,status=400):never{throw Object.assign(new Error(mes
 async function limited(bucket:string,max:number,seconds:number){const{data,error}=await db.rpc('consume_rate_limit',{p_bucket:bucket,p_limit:max,p_seconds:seconds});if(error||!data)fail('Too many requests. Please wait before trying again.',429);}
 const safeReport='id,created_at,category,status,place_label,issue_id';
 async function lookupReceipt(id:unknown,token:unknown){if(!uuid(id)||!tokenValid(token))fail('Receipt unavailable.',404);const{data,error}=await db.from('submissions').select('*').eq('id',id).eq('claim_hash',await hash(token)).is('claim_revoked_at',null).gt('expires_at',new Date().toISOString()).maybeSingle();if(error||!data)fail('Receipt unavailable or revoked.',404);return data;}
+async function publishedCase(issueId: string | null) {
+ if (!issueId) return null;
+ const {data, error} = await db.from('issues').select('public_id,public_details,geo_status')
+  .eq('id', issueId).eq('publication_status', 'published').maybeSingle();
+ if (error) fail('Could not load the public case. Please retry.', 503);
+ return data;
+}
+async function photoFromStorage(report: {photo_path:string;photo_bytes:number;photo_mime:string}) {
+ const {data:blob,error} = await db.storage.from('originals').download(report.photo_path);
+ if (error || !blob) fail('Photo upload is not complete. Retry the upload.');
+ if (blob.size !== report.photo_bytes || blob.size > 10485760) fail('Uploaded photo size does not match.');
+ const bytes = new Uint8Array(await blob.arrayBuffer());
+ let dimensions;
+ try { dimensions = imageSize(bytes); } catch { fail('Photo could not be decoded.'); }
+ const mime = dimensions.type === 'jpg' ? 'image/jpeg' : `image/${dimensions.type}`;
+ if (mime !== report.photo_mime || dimensions.width < 200 || dimensions.height < 200 || dimensions.width > 12000 || dimensions.height > 12000) {
+  fail('Photo dimensions or actual file type are invalid.');
+ }
+ return {bytes, mime, orientation: dimensions.orientation};
+}
+async function publishDetails(record: {id:string;photo_path:string;photo_bytes:number;photo_mime:string}, publishLocation: boolean) {
+ const {bytes,mime,orientation} = await photoFromStorage(record);
+ let clean;
+ try { clean = publicPhoto(bytes, mime, orientation); }
+ catch { fail('Choose a complete, still JPEG, PNG, or WebP photo.'); }
+ const path = `reports/${await hash(`public-photo:${record.id}`)}`;
+ const {error:uploadError} = await db.storage.from('approved').upload(path, clean, {contentType:mime,upsert:true});
+ if (uploadError) fail('Could not prepare the public photo. Please retry.', 503);
+ const {data:status,error} = await db.rpc('publish_report_details', {
+  p_id:record.id,p_derivative_path:path,p_publish_location:publishLocation,
+ });
+ if (error) fail('Could not publish the report details. Please retry.', 503);
+ return status;
+}
 Deno.serve(async req=>{
  const origin=req.headers.get('origin');const cors={'Access-Control-Allow-Origin':origin&&allowed.has(origin)?origin:'https://ourcommon.co','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS','Vary':'Origin','Cache-Control':'no-store','Content-Type':'application/json','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
  const send=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
@@ -38,25 +73,46 @@ Deno.serve(async req=>{
  }
  if(b.action==='finalize'){
  const record=await lookupReceipt(b.id,b.token);
+ if (b.public_details===true && b.publish===true && ['awaiting_upload','under_review'].includes(record.status)) {
+  return send({id:record.id,status:await publishDetails(record,true)});
+ }
  const publish=async()=>{const{data:status,error}=await db.rpc('publish_submission',{p_id:record.id});if(error)fail('Could not publish the report. Retry safely.',503);return send({id:record.id,status});};
  if(record.status==='under_review'&&b.publish===true)return await publish();
  if(record.status!=='awaiting_upload')return send({id:record.id,status:record.status});
- const{data:blob,error}=await db.storage.from('originals').download(record.photo_path);if(error||!blob)fail('Photo upload is not complete. Retry the upload.');
- if(blob.size!==record.photo_bytes||blob.size>10485760)fail('Uploaded photo size does not match.');
- const bytes=new Uint8Array(await blob.arrayBuffer());let dimensions;try{dimensions=imageSize(bytes);}catch{fail('Photo could not be decoded.');}
- const mime=dimensions!.type==='jpg'?'image/jpeg':`image/${dimensions!.type}`;if(mime!==record.photo_mime||dimensions!.width<200||dimensions!.height<200||dimensions!.width>12000||dimensions!.height>12000)fail('Photo dimensions or actual file type are invalid.');
+ await photoFromStorage(record);
  if(b.publish===true)return await publish();
  // Older clients still use the submission terms shown on their review screen.
  const{error:finalError}=await db.rpc('finalize_submission',{p_id:record.id});if(finalError)fail('Could not finalize the report. Retry safely.',503);return send({id:record.id,status:'under_review'});
  }
  if(b.action==='track'){
- await limited(`track:${network}:${Math.floor(Date.now()/3600000)}`,40,3600);const r=await lookupReceipt(b.id,b.token);return send(Object.fromEntries(safeReport.split(',').map(k=>[k,r[k]])));
+ await limited(`track:${network}:${Math.floor(Date.now()/3600000)}`,40,3600);const r=await lookupReceipt(b.id,b.token);
+ const publicCase=await publishedCase(r.issue_id);
+ return send({...Object.fromEntries(safeReport.split(',').map(k=>[k,r[k]])),public_case:publicCase});
+ }
+ if(b.action==='share-details'){
+ await limited(`share-details:${network}:${Math.floor(Date.now()/3600000)}`,10,3600);
+ let record;
+ if(b.token) record=await lookupReceipt(b.id,b.token);
+ else {
+  const uid=requireUser();if(!uuid(b.id))fail('Receipt unavailable.',404);
+  const {data,error}=await db.from('submissions').select('*').eq('id',b.id).eq('user_id',uid).maybeSingle();
+  if(error||!data)fail('Receipt unavailable.',404);record=data;
+ }
+ const publicCase=await publishedCase(record.issue_id);
+ if(record.status!=='accepted'||publicCase?.geo_status!=='reported_unverified')fail('Report is unavailable for sharing.',404);
+ if(!publicCase.public_details)await publishDetails(record,false);
+ return send({public_case:{...publicCase,public_details:true}});
  }
  if(b.action==='claim'){
  const uid=requireUser();if(!uuid(b.id)||!tokenValid(b.token))fail('Invalid receipt.',404);await limited(`claim:${uid}:${Math.floor(Date.now()/3600000)}`,10,3600);const{error}=await db.rpc('claim_submission',{p_id:b.id,p_hash:await hash(b.token),p_user:uid});if(error)fail('Receipt unavailable or already claimed.',409);return send({claimed:true});
  }
  if(b.action==='my-reports'||b.action==='owner-receipt'){
- const uid=requireUser();let query=db.from('submissions').select(safeReport).eq('user_id',uid).order('created_at',{ascending:false}).limit(200);if(b.action==='owner-receipt'){if(!uuid(b.id))fail('Receipt unavailable.',404);query=query.eq('id',b.id);}const{data,error}=await query;if(error)fail('Could not load reports.',503);if(b.action==='owner-receipt'&&!data?.length)fail('Receipt unavailable.',404);return send(b.action==='owner-receipt'?data![0]:data);
+ const uid=requireUser();let query=db.from('submissions').select(safeReport).eq('user_id',uid).order('created_at',{ascending:false}).limit(200);if(b.action==='owner-receipt'){if(!uuid(b.id))fail('Receipt unavailable.',404);query=query.eq('id',b.id);}const{data,error}=await query;if(error)fail('Could not load reports.',503);
+ if(b.action==='owner-receipt'){
+  const report=data?.[0];if(!report)fail('Receipt unavailable.',404);
+  return send({...report,public_case:await publishedCase(report.issue_id)});
+ }
+ return send(data);
  }
  if(b.action==='coverage-request'){
  if(!uuid(b.municipality_id))fail('Invalid municipality.');await limited(`coverage:${network}`,5,86400);const{error}=await db.from('coverage_requests').insert({municipality_id:b.municipality_id});if(error)fail('Could not record coverage request.',503);return send({recorded:true});
@@ -66,7 +122,7 @@ Deno.serve(async req=>{
  const provider=Deno.env.get('GEOCODER_BASE_URL');if(!provider||!provider.startsWith('https://'))fail('Address search is not configured yet. Use coordinates or move the map pin.',503);const q=encodeURIComponent(b.q);const r=await fetch(`${provider}?format=jsonv2&countrycodes=us&viewbox=-73.6,42.95,-69.85,41.2&bounded=1&limit=5&q=${q}`,{headers:{'User-Agent':'Common/0.1 (https://ourcommon.co)','Accept-Language':'en'}});if(!r.ok)fail('Address search is unavailable. Enter coordinates or move the map pin.',503);const list=await r.json();return send(list.map((p:{display_name:string;lat:string;lon:string})=>({label:p.display_name,lat:Number(p.lat),lng:Number(p.lon)})));
  }
  if(b.action==='issue'){
- if(!uuid(b.public_id))fail('Issue not found.',404);const{data:issue}=await db.from('issues').select('id,public_id,title,category,public_location,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at').eq('public_id',b.public_id).eq('publication_status','published').or('geo_status.eq.reported_unverified,and(geo_status.eq.eligible_verified,media_approved.eq.true)').maybeSingle();if(!issue)fail('Issue not found or not public.',404);
+ if(!uuid(b.public_id))fail('Issue not found.',404);const{data:issue}=await db.from('issues').select('id,public_id,title,category,public_location,public_note,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at').eq('public_id',b.public_id).eq('publication_status','published').or('geo_status.eq.reported_unverified,and(geo_status.eq.eligible_verified,media_approved.eq.true)').maybeSingle();if(!issue)fail('Issue not found or not public.',404);
  const{data:events}=await db.from('issue_events').select('id,created_at,public_summary,evidence_type').eq('issue_id',issue.id).eq('public_visible',true).order('created_at');const{data:media}=await db.from('media').select('derivative_path').eq('issue_id',issue.id).eq('privacy_status','approved').not('derivative_path','is',null);const photos:string[]=[];for(const m of media||[]){const{data}=await db.storage.from('approved').createSignedUrl(m.derivative_path,300);if(data)photos.push(data.signedUrl);}return send({issue,events:events||[],photos});
  }
  if(b.action==='community-check'){

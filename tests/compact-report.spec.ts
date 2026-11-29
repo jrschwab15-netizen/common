@@ -9,7 +9,7 @@ for(const [width,height]of [[390,844],[320,700]])test(`main report action fits $
  await expect(page.locator('footer')).toHaveCount(0);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.screenshot({path:info.outputPath('compact-location.png')});
- await expect(page.getByRole('textbox',{name:'Private location description',includeHidden:true})).toBeEmpty();await expect(page.getByRole('checkbox')).toHaveCount(0);await expect(next).toBeEnabled();await next.click();
+ await expect(page.getByRole('textbox',{name:'Location description',includeHidden:true})).toBeEmpty();await expect(page.getByRole('checkbox')).toHaveCount(0);await expect(next).toBeEnabled();await next.click();
  await expect(page.getByRole('heading',{name:'Add a photo and category'})).toBeVisible();
  await page.locator('input[type=file]').first().setInputFiles('public/brand/common-mark.png');
  const review=await page.getByRole('button',{name:'Review report'}).boundingBox();expect(review!.y+review!.height).toBeLessThanOrEqual(height);
