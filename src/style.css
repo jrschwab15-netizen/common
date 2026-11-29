@@ -1599,3 +1599,78 @@ footer > small {
 .receipt-tracking [role="status"]:empty {
   display: none;
 }
+
+/* City overview markers on Town Commons */
+.town-summary-pin {
+  display: flex;
+  position: absolute;
+  transform: translate(-50%, -100%);
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  max-width: 190px;
+  padding: 6px 10px 6px 6px;
+  border: 1px solid #d7e3f6;
+  border-radius: 9px;
+  background: white;
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 3px 12px #17223533;
+}
+.town-summary-pin:hover,
+.town-summary-pin:focus-visible {
+  z-index: 1;
+  border-color: var(--blue);
+}
+.town-summary-pin img {
+  width: 28px;
+  height: 34px;
+  object-fit: contain;
+}
+.town-summary-pin strong,
+.town-summary-pin small {
+  display: block;
+  line-height: 1.3;
+}
+.town-summary-pin strong {
+  font-size: 13px;
+}
+.town-summary-pin small {
+  color: var(--muted);
+  font-size: 11px;
+}
+.town-selected-summary {
+  z-index: 3;
+}
+.town-selected-summary dl {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+.town-selected-summary dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.town-selected-summary dd {
+  margin: 3px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.town-city-directory {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.town-city-directory li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.town-city-directory small {
+  display: block;
+  color: var(--muted);
+}

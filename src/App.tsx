@@ -16,7 +16,7 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { get, set, del } from "idb-keyval";
 import GoogleReportMap from "./GoogleReportMap";
-import { categoryCounts } from "./map-data";
+import { categoryCounts, verifiedFixRate, type MapCity } from "./map-data";
 import "leaflet/dist/leaflet.css";
 import {
   api,
@@ -244,14 +244,20 @@ const incompleteReports = "Published reports could not be fully loaded. Map and 
 
 function TownCommonsPage() {
   const [issues, setIssues] = useState<Issue[] | null>(null);
+  const [cities, setCities] = useState<MapCity[]>([]);
   const [error, setError] = useState("");
   const [showReports, setShowReports] = useState(false);
   useEffect(() => {
     const request = new AbortController();
-    void publishedIssues(request.signal).then(({ issues, incomplete }) => {
+    void Promise.all([
+      publishedIssues(request.signal),
+      supabase.rpc("town_commons_city_summaries").abortSignal(request.signal),
+    ]).then(([{ issues, incomplete }, summaries]) => {
       if (request.signal.aborted) return;
+      setCities(summaries.data || []);
       setIssues(issues);
-      if (incomplete) setError(incompleteReports);
+      if (summaries.error) setError("City markers could not be loaded. You can still search for a town or browse reports below.");
+      else if (incomplete) setError(incompleteReports);
     });
     return () => request.abort();
   }, []);
@@ -259,13 +265,22 @@ function TownCommonsPage() {
     <div className="town-commons-heading">
       <div>
         <h1>Town Commons<span className="punctuation">.</span></h1>
-        <p>Explore published reports on the map or find your town’s public record.</p>
+        <p>Select a city on the map to see its report counts and verified-fix rate.</p>
       </div>
       <Search />
     </div>
     <ErrorNotice error={error} />
     {issues ? <>
-      <CityMap name="Town Commons" issues={issues} regional />
+      <CityMap name="Town Commons" issues={issues} cities={cities} />
+      {cities.length > 0 && <details className="city-coverage-details">
+        <summary>Browse cities with reports</summary>
+        <ul className="town-city-directory">
+          {cities.map(city => <li key={city.slug}>
+            <span><strong>{city.name}</strong><small>{city.reports} {city.reports === 1 ? "report" : "reports"} · {verifiedFixRate(city)}% verified fixed</small></span>
+            <Link className="secondary" to={`/town-commons/${city.slug}`} aria-label={`Open city: ${city.name}`}>Open city</Link>
+          </li>)}
+        </ul>
+      </details>}
       {issues.length > 0 && <details className="city-coverage-details" onToggle={(event) => setShowReports(event.currentTarget.open)}>
         <summary>Browse published reports</summary>
         {showReports && <IssueList issues={issues} />}
@@ -1548,7 +1563,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
       "Common maps reports about shared public infrastructure. Directory boundaries establish a municipality. Maintenance responsibility requires separate verification.",
       "New reports publish the issue location, category, photo, and any notes. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
-      "Published case counts measure reports, not cleanliness. There are no letter grades or municipal rankings. Metrics need adequate geographic and observation coverage before conclusions are supported.",
+      "Town Commons shows the share of published cases marked independently verified fixed. The rate describes the cases reported to Common and does not measure overall cleanliness or municipal performance.",
       "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. Alias results appear only after a source-supported import.",
     ],
   },

@@ -24,22 +24,24 @@ test('city map shows published locations, synchronized filters, and concentratio
   return route.fulfill({json:{'case-1':'/brand/common-mark.png'}});
  });
  await page.route('**/rest/v1/rpc/search_places',route=>route.fulfill({json:[{id:'city',name:'Cambridge',slug:'cambridge-test',county:'Middlesex'}]}));
+ await page.route('**/rest/v1/rpc/town_commons_city_summaries',route=>route.fulfill({json:[
+  {name:'Cambridge',slug:'cambridge-test',point:point(-71.11,42.37),reports:4,verified_fixed:1},
+ ]}));
  await page.context().grantPermissions(['geolocation']);
  await page.context().setGeolocation({latitude:42.37,longitude:-71.11});
  await page.goto('/#/town-commons');
  await expect(page.getByRole('heading',{name:'Published reports map'})).toBeVisible();
  await expect(page.getByText('Map centered on your location.')).toBeVisible();
- await expect(page.locator('.city-issue-pin')).toHaveCount(3);
- await page.getByRole('button',{name:'Fit reports'}).click();
- await expect(page.getByText('3 mapped cases · 1 without a public location · 3 in this view')).toBeVisible();
+ await expect(page.locator('.city-issue-pin')).toHaveCount(0);
+ await expect(page.locator('.town-summary-pin')).toHaveCount(1);
+ await page.getByRole('button',{name:'Fit cities'}).click();
+ await expect(page.getByText('1 city with published reports · 1 in this view')).toBeVisible();
  await page.getByText('Browse published reports',{exact:true}).click();
  await expect(page.locator('.public-issue-list')).toContainText('Raised concrete at the crosswalk.');
  await expect(page.getByRole('img',{name:'Report photo for Broken sidewalk'})).toBeVisible();
- const search = page.getByRole('combobox',{name:'Search a Massachusetts city, town, or neighborhood'});
- await search.fill('Cambridge');
- await expect(page.getByRole('option',{name:/Cambridge/})).toBeVisible();
- await search.press('ArrowDown');
- await search.press('Enter');
+ await page.getByRole('button',{name:/Cambridge 4 reports.*25% fixed/}).click();
+ await expect(page.getByText('25% verified-fix rate',{exact:true})).toBeVisible();
+ await page.getByRole('link',{name:'Open city'}).click();
  await expect(page).toHaveURL(/#\/town-commons\/cambridge-test$/);
  const summary = page.getByRole('complementary',{name:'Cambridge report summary'});
  await expect(summary.getByRole('heading',{name:'Top report categories'})).toBeVisible();

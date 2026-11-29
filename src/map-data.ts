@@ -3,6 +3,16 @@ export type MapIssue = {
  id: string; public_id: string; title: string; category: string; public_location: string;
  public_point?: unknown; maintenance_status: string; first_reported_at: string;
 };
+export type MapCity = {
+ slug: string;
+ name: string;
+ point: unknown;
+ reports: number;
+ verified_fixed: number;
+};
+export function verifiedFixRate(city: MapCity) {
+ return Math.round(100 * city.verified_fixed / city.reports);
+}
 export function publicPoint(value: unknown): [number, number] | null {
  if (!value || typeof value !== 'object') return null;
  const geometry = value as {type?: string; coordinates?: unknown};
