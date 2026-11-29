@@ -1348,3 +1348,215 @@ footer > small {
     padding-top: 24px;
   }
 }
+
+/* Quick Report wizard */
+.report-shell > .shared-header {
+  grid-template-columns: 1fr auto;
+  min-height: 60px;
+}
+.report-shell > .shared-header .header-quick-report {
+  grid-column: 2;
+}
+.report-shell > .shared-header nav {
+  display: none;
+}
+.report-wizard.page.narrow,
+.report-receipt.page.narrow,
+.report-entry.page.narrow {
+  max-width: 660px;
+  padding: clamp(16px, 3vw, 30px) 20px 24px;
+}
+.report-wizard h1:focus,
+.report-receipt h1:focus {
+  outline: none;
+}
+.report-wizard > p,
+.report-receipt > p,
+.report-entry > p {
+  font-size: 15px;
+}
+.report-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.report-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-bottom: 9px;
+  border-bottom: 2px solid #dfe6f1;
+  color: #52647c;
+  font-size: 13px;
+  font-weight: 600;
+}
+.report-steps li[aria-current="step"] {
+  border-color: #205bd6;
+  color: #205bd6;
+}
+.report-steps li > span {
+  display: grid;
+  flex: 0 0 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf3ff;
+  color: #205bd6;
+}
+.report-steps li[aria-current="step"] > span {
+  background: #205bd6;
+  color: white;
+}
+.report-wizard .device-location-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 12px;
+}
+.report-wizard .device-location-card p {
+  margin: 0;
+  font-size: 13px;
+}
+.report-wizard .google-report-map {
+  height: clamp(170px, 28dvh, 260px);
+}
+.report-wizard .device-location-card .check {
+  flex-basis: 100%;
+  margin: 0;
+}
+.report-wizard .report-safety-summary,
+.report-wizard .report-map-help,
+.report-wizard .report-location-options summary {
+  font-size: 13px;
+}
+.report-photo-field,
+.report-review-card {
+  margin: 14px 0;
+  padding: 14px;
+  border: 1px solid #d7e3f6;
+  border-radius: 12px;
+  background: #f5f8fe;
+}
+.report-photo-selected {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.report-photo-selected img,
+.report-review-photo {
+  width: 76px;
+  height: 60px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.report-photo-field small {
+  display: block;
+  margin-top: 8px;
+  color: #52647c;
+  overflow-wrap: anywhere;
+}
+.report-photo-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.report-photo-buttons label {
+  position: relative;
+  margin: 0;
+}
+.report-photo-buttons label:focus-within {
+  outline: 2px solid #205bd6;
+  outline-offset: 2px;
+}
+.report-wizard .report-category-field {
+  font-size: 14px;
+  font-weight: 650;
+}
+.report-disclosure,
+.report-draft-tools {
+  margin: 12px 0;
+  padding: 0 0 8px;
+  border-bottom: 1px solid #dfe6f1;
+}
+.report-disclosure summary,
+.report-draft-tools summary,
+.receipt-tracking summary {
+  padding: 6px 0;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 650;
+}
+.report-disclosure summary span,
+.report-draft-tools,
+.report-disclosure small {
+  color: #52647c;
+}
+.report-disclosure textarea {
+  resize: vertical;
+}
+.report-draft-tools p {
+  margin: 4px 0;
+}
+.report-draft-tools button + button {
+  margin-left: 14px;
+}
+.report-review-card h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+.report-review-card dl {
+  margin: 0;
+}
+.report-review-card dl > div {
+  display: grid;
+  grid-template-columns: minmax(55px, .65fr) minmax(0, 2fr) auto;
+  gap: 8px;
+  align-items: center;
+  padding: 9px 0;
+}
+.report-review-card dl > div + div {
+  border-top: 1px solid #d7e3f6;
+}
+.report-review-card dt {
+  font-size: 13px;
+  font-weight: 650;
+}
+.report-review-card dd {
+  margin: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.report-wizard > .report-review-terms {
+  font-size: 13px;
+}
+.report-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid #dfe6f1;
+  background: var(--paper, #fff);
+}
+.report-wizard .report-actions .report-next {
+  flex: 1;
+  min-height: 46px;
+  margin: 0;
+  font-size: 15px;
+}
+.report-entry > .secondary,
+.report-receipt > .secondary {
+  margin-top: 8px;
+}
+.receipt-tracking [role="status"]:empty {
+  display: none;
+}

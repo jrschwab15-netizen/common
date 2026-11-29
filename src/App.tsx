@@ -503,15 +503,25 @@ function ReportPage({ session }: { session: Session | null }) {
   const [locating, setLocating] = useState(false);
   const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
   const [devicePoint, setDevicePoint] = useState<[number, number] | null>(null);
+  const [editingReview, setEditingReview] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [copyStatus, setCopyStatus] = useState("");
+  const reportHeading = useRef<HTMLHeadingElement>(null);
   const locationRequest = useRef(0);
   const locationAsked = useRef(false);
   useEffect(() => () => { ++locationRequest.current; }, []);
   useEffect(() => {
     if (step !== 1) { ++locationRequest.current; setLocating(false); }
   }, [step]);
+  useEffect(() => {
+    if (!ready || step === 0) return;
+    reportHeading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [ready, step]);
   const navigate = useNavigate();
   useEffect(() => {
     get<Draft>("common-draft").then((d) => {
+      setNoteOpen(Boolean(d?.note));
       D({ ...(d || newDraft()),
         ...(categories.includes(presetCategory) ? { category: presetCategory } : {}),
         ...(publicPlaceTypes.includes(presetPlaceType) ? { place_type: presetPlaceType } : {}),
@@ -557,6 +567,33 @@ function ReportPage({ session }: { session: Session | null }) {
     draft.place_label.trim() || `Map pin: ${point[0].toFixed(6)}, ${point[1].toFixed(6)}`,
     draft.place_type,
   );
+  const goToStep = (next: number) => {
+    E("");
+    S(next);
+  };
+  const editReport = (next: number) => {
+    setEditingReview(true);
+    goToStep(next);
+  };
+  const finishStep = () => {
+    if (step === 2 && emergencyText(draft.note)) {
+      H(true);
+      goToStep(1);
+      return;
+    }
+    goToStep(editingReview ? 3 : step + 1);
+    setEditingReview(false);
+  };
+  async function choosePhoto(file?: File) {
+    if (!file) return;
+    try {
+      await validatePhoto(file);
+      update({ file });
+      E("");
+    } catch (error) {
+      E((error as Error).message);
+    }
+  }
   async function locate() {
     E("");
     locationAsked.current = true;
@@ -652,7 +689,7 @@ function ReportPage({ session }: { session: Session | null }) {
       R({ id: response.id, token: response.token });
       await del("common-draft");
       await del("common-pending-receipt");
-      S(5);
+      S(4);
     } catch (e) {
       E((e as Error).message);
     } finally {
@@ -665,34 +702,30 @@ function ReportPage({ session }: { session: Session | null }) {
     return (
       <section className="page narrow report-flow report-entry">
         <div className="eyebrow">QUICK REPORT</div>
-        <h1>
-          A small act.
-          <br />A public record.
-        </h1>
+        <h1>Report a local issue</h1>
         <p>
-          An account is optional. You can save your report to an account after
-          submitting.
+          Pin the spot, add a photo, and put the issue on the public map.
         </p>
         <button className="button wide report-next" onClick={() => S(1)}>
-          Continue as guest →
+          Continue as guest
         </button>
         <Link className="secondary wide" to="/auth">
-          Sign in / Create an account
+          Sign in or create an account
         </Link>
         <p className="muted">
           Reports appear with an approximate location. Your photo and notes stay private.
         </p>
       </section>
     );
-  if (step === 5 && receipt) {
+  if (step === 4 && receipt) {
     const url = `${location.origin}${location.pathname}#/track/${receipt.id}/${receipt.token}`;
     return (
       <section className="page narrow report-flow report-receipt">
         <div className="receipt-success">
           <span className="receipt-check" aria-hidden="true">✓</span>
           <div className="eyebrow">REPORT SUBMITTED</div>
-          <h1>Thanks for looking out for your community.</h1>
-          <p>You helped bring a local issue to light. Every report helps build a clearer picture of what needs attention in our shared spaces.</p>
+          <h1 ref={reportHeading} tabIndex={-1}>Thanks for looking out for your community.</h1>
+          <p>You helped bring a local issue to light.</p>
         </div>
         <p className="receipt-next">Your report is on the map with an approximate location. Your photo and notes stay private.</p>
         {session ? (
@@ -718,8 +751,9 @@ function ReportPage({ session }: { session: Session | null }) {
             </Link>
           </>
         )}
-        <div className="notice">
-          <strong>Keep your private tracking link.</strong>
+        <Link className="secondary wide" to="/town-commons">See the public map</Link>
+        <details className="notice receipt-tracking">
+          <summary>Copy or save your private tracking link</summary>
           <p>
             Anyone with this link can view private receipt status. It is not a
             public issue link. Claiming the report revokes guest access.
@@ -736,50 +770,48 @@ function ReportPage({ session }: { session: Session | null }) {
               try {
                 await navigator.clipboard.writeText(url);
                 E("");
+                setCopyStatus("Tracking link copied.");
               } catch {
+                setCopyStatus("");
                 E("Select and copy the link manually.");
               }
             }}
           >
             Copy tracking link
           </button>
-        </div>
+          <p role="status">{copyStatus}</p>
+        </details>
         <ErrorNotice error={error} />
       </section>
     );
   }
   return (
-    <section className="page narrow report-flow">
-      <div className="eyebrow">
-        QUICK REPORT / {session ? "SIGNED IN" : "GUEST"}
-      </div>
-      <div className="progress" aria-label={`Step ${Math.min(step, 4)} of 4`}>
-        {["Location", "Photo", "Note", "Review"].map((v, i) => (
-          <span key={v} className={step === i + 1 ? "current" : ""}>
-            {i + 1}. {v}
-          </span>
-        ))}
-      </div>
+    <section className="page narrow report-flow report-wizard">
+      <ol className="report-steps" aria-label={`Step ${step} of 3`}>
+        {["Location", "Details", "Review"].map((label, index) =>
+          <li key={label} aria-current={step === index + 1 ? "step" : undefined}>
+            <span aria-hidden="true">{step > index + 1 ? "✓" : index + 1}</span>{label}
+          </li>
+        )}
+      </ol>
       <ErrorNotice error={error} />
       {step === 1 && (
         <>
-          <h1>Where’s the issue?</h1>
-          {emergency !== false && <p className="report-scope-intro">Public places only. Stay in safe public access areas.</p>}
+          <h1 ref={reportHeading} tabIndex={-1}>{emergency === false ? "Where’s the issue?" : "Is there an immediate emergency?"}</h1>
           {emergency === false ? <div className="report-safety-summary"><span>No immediate emergency</span><button type="button" className="inline-button" onClick={() => H(null)}>Change</button></div> : <div className="notice report-safety">
-            <strong>Is there an immediate emergency?</strong>
             <p>
-              For fire, injury, a severe allergic reaction, downed wires or an immediate threat, contact 911
-              or the emergency utility. Never approach a hazard to take a photo.
+              For a fire, injury, downed wire, or other immediate danger, contact 911 or the emergency utility.
+              Stay in a safe public place.
             </p>
             <div className="actions">
               <button
-                className={emergency === true ? "button" : "secondary"}
+                className="secondary"
                 onClick={() => { H(true); ++locationRequest.current; setLocating(false); }}
               >
                 Yes / unsure
               </button>
               <button
-                className="secondary"
+                className="button"
                 onClick={() => { H(false); if (!selected && !locationAsked.current) void locate(); }}
               >
                 No immediate emergency
@@ -795,12 +827,12 @@ function ReportPage({ session }: { session: Session | null }) {
             <>
               <div className="device-location-card">
 
-                <button className="button" onClick={locate} disabled={busy || locating}>
-                  {locating ? "Finding your location…" : "⌖ Use my location"}
-                </button>
+                {locationAccuracy === null && !locating && (
+                  <button className="secondary" onClick={locate} disabled={busy}>Use my location</button>
+                )}
                 <p role="status" aria-live="polite">
                   {locating ? "Allow location access to position the pin…" : locationAccuracy !== null
-                    ? `Using your current location · estimated accuracy within ${Math.round(locationAccuracy)} meters. Move the pin if needed.`
+                    ? `Using your current location · estimated accuracy within ${Math.round(locationAccuracy)} meters.`
                     : awayFromDevice ? "Using the new pin location."
                     : selected ? "Using the pin location." : "Drag the pin to the issue or use manual location below."}
                 </p>
@@ -906,192 +938,169 @@ function ReportPage({ session }: { session: Session | null }) {
                 />
               </label>
               </details>
-              <button
-                className="button wide report-next"
-                disabled={!selected || emergency !== false}
-                onClick={() => {
-                  S(2);
-                  E("");
-                }}
-              >
-                Continue to photo →
-              </button>
             </>
           ) : null}
         </>
       )}
       {step === 2 && (
         <>
-          <h1>Show what you see.</h1>
-          <p>
-            Add one photo of the public asset. Avoid faces, license plates and
-            private homes. Stay on a safe public path.
-          </p>
-          <label>
+          <h1 ref={reportHeading} tabIndex={-1}>Add a photo and category</h1>
+          <p>Show the issue from a safe spot. Avoid faces, plates, and private homes.</p>
+          <div className="report-photo-field">
+            {preview && (
+              <div className="report-photo-selected">
+                <img src={preview} alt="Your private issue photo preview" />
+                <div><strong>Photo added</strong><small>{draft.file?.name}</small></div>
+              </div>
+            )}
+            <div className="report-photo-buttons">
+              <label className={preview ? "secondary" : "button"}>
+                {preview ? "Retake photo" : "Take a photo"}
+                <input
+                  className="file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  capture="environment"
+                  onChange={(e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = "";
+                    void choosePhoto(file);
+                  }}
+                />
+              </label>
+              <label className="secondary">
+                {preview ? "Replace from library" : "Choose from library"}
+                <input
+                  className="file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const file = e.currentTarget.files?.[0];
+                    e.currentTarget.value = "";
+                    void choosePhoto(file);
+                  }}
+                />
+              </label>
+            </div>
+            <small>Required · JPEG, PNG or WebP · up to 10 MB</small>
+          </div>
+          <label className="report-category-field">
             Category
-            <select
-              value={draft.category}
-              onChange={(e) => update({ category: e.target.value })}
-            >
-              {categories.map((c) => (
-                <option key={c} value={c}>{c === "Other public infrastructure" ? "Other" : c}</option>
+            <select value={draft.category} onChange={(e) => update({ category: e.target.value })}>
+              {categories.map((category) => (
+                <option key={category} value={category}>
+                  {category === "Other public infrastructure" ? "Other" : category}
+                </option>
               ))}
             </select>
           </label>
-          <p className="muted">
-            Choose the closest match, or Other.
-          </p>
-          <NearbyCases lat={Number(draft.lat)} lng={Number(draft.lng)} category={draft.category} />
-          <div className="upload">
-            <span aria-hidden="true">＋</span>
-            <label className="button">
-              Take a photo
-              <input
-                className="file"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                capture="environment"
-                onChange={async (e) => {
-                  const f = e.target.files?.[0];
-                  if (f)
-                    try {
-                      await validatePhoto(f);
-                      update({ file: f });
-                      E("");
-                    } catch (e) {
-                      E((e as Error).message);
-                    }
-                }}
+          <details className="report-disclosure" open={noteOpen} onToggle={(event) => setNoteOpen(event.currentTarget.open)}>
+            <summary>Add a private note <span>(optional)</span></summary>
+            <label>
+              Note
+              <textarea
+                value={draft.note}
+                maxLength={500}
+                rows={3}
+                onChange={(e) => update({ note: e.target.value })}
+                aria-describedby="report-note-count"
               />
             </label>
-            <label className="secondary">
-              Choose from library
-              <input
-                className="file"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={async (e) => {
-                  const f = e.target.files?.[0];
-                  if (f)
-                    try {
-                      await validatePhoto(f);
-                      update({ file: f });
-                      E("");
-                    } catch (e) {
-                      E((e as Error).message);
-                    }
-                }}
-              />
-            </label>
-            <small>JPEG, PNG or WebP · up to 10 MB · 200–12,000 px</small>
-          </div>
-          {preview && (
-            <img
-              className="photo-preview"
-              src={preview}
-              alt="Your private issue photo preview"
-            />
+            <small id="report-note-count">{draft.note.length} / 500 characters</small>
+          </details>
+          {(draft.category === "Stinging insects / nests" || draft.category === "Other non-emergency safety hazard") && (
+            <p className="notice">Keep a safe distance. Report a nest only if it affects safe use of a public place. For immediate danger or a severe allergic reaction, call 911.</p>
           )}
-          <button
-            className="button wide report-next"
-            disabled={!draft.file}
-            onClick={() => {
-              S(3);
-              E("");
-            }}
-          >
-            Continue →
-          </button>
+          {emergencyText(draft.note) && (
+            <p className="notice error" role="alert">This may be an emergency. Stay clear of the hazard and contact emergency services.</p>
+          )}
+          <NearbyCases lat={Number(draft.lat)} lng={Number(draft.lng)} category={draft.category} />
         </>
       )}
       {step === 3 && (
         <>
-          <h1>Anything to add?</h1>
-          <p>
-            A short note adds context to your private receipt. Keep people’s
-            names and private details out.
-          </p>
-          {(draft.category === "Stinging insects / nests" || draft.category === "Other non-emergency safety hazard") && (
-            <div className="notice" role="status">Keep a safe distance. Do not touch, disturb, or try to remove a nest, and do not approach a hazard to take a photo. Report an insect nest only when it affects safe use of a public place; its presence alone does not establish a hazard. For immediate danger or a severe allergic reaction, call 911.</div>
-          )}
-          <label>
-            Note <span className="muted">(optional)</span>
-            <textarea
-              value={draft.note}
-              maxLength={500}
-              rows={5}
-              onChange={(e) => update({ note: e.target.value })}
-            />
-          </label>
-          <small>{draft.note.length}/500 characters</small>
-          {emergencyText(draft.note) && (
-            <div className="notice error">
-              This may be an emergency. Do not approach the hazard. Contact
-              emergency services.
-            </div>
-          )}
-          <button
-            className="button wide report-next"
-            onClick={() => {
-              if (emergencyText(draft.note)) {
-                H(true);
-                S(1);
-              } else S(4);
-            }}
-          >
-            Review report →
-          </button>
-        </>
-      )}
-      {step === 4 && (
-        <>
-          <h1>A quick look.</h1>
-          {preview && (
-            <img
-              className="photo-preview"
-              src={preview}
-              alt="Private report preview"
-            />
-          )}
-          <h3>{draft.category}</h3>
-          <p>{locationLabel}</p>
-          <p className="muted">
-            {Number(draft.lat).toFixed(6)}, {Number(draft.lng).toFixed(6)}
-          </p>
-          <p>{draft.note || "No additional note."}</p>
-          <div className="notice">
-            The category and an approximate pin will appear publicly. Your photo, notes, location description, and exact coordinates stay private.
+          <h1 ref={reportHeading} tabIndex={-1}>Review your report</h1>
+          <p>Check what will appear on the public map.</p>
+          <div className="report-review-card">
+            <h2>On the public map</h2>
+            <dl>
+              <div>
+                <dt>Location</dt>
+                <dd>Approximate map pin</dd>
+                <dd><button className="inline-button" disabled={busy} onClick={() => editReport(1)} aria-label="Edit location">Edit</button></dd>
+              </div>
+              <div>
+                <dt>Category</dt>
+                <dd>{draft.category}</dd>
+                <dd><button className="inline-button" disabled={busy} onClick={() => editReport(2)} aria-label="Edit category">Edit</button></dd>
+              </div>
+            </dl>
           </div>
-          <p>
-            By submitting you agree to the <Link to="/terms">terms</Link> and{" "}
+          <div className="report-review-card">
+            <h2>Stays private</h2>
+            <dl>
+              <div>
+                <dt>Exact spot</dt>
+                <dd>{locationLabel}</dd>
+              </div>
+              <div>
+                <dt>Photo</dt>
+                <dd>{preview && <img className="report-review-photo" src={preview} alt="Private report preview" />}</dd>
+                <dd><button className="inline-button" disabled={busy} onClick={() => editReport(2)} aria-label="Edit photo">Edit</button></dd>
+              </div>
+              <div>
+                <dt>Note</dt>
+                <dd>{draft.note || "No note added"}</dd>
+                <dd><button className="inline-button" disabled={busy} onClick={() => { setNoteOpen(true); editReport(2); }} aria-label="Edit note">Edit</button></dd>
+              </div>
+            </dl>
+          </div>
+          <p className="report-review-terms">
+            By publishing, you agree to the <Link to="/terms">terms</Link> and{" "}
             <Link to="/privacy">privacy notice</Link>.
           </p>
-          <button className="button wide report-next" disabled={busy} onClick={submit}>
-            {busy ? "Publishing…" : "Publish report"}
-          </button>
         </>
       )}
-      {step > 1 && (
-        <button className="back" disabled={busy} onClick={() => S(step - 1)}>
-          ← Back
-        </button>
-      )}
-      <button className="back" onClick={() => navigate("/")}>
-        Save draft and leave
-      </button>
-      <p className="muted report-draft-note">
-        Draft saved on this device. {" "}
+      <details className="report-draft-tools">
+        <summary>Draft options</summary>
+        <p>Saved on this device.</p>
+        <button type="button" className="inline-button" disabled={busy} onClick={() => navigate("/")}>Save draft and leave</button>
         <button
+          type="button"
           className="inline-button"
-          onClick={async () => {
-            await del("common-draft");
+          disabled={busy}
+          onClick={() => {
+            ++locationRequest.current;
+            locationAsked.current = false;
+            setLocating(false);
+            setDevicePoint(null);
+            setLocationAccuracy(null);
+            setEditingReview(false);
+            setNoteOpen(false);
+            A("");
+            F([]);
+            H(null);
             D(newDraft());
-            S(session ? 1 : 0);
+            goToStep(session ? 1 : 0);
           }}
         >
           Discard draft
         </button>
-      </p>
+      </details>
+      {(step > 1 || emergency === false) && (
+        <div className="report-actions">
+          {step > 1 && <button className="secondary" disabled={busy} onClick={() => goToStep(step - 1)}>Back</button>}
+          <button
+            className="button report-next"
+            disabled={busy || (step === 1 && !selected) || (step === 2 && !draft.file)}
+            onClick={step === 3 ? submit : finishStep}
+          >
+            {step === 3 ? (busy ? "Publishing…" : "Publish report")
+              : editingReview ? "Save and return to review"
+              : step === 1 ? "Continue to photo" : "Review report"}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

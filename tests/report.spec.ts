@@ -32,10 +32,10 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
     .fill("Public sidewalk near the library");
   await page.getByRole("button", { name: "Continue to photo" }).click();
   await expect(
-    page.getByRole("heading", { name: "Show what you see." }),
+    page.getByRole("heading", { name: "Add a photo and category" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Continue →", exact: true }),
+    page.getByRole("button", { name: "Review report", exact: true }),
   ).toBeDisabled();
   await page.route("**/functions/v1/common-api", route => {
     const request = route.request().postDataJSON();
@@ -49,8 +49,12 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
     return route.continue();
   });
   await page.locator("input[type=file]").first().setInputFiles("public/brand/common-mark.png");
-  await page.getByRole("button", { name: "Continue →", exact: true }).click();
   await page.getByRole("button", { name: "Review report" }).click();
+  await page.getByRole("button", { name: "Edit note" }).click();
+  await page.getByRole("textbox", { name: "Note", exact: true }).fill("Beside the library entrance.");
+  await page.getByRole("button", { name: "Save and return to review" }).click();
+  await expect(page.getByText("Beside the library entrance.")).toBeVisible();
+  await expect(page.getByText("Approximate map pin")).toBeVisible();
   await page.getByRole("button", { name: "Publish report" }).click();
   await expect(page.getByRole("heading", { name: "Thanks for looking out for your community." })).toBeVisible();
   await expect(page.getByText(/Your report is on the map with an approximate location/)).toBeVisible();
