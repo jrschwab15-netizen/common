@@ -93,7 +93,6 @@ if (process.argv.includes("--intake")) {
     place_label: "INTERNAL QA — synthetic test, not a real public issue",
     note: "INTERNAL QA FIXTURE. Never publish or route. Delete after verification.",
     category: "Other public infrastructure",
-    confirmed: true,
     mime: "image/png",
     bytes: photo.length,
   };

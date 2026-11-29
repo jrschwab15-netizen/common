@@ -418,7 +418,6 @@ type Draft = {
   note: string;
   category: string;
   file: File | null;
-  confirmed: boolean;
   idempotency_key: string;
 };
 const newDraft = (): Draft => ({
@@ -429,7 +428,6 @@ const newDraft = (): Draft => ({
   note: "",
   category: categories[0],
   file: null,
-  confirmed: false,
   idempotency_key: crypto.randomUUID(),
 });
 function ReportPage({ session }: { session: Session | null }) {
@@ -448,6 +446,7 @@ function ReportPage({ session }: { session: Session | null }) {
     [found, F] = useState<{ label: string; lat: number; lng: number }[]>([]);
   const [locating, setLocating] = useState(false);
   const [locationAccuracy, setLocationAccuracy] = useState<number | null>(null);
+  const [devicePoint, setDevicePoint] = useState<[number, number] | null>(null);
   const locationRequest = useRef(0);
   const locationAsked = useRef(false);
   useEffect(() => () => { ++locationRequest.current; }, []);
@@ -495,6 +494,9 @@ function ReportPage({ session }: { session: Session | null }) {
     draft.lat !== "" &&
     draft.lng !== "" &&
     validPoint(Number(draft.lat), Number(draft.lng));
+  const awayFromDevice = selected && devicePoint !== null &&
+    (point[0].toFixed(6) !== devicePoint[0].toFixed(6) ||
+      point[1].toFixed(6) !== devicePoint[1].toFixed(6));
   const locationLabel = reportPlaceLabel(
     draft.place_label.trim() || `Map pin: ${point[0].toFixed(6)}, ${point[1].toFixed(6)}`,
     draft.place_type,
@@ -509,10 +511,10 @@ function ReportPage({ session }: { session: Session | null }) {
       ? navigator.geolocation.getCurrentPosition(
           (p) => {
             if (request !== locationRequest.current) return;
+            setDevicePoint([p.coords.latitude, p.coords.longitude]);
             D(d => ({ ...d,
               lat: String(p.coords.latitude),
               lng: String(p.coords.longitude),
-              confirmed: false,
             }));
             setLocationAccuracy(p.coords.accuracy);
             setLocating(false);
@@ -738,9 +740,16 @@ function ReportPage({ session }: { session: Session | null }) {
                 </button>
                 <p role="status" aria-live="polite">
                   {locating ? "Allow location access to position the pin…" : locationAccuracy !== null
-                    ? `Location set · estimated accuracy within ${Math.round(locationAccuracy)} meters. ${locationAccuracy > 100 ? "Approximate reading; adjust the pin." : "Check the issue pin."}`
-                    : "Drag the pin to the issue or use manual location below."}
+                    ? `Using your current location · estimated accuracy within ${Math.round(locationAccuracy)} meters. Move the pin if needed.`
+                    : awayFromDevice ? "Using the new pin location."
+                    : selected ? "Using the pin location." : "Drag the pin to the issue or use manual location below."}
                 </p>
+                {awayFromDevice && (
+                  <label className="check">
+                    <input type="checkbox" checked disabled />
+                    Issue is away from my current location
+                  </label>
+                )}
               </div>
               <GoogleReportMap
                 point={point}
@@ -748,7 +757,6 @@ function ReportPage({ session }: { session: Session | null }) {
                   update({
                     lat: p[0].toFixed(6),
                     lng: p[1].toFixed(6),
-                    confirmed: false,
                   })
                 }
               />
@@ -791,7 +799,6 @@ function ReportPage({ session }: { session: Session | null }) {
                       lat: String(r.lat),
                       lng: String(r.lng),
                       place_label: r.label,
-                      confirmed: false,
                     });
                     F([]);
                   }}
@@ -806,7 +813,7 @@ function ReportPage({ session }: { session: Session | null }) {
                     inputMode="decimal"
                     value={draft.lat}
                     onChange={(e) =>
-                      update({ lat: e.target.value, confirmed: false })
+                      update({ lat: e.target.value })
                     }
                   />
                 </label>
@@ -816,7 +823,7 @@ function ReportPage({ session }: { session: Session | null }) {
                     inputMode="decimal"
                     value={draft.lng}
                     onChange={(e) =>
-                      update({ lng: e.target.value, confirmed: false })
+                      update({ lng: e.target.value })
                     }
                   />
                 </label>
@@ -839,22 +846,9 @@ function ReportPage({ session }: { session: Session | null }) {
                 />
               </label>
               </details>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={draft.confirmed}
-                  onChange={(e) => update({ confirmed: e.target.checked })}
-                />
-                Move the pin on the map if needed, then confirm this location.
-              </label>
-
               <button
                 className="button wide report-next"
-                disabled={
-                  !selected ||
-                  !draft.confirmed ||
-                  emergency !== false
-                }
+                disabled={!selected || emergency !== false}
                 onClick={() => {
                   S(2);
                   E("");

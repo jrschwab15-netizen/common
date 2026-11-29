@@ -30,7 +30,6 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await page
     .getByRole("textbox", { name: "Public location description" })
     .fill("Public sidewalk near the library");
-  await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Continue to photo" }).click();
   await expect(
     page.getByRole("heading", { name: "Show what you see." }),
