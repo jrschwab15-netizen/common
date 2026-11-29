@@ -255,7 +255,7 @@ function TownCommonsPage() {
     <div className="town-commons-heading">
       <div>
         <h1>Town Commons<span className="punctuation">.</span></h1>
-        <p>Explore published reports across Massachusetts or find your town’s public record.</p>
+        <p>Explore published reports on the map or find your town’s public record.</p>
       </div>
       <Search />
     </div>
@@ -621,6 +621,10 @@ function ReportPage({ session }: { session: Session | null }) {
         id: response.id,
         token: response.token,
       });
+      const publish = () => api<{ status: string }>("finalize", {
+        id: response.id, token: response.token, publish: true,
+      });
+      let status = response.status;
       if (response.status === "awaiting_upload") {
         const { error } = await supabase.storage
           .from("originals")
@@ -632,15 +636,19 @@ function ReportPage({ session }: { session: Session | null }) {
           );
         if (error) {
           try {
-            await api("finalize", { id: response.id, token: response.token });
+            status = (await publish()).status;
           } catch {
             throw Error(
               "Upload failed. Your draft is saved on this device; retry submission.",
             );
           }
-        } else
-          await api("finalize", { id: response.id, token: response.token });
+        } else {
+          status = (await publish()).status;
+        }
+      } else if (response.status === "under_review") {
+        status = (await publish()).status;
       }
+      if (status !== "accepted") throw Error("Your report has not been published. Please retry.");
       R({ id: response.id, token: response.token });
       await del("common-draft");
       await del("common-pending-receipt");
@@ -672,8 +680,7 @@ function ReportPage({ session }: { session: Session | null }) {
           Sign in / Create an account
         </Link>
         <p className="muted">
-          Photos and location are reviewed privately before publication. Common
-          is not an emergency service.
+          Reports appear with an approximate location. Your photo and notes stay private.
         </p>
       </section>
     );
@@ -687,7 +694,7 @@ function ReportPage({ session }: { session: Session | null }) {
           <h1>Thanks for looking out for your community.</h1>
           <p>You helped bring a local issue to light. Every report helps build a clearer picture of what needs attention in our shared spaces.</p>
         </div>
-        <p className="receipt-next">Common will review your report and photo privately before any public posting.</p>
+        <p className="receipt-next">Your report is on the map with an approximate location. Your photo and notes stay private.</p>
         {session ? (
           <Link className="button wide report-next" to="/my-reports">
             View in My reports →
@@ -888,9 +895,9 @@ function ReportPage({ session }: { session: Session | null }) {
                   {publicPlaceTypes.map(type => <option key={type}>{type}</option>)}
                 </select>
               </label>
-              <p className="muted">The responsible agency may be the municipality, a parks department, a transit authority, or an airport operator. Responsibility is reviewed before publication; agency delivery is not yet enabled.</p>
+              <p className="muted">Agency delivery is not yet available. The map shows an approximate pin.</p>
               <label>
-                Public location description (optional)
+                Private location description (optional)
                 <input
                   maxLength={200 - (draft.place_type ? draft.place_type.length + 3 : 0)}
                   value={draft.place_label}
@@ -1001,7 +1008,7 @@ function ReportPage({ session }: { session: Session | null }) {
         <>
           <h1>Anything to add?</h1>
           <p>
-            A short note helps reviewers understand the issue. Keep people’s
+            A short note adds context to your private receipt. Keep people’s
             names and private details out.
           </p>
           {(draft.category === "Stinging insects / nests" || draft.category === "Other non-emergency safety hazard") && (
@@ -1053,15 +1060,14 @@ function ReportPage({ session }: { session: Session | null }) {
           </p>
           <p>{draft.note || "No additional note."}</p>
           <div className="notice">
-            Your submission stays private pending geographic and photo review.
-            Agency routing may be unavailable. Reviewers check for duplicates before publication.
+            The category and an approximate pin will appear publicly. Your photo, notes, location description, and exact coordinates stay private.
           </div>
           <p>
             By submitting you agree to the <Link to="/terms">terms</Link> and{" "}
             <Link to="/privacy">privacy notice</Link>.
           </p>
           <button className="button wide report-next" disabled={busy} onClick={submit}>
-            {busy ? "Saving privately…" : "Submit private report →"}
+            {busy ? "Publishing…" : "Publish report"}
           </button>
         </>
       )}
@@ -1257,7 +1263,7 @@ function MyReports({ session }: { session: Session | null }) {
           <select value={filter} onChange={(e) => F(e.target.value)}>
             <option value="all">All</option>
             <option value="under_review">Under review</option>
-            <option value="accepted">Accepted</option>
+            <option value="accepted">Published</option>
             <option value="rejected">Rejected</option>
           </select>
         </label>
@@ -1287,7 +1293,7 @@ function MyReports({ session }: { session: Session | null }) {
                 <small>{new Date(r.created_at).toLocaleString()}</small>
               </div>
               <div>
-                <span className="badge">{r.status.replaceAll("_", " ")}</span>
+                <span className="badge">{r.status === "accepted" ? "Published" : r.status.replaceAll("_", " ")}</span>
                 <p>Agency routing not confirmed</p>
                 <Link to={`/my-reports/${r.id}`}>View private receipt →</Link>
               </div>
@@ -1318,7 +1324,7 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
       ) : (
         report && (
           <>
-            <span className="badge">{report.status.replaceAll("_", " ")}</span>
+            <span className="badge">{report.status === "accepted" ? "Published" : report.status.replaceAll("_", " ")}</span>
             <h3>{report.category}</h3>
             <p>{report.place_label}</p>
             <p>Received {new Date(report.created_at).toLocaleString()}</p>
@@ -1464,17 +1470,17 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
   methodology: {
     title: "Evidence before conclusions.",
     paragraphs: [
-      "Common records eligible problems with shared public infrastructure. Directory boundaries establish a municipality, not ownership or maintenance responsibility. Street proximity alone does not authorize publication.",
-      "Submissions and originals stay private until geographic eligibility and media privacy review pass. Duplicates join a durable case without resetting its earliest accepted first-report date.",
+      "Common maps reports about shared public infrastructure. Directory boundaries establish a municipality. Maintenance responsibility requires separate verification.",
+      "Published reports show a category and an approximate location. Original photos and report notes are private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
       "Published case counts measure reports, not cleanliness. There are no letter grades or municipal rankings. Metrics need adequate geographic and observation coverage before conclusions are supported.",
       "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. Alias results appear only after a source-supported import.",
     ],
   },
   privacy: {
-    title: "Private until reviewed.",
+    title: "What Common makes public.",
     paragraphs: [
-      "Your original photo, precise issue pin, private note and receipt token are not public records in Common’s public API. Reviewed public records may use generalized location and separately approved media.",
+      "Common publishes the report category and an approximate location. Your original photo, precise issue pin, notes, location description, and receipt token stay private.",
       "Unsent drafts, including photos, are stored on your device using IndexedDB so sign-in does not lose your work. Use Discard draft on the report page to remove them. Shared devices may retain drafts until discarded.",
       "Guest receipt links are bearer credentials. Keep them private; claiming a report with an authenticated account revokes guest access. There is no third-party analytics or advertising in this application. Google Maps receives map requests and the displayed map location when the Quick Report map is loaded. OpenStreetMap receives tile requests on city issue maps.",
       "Private/rejected submissions are scheduled for retention review at 90 days. Automated deletion and a staffed privacy contact must be configured before public launch; expiration alone is not deletion. Do not submit sensitive personal data.",
@@ -1484,7 +1490,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
     title: "A constructive public record.",
     paragraphs: [
       "Common is for shared public assets, not allegations about neighbors or individual public employees. Submit only photos you have the right to provide, taken safely.",
-      "Do not submit identifying allegations, private household imagery, abusive content or emergencies. Reviewers may hold or reject submissions that lack sufficient public responsibility evidence.",
+      "Do not submit identifying allegations, private household imagery, abusive content or emergencies.",
       "Common is not an emergency service, an official municipal reporting system, or a guarantee of agency delivery. This is a prelaunch beta; service availability varies by jurisdiction.",
       "These draft operational terms require owner review before public launch.",
     ],

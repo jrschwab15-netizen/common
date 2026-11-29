@@ -37,12 +37,16 @@ Deno.serve(async req=>{
  const{data,error:uploadError}=await db.storage.from('originals').createSignedUploadUrl(record.photo_path,{upsert:false});if(uploadError||!data)fail('Could not prepare private upload. Retry safely.',503);return send({id:record.id,token,status:record.status,path:record.photo_path,upload_token:data.token});
  }
  if(b.action==='finalize'){
- const record=await lookupReceipt(b.id,b.token);if(record.status!=='awaiting_upload')return send({id:record.id,status:record.status});
+ const record=await lookupReceipt(b.id,b.token);
+ const publish=async()=>{const{data:status,error}=await db.rpc('publish_submission',{p_id:record.id});if(error)fail('Could not publish the report. Retry safely.',503);return send({id:record.id,status});};
+ if(record.status==='under_review'&&b.publish===true)return await publish();
+ if(record.status!=='awaiting_upload')return send({id:record.id,status:record.status});
  const{data:blob,error}=await db.storage.from('originals').download(record.photo_path);if(error||!blob)fail('Photo upload is not complete. Retry the upload.');
  if(blob.size!==record.photo_bytes||blob.size>10485760)fail('Uploaded photo size does not match.');
  const bytes=new Uint8Array(await blob.arrayBuffer());let dimensions;try{dimensions=imageSize(bytes);}catch{fail('Photo could not be decoded.');}
  const mime=dimensions!.type==='jpg'?'image/jpeg':`image/${dimensions!.type}`;if(mime!==record.photo_mime||dimensions!.width<200||dimensions!.height<200||dimensions!.width>12000||dimensions!.height>12000)fail('Photo dimensions or actual file type are invalid.');
- // Atomic finalization creates the media row and geographic hold in a database transaction.
+ if(b.publish===true)return await publish();
+ // Older clients still use the submission terms shown on their review screen.
  const{error:finalError}=await db.rpc('finalize_submission',{p_id:record.id});if(finalError)fail('Could not finalize the report. Retry safely.',503);return send({id:record.id,status:'under_review'});
  }
  if(b.action==='track'){
@@ -62,7 +66,7 @@ Deno.serve(async req=>{
  const provider=Deno.env.get('GEOCODER_BASE_URL');if(!provider||!provider.startsWith('https://'))fail('Address search is not configured yet. Use coordinates or move the map pin.',503);const q=encodeURIComponent(b.q);const r=await fetch(`${provider}?format=jsonv2&countrycodes=us&viewbox=-73.6,42.95,-69.85,41.2&bounded=1&limit=5&q=${q}`,{headers:{'User-Agent':'Common/0.1 (https://ourcommon.co)','Accept-Language':'en'}});if(!r.ok)fail('Address search is unavailable. Enter coordinates or move the map pin.',503);const list=await r.json();return send(list.map((p:{display_name:string;lat:string;lon:string})=>({label:p.display_name,lat:Number(p.lat),lng:Number(p.lon)})));
  }
  if(b.action==='issue'){
- if(!uuid(b.public_id))fail('Issue not found.',404);const{data:issue}=await db.from('issues').select('id,public_id,title,category,public_location,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at').eq('public_id',b.public_id).eq('publication_status','published').eq('geo_status','eligible_verified').eq('media_approved',true).maybeSingle();if(!issue)fail('Issue not found or not public.',404);
+ if(!uuid(b.public_id))fail('Issue not found.',404);const{data:issue}=await db.from('issues').select('id,public_id,title,category,public_location,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at').eq('public_id',b.public_id).eq('publication_status','published').or('geo_status.eq.reported_unverified,and(geo_status.eq.eligible_verified,media_approved.eq.true)').maybeSingle();if(!issue)fail('Issue not found or not public.',404);
  const{data:events}=await db.from('issue_events').select('id,created_at,public_summary,evidence_type').eq('issue_id',issue.id).eq('public_visible',true).order('created_at');const{data:media}=await db.from('media').select('derivative_path').eq('issue_id',issue.id).eq('privacy_status','approved').not('derivative_path','is',null);const photos:string[]=[];for(const m of media||[]){const{data}=await db.storage.from('approved').createSignedUrl(m.derivative_path,300);if(data)photos.push(data.signedUrl);}return send({issue,events:events||[],photos});
  }
  if(b.action==='community-check'){

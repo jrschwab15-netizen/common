@@ -25,7 +25,7 @@ test('city map shows published locations, synchronized filters, and concentratio
  await expect(page.getByText('Map centered on your location.')).toBeVisible();
  await expect(page.locator('.city-issue-pin')).toHaveCount(3);
  await page.getByRole('button',{name:'Fit reports'}).click();
- await expect(page.getByText('3 mapped cases · 1 without a reviewed public location · 3 in this view')).toBeVisible();
+ await expect(page.getByText('3 mapped cases · 1 without a public location · 3 in this view')).toBeVisible();
  const search = page.getByRole('combobox',{name:'Search a Massachusetts city, town, or neighborhood'});
  await search.fill('Cambridge');
  await expect(page.getByRole('option',{name:/Cambridge/})).toBeVisible();
@@ -38,10 +38,10 @@ test('city map shows published locations, synchronized filters, and concentratio
  await expect(page.getByRole('heading',{name:'Cambridge issue map'})).toBeVisible();
  await expect(page.locator('.city-issue-pin')).toHaveCount(3);
  await expect(page.locator('.common-city-pin > img').first()).toHaveAttribute('src', /common-map-pin\.png$/);
- await expect(page.getByText('3 mapped cases · 1 without a reviewed public location · 3 in this view')).toBeVisible();
+ await expect(page.getByText('3 mapped cases · 1 without a public location · 3 in this view')).toBeVisible();
  await expect(page.locator('.map-area').first()).toContainText('2 open');
  await page.locator('.map-area').first().click();
- await expect(page.getByText('3 mapped cases · 1 without a reviewed public location · 2 in this view')).toBeVisible();
+ await expect(page.getByText('3 mapped cases · 1 without a public location · 2 in this view')).toBeVisible();
  await page.getByRole('button',{name:'Fit city',exact:true}).click();
  await page.getByRole('button',{name:'Fit reports',exact:true}).click();
  await page.getByRole('button',{name:'Report concentrations',exact:true}).click();
