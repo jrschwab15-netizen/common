@@ -3,7 +3,7 @@ import { supabase } from "./lib";
 
 type ProfileActivity = {
   achievements: { achievement: string }[];
-  events: { event_id: number; amount: number; created_at: string }[];
+  events: { event_id: string; category: string; amount: number; created_at: string }[];
 };
 
 export default function ReportActivity() {
@@ -14,7 +14,7 @@ export default function ReportActivity() {
     let active = true;
     void Promise.all([
       supabase.rpc("my_reviewed_report_achievements"),
-      supabase.rpc("my_report_points_activity"),
+      supabase.rpc("my_community_points_activity"),
     ]).then(([achievements, events]) => {
       if (!active) return;
       if (achievements.error || events.error) {
@@ -33,12 +33,12 @@ export default function ReportActivity() {
     <h3>Achievements</h3>
     {activity.achievements.length
       ? <ul>{activity.achievements.map(({ achievement }) => <li key={achievement}>{achievement}</li>)}</ul>
-      : <p>No reviewed-report achievements yet.</p>}
+      : <p>No community achievements yet.</p>}
     <h3>Recent points activity</h3>
     {activity.events.length
       ? <ul>{activity.events.map(event => <li key={event.event_id}>
         {event.amount > 0 ? `+${event.amount} Common Points awarded` : `${Math.abs(event.amount)} Common Points reversed`}
-        {" · "}<time dateTime={event.created_at}>{new Date(event.created_at).toLocaleDateString("en-US", { timeZone: "America/New_York" })}</time>
+        {" · "}{event.category}{" · "}<time dateTime={event.created_at}>{new Date(event.created_at).toLocaleDateString("en-US", { timeZone: "America/New_York" })}</time>
       </li>)}</ul>
       : <p>No points activity yet.</p>}
   </>;

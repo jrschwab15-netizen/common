@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 test('homepage opens regional rankings and cities can be compared by three measures',async({page})=>{
+ await page.route('**/rest/v1/rpc/public_index_condition_rankings', route => route.fulfill({ json: [] }));
  await page.route('**/rest/v1/rpc/reviewed_report_participation', route => route.fulfill({ json: [] }));
  await page.route('**/rest/v1/rpc/town_commons_city_summaries',route=>route.fulfill({json:[
   {name:'Cambridge',slug:'cambridge-test',point:null,reports:5,verified_fixed:4},
@@ -19,7 +20,12 @@ test('homepage opens regional rankings and cities can be compared by three measu
  await expect(rankings.getByRole('row').filter({hasText:'Cambridge'})).toContainText('80%');
  const index = page.getByRole('region', { name: 'Common Index' });
  await expect(index.getByRole('status')).toContainText('Not enough verified observations');
- await index.getByRole('combobox', { name: 'View' }).selectOption('participation');
+ await page.setViewportSize({width:320,height:720});
+ await index.getByRole('tab',{name:'Condition'}).focus();
+ await page.keyboard.press('ArrowRight');
+ await expect(index.getByRole('tab',{name:'Participation',selected:true})).toBeFocused();
+ await expect(index.getByRole('tabpanel',{name:'Participation'})).toBeVisible();
+ expect(await index.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
  await expect(index.getByRole('status')).toContainText('Participation rankings are unavailable');
  await expect(index.getByRole('link', { name: 'Read the methodology' })).toHaveAttribute('href', '#/methodology');
  await rankings.getByRole('combobox',{name:'Rank by'}).selectOption('reports');

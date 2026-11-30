@@ -1,7 +1,7 @@
 name: Build, test and deploy Common
 on:
   push:
-    branches: [main]
+    branches: [main, codex/common-complete-release]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -12,6 +12,14 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.5
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -19,6 +27,33 @@ jobs:
           node-version: "24"
           cache: npm
       - run: npm ci --ignore-scripts
+      - name: Run database acceptance tests on disposable PostGIS
+        env:
+          PGHOST: 127.0.0.1
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
+        run: |
+          createdb --template=template0 common_acceptance
+          export PGDATABASE=common_acceptance
+          psql -X -v ON_ERROR_STOP=1 -f supabase/test-fixtures/bootstrap.sql
+          for migration in supabase/migrations/*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$migration"
+          done
+          psql -X -v ON_ERROR_STOP=1 -f supabase/test-fixtures/municipalities.sql
+          for scenario in supabase/tests/*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$scenario"
+          done
+          psql -X -v ON_ERROR_STOP=1 -f supabase/test-fixtures/concurrent-reports.sql
+          reviewer='ace00000-0000-4000-8000-000000000002'
+          for suffix in 3 4; do
+            report="ace00000-0000-4000-8000-00000000000$suffix"
+            psql -X -v ON_ERROR_STOP=1 -c "begin; select public.approve_report_reward('$report','$reviewer','Concurrent fixture'); select pg_sleep(1); commit;" &
+            pids[$suffix]=$!
+          done
+          wait "${pids[3]}"
+          wait "${pids[4]}"
+          awards=$(psql -XAt -v ON_ERROR_STOP=1 -c "select array_agg(amount order by amount) from public.report_points_ledger where beneficiary='ace00000-0000-4000-8000-000000000001'")
+          test "$awards" = '{10,25}'
       - run: npm run test
       - run: npm run build
         env:
@@ -27,12 +62,16 @@ jobs:
           VITE_SUPABASE_URL: https://mtllkwmmuqmipavnxqpd.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_iBm8XG4NUrxSSIxv7mq1zw_ox3c4HE8
       - run: test "$(cat dist/CNAME)" = 'ourcommon.co'
+      - run: npm run test:e2e
+        env:
+          COMMON_E2E_PREVIEW: "1"
+          COMMON_E2E_CHROME_CHANNEL: chrome
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: dist
   deploy:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     permissions:
       pages: write

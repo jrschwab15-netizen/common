@@ -3,7 +3,7 @@ import { adminSupabase } from "./admin-auth";
 
 type Assessment = {
   id: string; town: string; place_name: string; place_type: string;
-  cleanliness: string; maintenance: string; access: string;
+  cleanliness: string; maintenance: string; access: string; linked_public_id: string | null;
 };
 const observations: Record<string, string> = {
   clear: "No visible concern", concern: "Visible concern", unobserved: "Not assessed",
@@ -17,7 +17,7 @@ export default function AdminAssessments() {
 
   useEffect(() => {
     let active = true;
-    void adminSupabase.rpc("assessment_review_queue").then(({ data, error }) => {
+    void adminSupabase.rpc("assessment_review_queue_with_sources").then(({ data, error }) => {
       if (!active) return;
       if (error) setError("Could not load the assessment queue.");
       else setRows(data);
@@ -46,13 +46,14 @@ export default function AdminAssessments() {
 
   return <section className="page">
     <h1>Public-space assessments</h1>
-    <p>Review community observations. These submissions are descriptive and do not change scores or rewards.</p>
+    <p>Review community observations. Only independently reviewed observations from approved sampling assignments can affect scores or earn assessment points.</p>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {!rows && !error && <p role="status">Loading assessments…</p>}
     {rows?.length === 0 && <p>No assessments are waiting for review.</p>}
     {rows?.map(row => <article key={row.id} className="issue-card">
       <h2>{row.place_name}</h2><p>{row.town} · {row.place_type}</p>
+      {row.linked_public_id && <p><a href={`/#/issues/${row.linked_public_id}`} target="_blank" rel="noreferrer">Open linked public report (new tab)</a></p>}
       <dl>
         <dt>Cleanliness</dt><dd>{observations[row.cleanliness]}</dd>
         <dt>Maintenance</dt><dd>{observations[row.maintenance]}</dd>

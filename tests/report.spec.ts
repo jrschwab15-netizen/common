@@ -84,6 +84,7 @@ test("unknown route has a useful fallback and layout fits narrow screens", async
 test("an older report shares photo and notes only after receipt opt-in", async ({ page }) => {
   const publicCase = { public_id: "public-test", public_details: false, geo_status: "reported_unverified" };
   let shared = false;
+  let approved = false;
   await page.route("**/functions/v1/common-api", route => {
     const request = route.request().postDataJSON();
     if (request.action === "track") {
@@ -95,16 +96,16 @@ test("an older report shares photo and notes only after receipt opt-in", async (
     if (request.action === "share-details") {
       expect(request).toMatchObject({ id: "older-test", token: "private-test-token" });
       shared = true;
-      return route.fulfill({ json: { public_case: { ...publicCase, public_details: true } } });
+      return route.fulfill({ json: { public_case: publicCase, pending_review: true } });
     }
     if (request.action === "issue") {
       return route.fulfill({ json: {
         issue: {
-          title: "Public graffiti", public_location: "Test location", public_note: shared ? "Paint on the public wall." : "",
+          title: "Public graffiti", public_location: "Test location", public_note: approved ? "Paint on the public wall." : "",
           first_reported_at: "2026-11-29T10:00:00Z", maintenance_status: "open",
           agency_status: "none", verification_status: "unverified", routing_delivery_status: "unavailable",
         },
-        events: [], photos: shared ? ["/brand/common-mark.png"] : [],
+        events: [], photos: approved ? ["/brand/common-mark.png"] : [],
       } });
     }
     return route.continue();
@@ -112,9 +113,14 @@ test("an older report shares photo and notes only after receipt opt-in", async (
   await page.goto("/#/track/older-test/private-test-token");
   await page.getByText("Share this report’s photo and notes", { exact: true }).click();
   expect(shared).toBe(false);
-  await page.getByRole("button", { name: "Publish photo and notes" }).click();
-  await expect(page.getByRole("button", { name: "Publish photo and notes" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Request photo and note review" }).click();
+  await expect(page.getByRole("status").getByText("Photo and note review requested.")).toBeVisible();
+  expect(shared).toBe(true);
   await page.getByRole("link", { name: "View public report" }).click();
+  await expect(page.getByText("Paint on the public wall.")).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Report photo 1" })).toHaveCount(0);
+  approved = true;
+  await page.reload();
   await expect(page.getByText("Paint on the public wall.")).toBeVisible();
   await expect(page.getByRole("img", { name: "Report photo 1" })).toBeVisible();
 });

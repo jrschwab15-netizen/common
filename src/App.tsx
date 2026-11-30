@@ -1,3 +1,14 @@
+import IssueAuthorityContacts from "./IssueAuthorityContacts";
+import AssessmentReceipt from "./AssessmentReceipt";
+import TownOutcomeMetrics from "./TownOutcomeMetrics";
+import ReportCorrection from "./ReportCorrection";
+import PublicPlaceProfile, { TownVerifiedPlaces, FollowedPlaces } from "./VerifiedPlaces";
+import { IssueFollow, FollowedIssues } from "./IssueFollows";
+import MemberReferral from "./MemberReferral";
+import CommunityChallenge from "./CommunityChallenge";
+import MemberCommunity from "./MemberCommunity";
+import DeleteAccount from "./DeleteAccount";
+import IndividualLeaderboard from "./IndividualLeaderboard";
 import SpaceAssessment from "./SpaceAssessment";
 import ReportPoints from "./ReportPoints";
 import NearbyCases from "./NearbyCases";
@@ -381,6 +392,8 @@ function PlacePage() {
       <CityMap name={p.name} boundary={p.boundary} issues={filteredIssues}
         summary={<CitySnapshot name={p.name} reports={issues.length} fixed={fixed} profile />} />
       <TownIndexStatus slug={p.slug} />
+      <TownOutcomeMetrics key={p.slug} town={p.slug} />
+      <TownVerifiedPlaces key={p.slug} slug={p.slug} />
       <Link className="secondary" to={`/town-commons/${p.slug}/assess?town=${encodeURIComponent(p.name)}`}>Assess a public space</Link>
       <div className="section-head">
         <h2>The public record</h2>
@@ -1065,7 +1078,7 @@ function ReportPage({ session }: { session: Session | null }) {
       {step === 3 && (
         <>
           <h1 ref={reportHeading} tabIndex={-1}>Review your report</h1>
-          <p>Check what will appear on the public map.</p>
+          <p>Review your report. The public map initially shows the category and an approximate location. Photos and notes need review before public display.</p>
           <div className="report-review-card">
             <h2>On the public map</h2>
             <dl>
@@ -1156,7 +1169,9 @@ function ReportPage({ session }: { session: Session | null }) {
 function AuthPage({ session }: { session: Session | null }) {
   const [email, E] = useState("");
   const [password, P] = useState("");
-  const [mode, M] = useState<"signin" | "signup" | "forgot">("signin");
+  const [params] = useSearchParams();
+  const referral = params.get("ref");
+  const [mode, M] = useState<"signin" | "signup" | "forgot">(referral ? "signup" : "signin");
   const [message, N] = useState("");
   const [error, X] = useState("");
   const [busy, B] = useState(false);
@@ -1203,7 +1218,7 @@ function AuthPage({ session }: { session: Session | null }) {
           else N("If that address has an account, check your email for reset instructions.");
         } else if (mode === "signup") {
           const { data, error } = await supabase.auth.signUp({
-            email: address, password, options: { emailRedirectTo: redirectTo },
+            email: address, password, options: { emailRedirectTo: redirectTo, data: referral ? { common_referral: referral } : undefined },
           });
           if (error) X("Could not create the account. Check your email and password or try signing in.");
           else if (!data.session) N("Check your email to confirm your account, then sign in.");
@@ -1289,6 +1304,12 @@ function MyReports({ session }: { session: Session | null }) {
       <div className="eyebrow">YOUR PRIVATE VIEW</div>
       <h1>My reports.</h1>
       <ReportPoints key={session.user.id} />
+      <MemberCommunity key={session.user.id} />
+      <CommunityChallenge key={session.user.id} signedIn />
+      <MemberReferral key={session.user.id} />
+      <FollowedIssues key={session.user.id} />
+      <FollowedPlaces key={session.user.id} />
+      <DeleteAccount />
       <div className="filters">
         <label>
           Search your reports
@@ -1345,6 +1366,7 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
     [error, E] = useState(""),
     [loading, B] = useState(true);
   const [sharing, setSharing] = useState(false);
+  const [reviewRequested, setReviewRequested] = useState(false);
   useEffect(() => {
     api<Report>(owner ? "owner-receipt" : "track", { id, token })
       .then(R)
@@ -1355,7 +1377,8 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
     setSharing(true);
     E("");
     try {
-      const { public_case } = await api<Pick<Report, "public_case">>("share-details", { id, token });
+      const { public_case, pending_review } = await api<Pick<Report, "public_case"> & { pending_review?: boolean }>("share-details", { id, token });
+      setReviewRequested(!!pending_review);
       R(current => current && { ...current, public_case });
     } catch (error) {
       E((error as Error).message);
@@ -1387,12 +1410,14 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
             {report.public_case?.geo_status === "reported_unverified" && !report.public_case.public_details && (
               <details className="notice">
                 <summary>Share this report’s photo and notes</summary>
-                <p>Anyone will be able to see the photo and notes. Share them only if they contain no identifying information.</p>
-                <button className="button" type="button" disabled={sharing} onClick={shareDetails}>
-                  {sharing ? "Publishing…" : "Publish photo and notes"}
+                <p>Request a privacy review before your photo and notes can appear publicly.</p>
+                <button className="button" type="button" disabled={sharing || reviewRequested} onClick={shareDetails}>
+                  {sharing ? "Requesting…" : "Request photo and note review"}
                 </button>
+                {reviewRequested && <p role="status">Photo and note review requested.</p>}
               </details>
             )}
+            {owner && id && <ReportCorrection submissionId={id} />}
             {!owner && (
               <>
                 <Link
@@ -1419,10 +1444,11 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
     </section>
   );
 }
-function IssuePage() {
+function IssuePage({ signedIn }: { signedIn: boolean }) {
   const { publicId } = useParams();
+  const navigate = useNavigate();
   const [data, D] = useState<{
-      issue: Issue;
+      issue: Issue & { town?: { slug: string; name: string } | null };
       events: {
         id: string;
         created_at: string;
@@ -1434,9 +1460,16 @@ function IssuePage() {
     [error, E] = useState(""),
     [notice, N] = useState("");
   useEffect(() => {
+    let active = true;
     api<typeof data>("issue", { public_id: publicId })
-      .then(D)
-      .catch((e) => E(e.message));
+      .then(result => { if (active) D(result); })
+      .catch(async (error: Error) => {
+        const { data } = await supabase.rpc("public_issue_merge_target", { p_source: publicId });
+        if (!active) return;
+        if (data && data !== publicId) navigate(`/issues/${data}`, { replace: true });
+        else E(error.message);
+      });
+    return () => { active = false; };
   }, [publicId]);
   return (
     <section className="page narrow">
@@ -1493,6 +1526,9 @@ function IssuePage() {
               </li>
             ))}
           </ol>
+          {publicId && <IssueAuthorityContacts key={publicId} publicId={publicId} />}
+          {publicId && <IssueFollow key={publicId} publicId={publicId} signedIn={signedIn} />}
+          {publicId && data.issue.town && <p><Link to={`/town-commons/${data.issue.town.slug}/assess?town=${encodeURIComponent(data.issue.town.name)}&issue=${encodeURIComponent(publicId)}`}>Add a linked assessment</Link></p>}
           <h2>Was this fixed?</h2>
           <p>
             One answer never instantly closes or reopens a case. Sign-in is
@@ -1538,7 +1574,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
     title: "Evidence before conclusions.",
     paragraphs: [
       "Common maps reports about shared public infrastructure. Directory boundaries establish a municipality. Maintenance responsibility requires separate verification.",
-      "New reports publish the issue location, category, photo, and any notes. Account details stay private.",
+      "New reports can publish an approximate issue location and a category. Photos and notes require privacy review before public display. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
       "Common Index condition scores use a 90-day window and five components: observed condition (40%), verified resolution (25%), severity and age (15%), recurrence prevention (10%), and observed accessibility (10%). Publication requires approved methods and sampling frames, geographic coverage, and independent evidence.",
       "Participation rankings use distinct accepted contribution events over the same 90-day window and require at least 10 eligible contributors per town. Published report counts and verified-fix rates describe cases on Common.",
@@ -1548,7 +1584,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
   privacy: {
     title: "What Common makes public.",
     paragraphs: [
-      "Common publishes the issue location, category, notes, and a copy of your photo with embedded personal metadata removed. Your account details and private tracking link stay private.",
+      "Common can publish the approximate issue location and category. Approved notes and copies of photos have identifying details reviewed before publication. Photo copies have embedded personal metadata removed. Your account details and private tracking link stay private.",
       "With your acknowledgement, Common may use a copy of the photo in a report to the town about its cleanliness or in a public forum. Public use must protect the identity of the submitter and anyone else. Leave out faces, license plates, names, and other identifying details.",
       "Photos and notes from reports submitted under the previous privacy notice become public only if the submitter chooses to share them.",
       "Unsent drafts, including photos, are stored on your device using IndexedDB so sign-in does not lose your work. Use Discard draft on the report page to remove them. Shared devices may retain drafts until discarded.",
@@ -1641,7 +1677,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
-    const privateRoute = /^\/(track|my-reports|report|auth|admin)/.test(
+    const privateRoute = /^\/(track|assessment-receipt|my-reports|report|auth|admin)/.test(
       route.pathname,
     );
     let meta = document.querySelector('meta[name="robots"]');
@@ -1681,9 +1717,12 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/town-commons" element={<TownCommonsPage />} />
+            <Route path="/leaderboard" element={<IndividualLeaderboard key={route.search} />} />
+            <Route path="/challenges" element={<CommunityChallenge key={session?.user.id} signedIn={!!session} />} />
             <Route path="/town-commons/:slug" element={<PlacePage />} />
-            <Route path="/town-commons/:slug/assess" element={<SpaceAssessment key={route.pathname} />} />
+            <Route path="/town-commons/:slug/assess" element={<SpaceAssessment key={route.pathname} signedIn={!!session} />} />
             <Route path="/places/:slug" element={<PlacePage />} />
+            <Route path="/public-places/:id" element={<PublicPlaceProfile key={route.pathname + session?.user.id} signedIn={!!session} />} />
             <Route path="/report" element={<ReportPage key={route.key} session={session} />} />
             <Route path="/auth" element={session ? <Navigate to="/my-reports" replace /> : <AccountEntry />} />
             <Route path="/auth/member" element={<AuthPage session={session} />} />
@@ -1698,7 +1737,8 @@ export default function App() {
             />
             <Route path="/my-reports/:id" element={<TrackPage owner />} />
             <Route path="/track/:id/:token" element={<TrackPage />} />
-            <Route path="/issues/:publicId" element={<IssuePage />} />
+            <Route path="/assessment-receipt/:id/:token" element={<AssessmentReceipt key={route.pathname} signedIn={!!session} />} />
+            <Route path="/issues/:publicId" element={<IssuePage key={route.pathname} signedIn={!!session} />} />
             {Object.keys(policies).map((k) => (
               <Route key={k} path={`/${k}`} element={<PolicyPage kind={k} />} />
             ))}
