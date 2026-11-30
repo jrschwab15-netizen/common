@@ -379,7 +379,7 @@ function PlacePage() {
       <ErrorNotice error={error} />
       <CityMap name={p.name} boundary={p.boundary} issues={filteredIssues}
         summary={<CitySnapshot name={p.name} reports={issues.length} fixed={fixed} profile />} />
-      <TownIndexStatus />
+      <TownIndexStatus slug={p.slug} />
       <div className="section-head">
         <h2>The public record</h2>
         <Link to="/report" className="button">
