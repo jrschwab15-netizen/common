@@ -52,7 +52,19 @@ begin
       gen_random_uuid()::text,unit,cutoff-interval '2 hours','accepted') returning id into observation;
     insert into public.admin_audit_log(actor,action,object_id,reason,detail,created_at)
     values(moderator,'review_space_assessment',observation,'Fixture','{"decision":"accepted"}',cutoff-interval '1 hour');
+    if i=1 and not exists(select from public.index_observation_components(frame,cutoff-interval '90 days',cutoff)
+      where component='condition' and effective_observations=1 and score is null)
+    then raise exception 'CI-02: a single positive observation must have no score'; end if;
   end loop;
+
+  insert into public.index_sampling_units(frame_id,source_key,name,place_type,geographic_stratum,
+    responsibility_source,accessibility_applicable,scheduled_start,scheduled_end)
+  select frame,'unobserved-'||i,'Fixture','park',(i%3)::text,'https://example.invalid/responsibility',true,
+    window_end-89,window_end+1 from generate_series(1,900) i;
+  if not exists(select from public.index_observation_components(frame,cutoff-interval '90 days',cutoff)
+    where component='condition' and effective_observations=100 and covered_units=100 and eligible_units=1000 and score is null)
+  then raise exception 'CI-04: 100 observations covering only 10 percent must have no score'; end if;
+  delete from public.index_sampling_units where frame_id=frame and source_key like 'unobserved-%';
 
   record_snapshot:=public.publish_index_condition_snapshot(frame,'fixture-v1',window_end);
   if not exists(select 1 from public.index_condition_snapshots where id=record_snapshot
@@ -100,6 +112,18 @@ begin
   if not exists(select 1 from public.public_index_condition_rankings() where rank=1 and score=100 and effective_observations=100) then
     raise exception 'Expected the same approved score and rank in the public projection';
   end if;
+  -- CI-07/CI-30: withdraw one observation, then restore the original evidence.
+  update public.public_space_assessments set sampling_unit_id=null where id=observation;
+  perform public.publish_index_condition_snapshot(frame,'fixture-v1',window_end);
+  if not exists(select from public.public_index_condition_rankings()
+    where status='PROVISIONAL' and effective_observations=99 and rank is null)
+  then raise exception 'CI-07: 99 observations should publish a provisional unranked snapshot'; end if;
+  update public.public_space_assessments set sampling_unit_id=unit where id=observation;
+  if public.publish_index_condition_snapshot(frame,'fixture-v1',window_end)=record_snapshot
+  then raise exception 'CI-30: restoring prior inputs must supersede the provisional revision'; end if;
+  if not exists(select from public.public_index_condition_rankings()
+    where effective_observations=100 and rank=1 and score=100)
+  then raise exception 'CI-30: public ranking did not recover after correction'; end if;
   -- CI-15 through CI-18. Test with a recent receipt, a closed case without a receipt,
   -- and five prior fix events invalidated before the historical cutoff.
   update public.index_issue_events set invalidated_at=cutoff-interval '1 day'
@@ -118,6 +142,38 @@ begin
   if measured.mature_receipts<>20 or measured.resolution is distinct from 75::numeric
     or measured.mature_followups<>15 or measured.recurrence is not null
   then raise exception 'Mature verified delivery, repair, and follow-up cohorts did not reconcile'; end if;
+
+  -- CI-22 and CI-23 use the same 30 mature fixes on either side of the 70% coverage gate.
+  for i in 1..15 loop
+    insert into public.issues(municipality_id,title,category,public_location,publication_status,
+      geo_status,media_approved,first_reported_at)
+    values(town,'Follow-up fixture','Litter / public bins','Fixture','published','eligible_verified',true,
+      cutoff-interval '60 days') returning id into issue;
+    insert into public.index_issue_events(issue_id,kind,occurred_at,recorded_at,source_url,moderator)
+    values(issue,'verified_fixed',cutoff-interval '55 days',cutoff-interval '55 days',
+      'https://example.invalid/fix',moderator);
+    if i<=6 then
+      insert into public.index_issue_events(issue_id,kind,occurred_at,recorded_at,source_url,moderator)
+      values(issue,'independent_followup',cutoff-interval '30 days',cutoff-interval '30 days',
+        'https://example.invalid/followup',moderator);
+    end if;
+    if i<=3 then
+      insert into public.index_issue_events(issue_id,kind,occurred_at,recorded_at,source_url,moderator,severity,unit_id)
+      values(issue,'verified_reopened',cutoff-interval '31 days',cutoff-interval '31 days',
+        'https://example.invalid/reopened',moderator,'low',unit);
+    end if;
+  end loop;
+  select * into strict measured from public.index_outcome_components(frame,'fixture-v1',cutoff-interval '90 days',cutoff);
+  if measured.mature_followups<>30 or measured.adequate_followups<>21
+    or measured.recurrence is distinct from (1800::numeric/21)
+  then raise exception 'Expected 18 durable fixes among 21 adequate follow-ups on 30 cases'; end if;
+  update public.index_issue_events set invalidated_at=cutoff-interval '1 day'
+    where id=(select f.id from public.index_issue_events f where f.source_url='https://example.invalid/followup'
+      and not exists(select from public.index_issue_events r where r.issue_id=f.issue_id and r.kind='verified_reopened')
+      order by f.id limit 1);
+  select * into strict measured from public.index_outcome_components(frame,'fixture-v1',cutoff-interval '90 days',cutoff);
+  if measured.mature_followups<>30 or measured.adequate_followups<>20 or measured.recurrence is not null
+  then raise exception '20 of 30 follow-ups must suppress the recurrence component'; end if;
 
   -- CI-09 and CI-26: shared statewide rank without mixing a different method.
   perform public.approve_index_method('other-fixture-v1','different-fixture','https://example.invalid/method',

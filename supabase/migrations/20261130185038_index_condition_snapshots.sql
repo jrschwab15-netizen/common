@@ -48,8 +48,7 @@ create table public.index_condition_snapshots (
   effective_observations bigint not null,
   covered_units bigint not null,
   eligible_units bigint not null,
-  check ((score is not null) = (status in ('PROVISIONAL','RANKED'))),
-  unique(frame_id,method_version,window_end,input_digest)
+  check ((score is not null) = (status in ('PROVISIONAL','RANKED')))
 );
 create index index_snapshots_latest on public.index_condition_snapshots(window_end desc,method_version,frame_id,published_at desc);
 alter table public.index_method_versions enable row level security;
@@ -239,8 +238,11 @@ begin
       from public.index_issue_events e join public.issues i on i.id=e.issue_id
       where i.municipality_id=frame.municipality_id and e.recorded_at<ends_at and e.occurred_at<ends_at))::text)
   into digest;
-  select id into snapshot from public.index_condition_snapshots
-  where frame_id=p_frame and method_version=p_version and window_end=p_window_end and input_digest=digest;
+  select latest.id into snapshot from (
+    select s.id,s.input_digest from public.index_condition_snapshots s
+    where s.frame_id=p_frame and s.method_version=p_version and s.window_end=p_window_end
+    order by s.revision desc limit 1
+  ) latest where latest.input_digest=digest;
   if found then return snapshot; end if;
   insert into public.index_condition_snapshots(frame_id,method_version,window_end,published_by,status,score,components,
     effective_observations,covered_units,eligible_units,input_digest)
