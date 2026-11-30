@@ -1,6 +1,4 @@
 import ReportPoints from "./ReportPoints";
-import ReportModeration from "./ReportModeration";
-import AdminMfa from "./AdminMfa";
 import NearbyCases from "./NearbyCases";
 import AccountEntry from "./AccountEntry";
 import ApprovedHome from "./ApprovedHome";
@@ -1154,11 +1152,12 @@ function ReportPage({ session }: { session: Session | null }) {
   );
 }
 function AuthPage({ session }: { session: Session | null }) {
-  const [email, E] = useState(""),
-    [sent, S] = useState(false),
-    [error, X] = useState(""),
-    [busy, B] = useState(false),
-    [code, C] = useState("");
+  const [email, E] = useState("");
+  const [password, P] = useState("");
+  const [mode, M] = useState<"signin" | "signup" | "forgot">("signin");
+  const [message, N] = useState("");
+  const [error, X] = useState("");
+  const [busy, B] = useState(false);
   const navigate = useNavigate();
   useEffect(() => {
     if (!session) return;
@@ -1183,97 +1182,73 @@ function AuthPage({ session }: { session: Session | null }) {
       live = false;
     };
   }, [session]);
-  return (
-    <section className="page narrow">
-      <div className="eyebrow">OPTIONAL ACCOUNT</div>
-      <h1>
-        Keep the history
-        <br />
-        close.
-      </h1>
-      <p>
-        Sign in or create an account with a secure email code. Your pending
-        report stays on this device.
-      </p>
-      <ErrorNotice error={error} />
-      {session ? (
-        <Link className="button" to="/my-reports">
-          Continue to My reports
-        </Link>
-      ) : (
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            B(true);
-            X("");
-            if (!sent) {
-              const { error } = await supabase.auth.signInWithOtp({
-                email,
-                options: {
-                  emailRedirectTo: `${location.origin}${location.pathname}`,
-                  shouldCreateUser: true,
-                },
-              });
-              if (error) X(error.message);
-              else S(true);
-            } else {
-              const { error } = await supabase.auth.verifyOtp({
-                email,
-                token: code,
-                type: "email",
-              });
-              if (error) X(error.message);
-            }
-            B(false);
-          }}
-        >
-          <label>
-            Email address
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              disabled={sent}
-              onChange={(e) => E(e.target.value)}
-            />
-          </label>
-          {sent && (
-            <>
-              <div className="notice">
-                Check your email for a sign-in link or code. Open the link in
-                this browser to preserve your draft.
-              </div>
-              <label>
-                Email code
-                <input
-                  autoComplete="one-time-code"
-                  inputMode="numeric"
-                  value={code}
-                  onChange={(e) => C(e.target.value)}
-                />
-              </label>
-            </>
-          )}
-          <button className="button wide" disabled={busy}>
-            {busy
-              ? "Please wait…"
-              : sent
-                ? "Verify code"
-                : "Send sign-in email →"}
-          </button>
-          {sent && (
-            <button className="back" type="button" onClick={() => S(false)}>
-              Use a different email / resend
-            </button>
-          )}
-        </form>
-      )}
-      <Link className="back" to="/report">
-        ← Return to Quick Report
-      </Link>
-    </section>
-  );
+  return <section className="page narrow">
+    <h1>{mode === "signup" ? "Create your Common account" : mode === "forgot" ? "Reset your password" : "Sign in to Common"}</h1>
+    <ErrorNotice error={error} />
+    {message && <p role="status">{message}</p>}
+    {!session && <form onSubmit={async event => {
+      event.preventDefault();
+      if (busy) return;
+      B(true);
+      X("");
+      N("");
+      try {
+        const address = email.trim();
+        const redirectTo = new URL("/", location.origin).href;
+        if (mode === "forgot") {
+          const { error } = await supabase.auth.resetPasswordForEmail(address, { redirectTo });
+          if (error) X("Could not send password reset instructions. Try again.");
+          else N("If that address has an account, check your email for reset instructions.");
+        } else if (mode === "signup") {
+          const { data, error } = await supabase.auth.signUp({
+            email: address, password, options: { emailRedirectTo: redirectTo },
+          });
+          if (error) X("Could not create the account. Check your email and password or try signing in.");
+          else if (!data.session) N("Check your email to confirm your account, then sign in.");
+        } else {
+          const { error } = await supabase.auth.signInWithPassword({ email: address, password });
+          if (error) X("Could not sign in. Check your email and password, or reset your password.");
+        }
+      } finally { B(false); }
+    }}>
+      <label>Email address<input type="email" autoComplete="email" value={email} onChange={event => E(event.currentTarget.value)} required /></label>
+      {mode !== "forgot" && <label>Password<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={event => P(event.currentTarget.value)} minLength={mode === "signup" ? 12 : undefined} required /></label>}
+      <button type="submit" disabled={busy}>{mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset instructions" : "Sign in"}</button>
+    </form>}
+    {!session && <div className="filters">
+      {mode !== "signin" && <button type="button" className="secondary" onClick={() => { M("signin"); X(""); N(""); P(""); }}>Back to sign in</button>}
+      {mode === "signin" && <>
+        <button type="button" className="secondary" onClick={() => { M("signup"); X(""); N(""); P(""); }}>Create an account</button>
+        <button type="button" className="secondary" onClick={() => { M("forgot"); X(""); N(""); P(""); }}>Forgot password?</button>
+      </>}
+    </div>}
+    <Link to="/report">Continue to Quick Report</Link>
+  </section>;
+}
+
+function UpdatePassword({ session }: { session: Session | null }) {
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const navigate = useNavigate();
+  return <section className="page narrow">
+    <h1>Choose a new password</h1>
+    <ErrorNotice error={error} />
+    {session ? <form onSubmit={async event => {
+      event.preventDefault();
+      if (busy) return;
+      setBusy(true);
+      setError("");
+      try {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) setError("Could not update your password. Request a new reset link and try again.");
+        else navigate("/auth/member", { replace: true });
+      } finally { setBusy(false); }
+    }}>
+      <label>New password<input type="password" autoComplete="new-password" minLength={12} required value={password} onChange={event => setPassword(event.currentTarget.value)} /></label>
+      <button type="submit" disabled={busy}>Save password</button>
+    </form> : <p>Use the reset link in your email to choose a new password. <Link to="/auth/member">Return to sign in</Link></p>}
+  </section>;
 }
 function MyReports({ session }: { session: Session | null }) {
   const [reports, R] = useState<Report[]>([]),
@@ -1632,13 +1607,14 @@ export default function App() {
   const navigate = useNavigate();
   useEffect(() => {
     let live = true;
+    let isRecovery = false;
     const init = async () => {
       const code = new URLSearchParams(location.search).get("code");
       if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
         if (error) E(error.message);
         history.replaceState(null, "", location.pathname);
-        navigate("/auth", { replace: true });
+        navigate(isRecovery ? "/auth/reset-password" : "/auth/callback", { replace: true });
       }
       const {
         data: { session },
@@ -1648,12 +1624,16 @@ export default function App() {
         A(true);
       }
     };
-    init();
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_e, s) => S(s));
+    } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") isRecovery = true;
+      if (live) S(session);
+    });
+    const initialize = window.setTimeout(() => { void init(); }, 0);
     return () => {
       live = false;
+      window.clearTimeout(initialize);
       subscription.unsubscribe();
     };
   }, []);
@@ -1704,6 +1684,7 @@ export default function App() {
             <Route path="/report" element={<ReportPage key={route.key} session={session} />} />
             <Route path="/auth" element={session ? <Navigate to="/my-reports" replace /> : <AccountEntry />} />
             <Route path="/auth/member" element={<AuthPage session={session} />} />
+            <Route path="/auth/reset-password" element={<UpdatePassword session={session} />} />
             <Route
               path="/auth/callback"
               element={<AuthPage session={session} />}
@@ -1720,7 +1701,7 @@ export default function App() {
             ))}
             <Route
               path="/admin/*"
-              element={session ? <AdminMfa key={session.user.id}><ReportModeration /></AdminMfa> : <Navigate to="/auth" replace />}
+              element={<a className="button" href="/admin/">Open Common admin</a>}
             />
             <Route
               path="*"

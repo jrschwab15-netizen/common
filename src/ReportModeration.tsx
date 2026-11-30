@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { supabase } from "./lib";
+import { adminSupabase as supabase } from "./admin-auth";
 
 type ReviewState = "pending" | "approved" | "denied" | "revoked";
 type Action = "approve" | "deny" | "revoke";
@@ -109,7 +108,7 @@ export default function ReportModeration() {
         <p>{report.town} · {report.location} · {labels[report.review_state]}</p>
         <p>Submitted <time dateTime={report.submitted_at}>{new Date(report.submitted_at).toLocaleDateString("en-US", { timeZone: "America/New_York" })}</time></p>
         {report.decision_reason && <p>Decision reason — {report.decision_reason}</p>}
-        <Link to={`/issues/${report.public_id}`} target="_blank" rel="noreferrer">Open public report (new tab)</Link>
+        <a href={`/#/issues/${report.public_id}`} target="_blank" rel="noreferrer">Open public report (new tab)</a>
         {!action && <div className="filters">
           {report.review_state === "pending" && (["approve", "deny"] as const).map(value =>
             <button type="button" key={value} className="secondary" disabled={busy} onClick={() => setSelection({ id: report.submission_id, action: value })}>{actionLabels[value]}</button>)}

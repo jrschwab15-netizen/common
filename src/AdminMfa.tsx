@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { supabase } from "./lib";
+import { adminSupabase as supabase } from "./admin-auth";
 
 type Factor = { id: string; qr?: string; secret?: string };
 type Mode = "loading" | "denied" | "error" | "enroll" | "verify" | "ready";
