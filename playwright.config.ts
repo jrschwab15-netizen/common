@@ -3,6 +3,7 @@ export default defineConfig({
   testDir: "./tests",
   fullyParallel: true,
   use: {
+    channel: process.env.COMMON_E2E_CHROME_CHANNEL,
     baseURL: process.env.COMMON_E2E_SERVER || "http://127.0.0.1:5173",
     trace: "retain-on-failure",
   },

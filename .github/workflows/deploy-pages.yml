@@ -43,6 +43,17 @@ jobs:
           for scenario in supabase/tests/*.sql; do
             psql -X -v ON_ERROR_STOP=1 -f "$scenario"
           done
+          psql -X -v ON_ERROR_STOP=1 -f supabase/test-fixtures/concurrent-reports.sql
+          reviewer='ace00000-0000-4000-8000-000000000002'
+          for suffix in 3 4; do
+            report="ace00000-0000-4000-8000-00000000000$suffix"
+            psql -X -v ON_ERROR_STOP=1 -c "begin; select public.approve_report_reward('$report','$reviewer','Concurrent fixture'); select pg_sleep(1); commit;" &
+            pids[$suffix]=$!
+          done
+          wait "${pids[3]}"
+          wait "${pids[4]}"
+          awards=$(psql -XAt -v ON_ERROR_STOP=1 -c "select array_agg(amount order by amount) from public.report_points_ledger where beneficiary='ace00000-0000-4000-8000-000000000001'")
+          test "$awards" = '{10,25}'
       - run: npm run test
       - run: npm run build
         env:
@@ -51,10 +62,10 @@ jobs:
           VITE_SUPABASE_URL: https://mtllkwmmuqmipavnxqpd.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_iBm8XG4NUrxSSIxv7mq1zw_ox3c4HE8
       - run: test "$(cat dist/CNAME)" = 'ourcommon.co'
-      - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
         env:
           COMMON_E2E_PREVIEW: "1"
+          COMMON_E2E_CHROME_CHANNEL: chrome
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
