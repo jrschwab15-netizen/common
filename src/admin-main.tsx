@@ -3,18 +3,20 @@ import { createRoot } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
 import AdminMfa from "./AdminMfa";
 import AdminAudit from "./AdminAudit";
+import AdminAssessments from "./AdminAssessments";
 import ReportModeration from "./ReportModeration";
 import { adminSupabase } from "./admin-auth";
 import "./style.css";
 
 function AdminWorkspace() {
-  const [view, setView] = useState<"queue" | "audit">("queue");
+  const [view, setView] = useState<"queue" | "audit" | "assessments">("queue");
   return <>
     <nav className="page filters" aria-label="Admin navigation">
       <button type="button" className="secondary" aria-pressed={view === "queue"} onClick={() => setView("queue")}>Review queue</button>
+      <button type="button" className="secondary" aria-pressed={view === "assessments"} onClick={() => setView("assessments")}>Assessments</button>
       <button type="button" className="secondary" aria-pressed={view === "audit"} onClick={() => setView("audit")}>Audit log</button>
     </nav>
-    {view === "queue" ? <ReportModeration /> : <AdminAudit />}
+    {view === "queue" ? <ReportModeration /> : view === "assessments" ? <AdminAssessments /> : <AdminAudit />}
   </>;
 }
 

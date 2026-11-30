@@ -1,3 +1,4 @@
+import SpaceAssessment from "./SpaceAssessment";
 import ReportPoints from "./ReportPoints";
 import NearbyCases from "./NearbyCases";
 import AccountEntry from "./AccountEntry";
@@ -380,6 +381,7 @@ function PlacePage() {
       <CityMap name={p.name} boundary={p.boundary} issues={filteredIssues}
         summary={<CitySnapshot name={p.name} reports={issues.length} fixed={fixed} profile />} />
       <TownIndexStatus slug={p.slug} />
+      <Link className="secondary" to={`/town-commons/${p.slug}/assess?town=${encodeURIComponent(p.name)}`}>Assess a public space</Link>
       <div className="section-head">
         <h2>The public record</h2>
         <Link to="/report" className="button">
@@ -1680,6 +1682,7 @@ export default function App() {
             <Route path="/search" element={<SearchPage />} />
             <Route path="/town-commons" element={<TownCommonsPage />} />
             <Route path="/town-commons/:slug" element={<PlacePage />} />
+            <Route path="/town-commons/:slug/assess" element={<SpaceAssessment key={route.pathname} />} />
             <Route path="/places/:slug" element={<PlacePage />} />
             <Route path="/report" element={<ReportPage key={route.key} session={session} />} />
             <Route path="/auth" element={session ? <Navigate to="/my-reports" replace /> : <AccountEntry />} />
