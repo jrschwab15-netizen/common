@@ -82,6 +82,31 @@ begin
     raise exception 'Reversal must subtract the first award exactly once';
   end if;
 
+  perform public.revise_report_reward(first_report,true,'Corrected fixture evidence');
+  perform public.revise_report_reward(first_report,true,'Replay');
+  if (select count(*) from public.report_reward_revisions where submission_id=first_report)<>1
+    or not exists(select 1 from public.report_reward_revision_queue()
+      where submission_id=first_report and review_state='reinstated')
+    or not exists(select 1 from public.community_contribution_events
+      where source_id=first_report and kind='report' and active and amount=25)
+  then raise exception 'Reinstatement must restore the original award once'; end if;
+  perform set_config('request.jwt.claim.sub',member::text,true);
+  if (select lifetime from public.my_report_points()) is distinct from 35::bigint then
+    raise exception 'Reinstatement must restore the original 25 points';
+  end if;
+  perform set_config('request.jwt.claim.sub',moderator::text,true);
+  perform public.revise_report_reward(first_report,false,'Fixture review withdrawn');
+  perform public.revise_report_reward(first_report,false,'Replay');
+  if (select count(*) from public.report_reward_revisions where submission_id=first_report)<>2
+    or exists(select 1 from public.community_contribution_events
+      where source_id=first_report and kind='report' and active)
+  then raise exception 'A later reversal must preserve audit history and suppress the original contribution'; end if;
+  perform set_config('request.jwt.claim.sub',member::text,true);
+  if (select lifetime from public.my_report_points()) is distinct from 10::bigint then
+    raise exception 'A later reversal must deduct the reinstated reward exactly once';
+  end if;
+  perform set_config('request.jwt.claim.sub',moderator::text,true);
+
   perform public.moderate_report_reward(third_report, 'deny', 'Duplicate fixture');
   perform public.moderate_report_reward(third_report, 'deny', 'Repeated denial');
   if not exists (select 1 from public.report_reward_review_queue()

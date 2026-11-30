@@ -11,7 +11,9 @@ declare
   issue uuid;
 begin
   select id into strict town from public.municipalities order by id limit 1;
-  insert into auth.users (id) values (inviter),(moderator);
+  insert into auth.users (id) values(inviter);
+  insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data)
+  values(moderator,'referral-reviewer@example.invalid',now(),'{"report_reward_moderator":true}');
   perform set_config('request.jwt.claim.sub',inviter::text,true);
   select code into strict invite from public.my_referral_code();
   if (select code from public.my_referral_code()) is distinct from invite then
@@ -48,6 +50,24 @@ begin
   end if;
   if (select count(*) from public.member_notifications where user_id=inviter and event_type='referral_awarded')<>3 then
     raise exception 'Expected notifications only for rewarded referrals';
+  end if;
+
+  insert into auth.sessions(id,user_id) values('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',moderator);
+  perform set_config('request.jwt.claim.sub',moderator::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',moderator,'aal','aal2',
+    'session_id','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','amr',jsonb_build_array(
+    jsonb_build_object('method','otp'),jsonb_build_object('method','totp')))::text,true);
+  perform public.revise_report_reward(first_report,true,'Confirmed fixture evidence');
+  perform public.revise_report_reward(first_report,true,'Replay');
+  perform set_config('request.jwt.claim.sub',inviter::text,true);
+  if (select lifetime from public.my_report_points()) is distinct from 75::bigint then
+    raise exception 'Reinstating the original referral contribution must restore its bonus once';
+  end if;
+  perform set_config('request.jwt.claim.sub',moderator::text,true);
+  perform public.revise_report_reward(first_report,false,'Withdrew corrected fixture evidence');
+  perform set_config('request.jwt.claim.sub',inviter::text,true);
+  if (select lifetime from public.my_report_points()) is distinct from 50::bigint then
+    raise exception 'Withdrawing the reinstated contribution must reverse its bonus once';
   end if;
 
   update public.member_referral_codes set expires_at=now() where code=invite;

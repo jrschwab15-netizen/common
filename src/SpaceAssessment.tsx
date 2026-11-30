@@ -9,7 +9,8 @@ type Receipt = { id: string; token: string; state: ReviewState; claimed?: boolea
 export default function SpaceAssessment({ signedIn }: { signedIn: boolean }) {
   const { slug } = useParams();
   const [params] = useSearchParams();
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const linkedIssue = params.get('issue');
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const storageKey = `common-assessment-receipt:${slug}`;
   const [receipt, setReceipt] = useState<Receipt | null>(() => {
     try { return JSON.parse(sessionStorage.getItem(storageKey) ?? "null"); }
@@ -42,6 +43,7 @@ export default function SpaceAssessment({ signedIn }: { signedIn: boolean }) {
     try {
       const receipt = await api<Receipt>("submit-assessment", {
         ...Object.fromEntries(form), town: slug, idempotency_key: idempotencyKey,
+        ...(linkedIssue ? { linked_public_issue: linkedIssue } : {}),
         ...(unit ? { place_name: unit.name, place_type: unit.place_type, sampling_unit_id: unit.id } : {}),
         ...(unit && !unit.accessibility_applicable ? { access: "unobserved" } : {}),
       });
@@ -59,8 +61,8 @@ export default function SpaceAssessment({ signedIn }: { signedIn: boolean }) {
     setBusy(true);
     setError("");
     try {
-      const { state } = await api<{ state: ReviewState }>("assessment-status", { id: receipt.id, token: receipt.token });
-      const updated = { ...receipt, state };
+      const { state, claimed } = await api<{ state: ReviewState; claimed: boolean }>("assessment-status", { id: receipt.id, token: receipt.token });
+      const updated = { ...receipt, state, claimed };
       setReceipt(updated);
       sessionStorage.setItem(storageKey, JSON.stringify(updated));
     } catch {
@@ -85,11 +87,21 @@ export default function SpaceAssessment({ signedIn }: { signedIn: boolean }) {
     <Link to={`/town-commons/${slug}`}>Back to town profile</Link>
     <h1>Assess a public space</h1>
     <p>{params.get("town") ?? "Massachusetts"} · Record what you observed during your visit.</p>
+    {linkedIssue && <p>Linked to <Link to={`/issues/${encodeURIComponent(linkedIssue)}`}>the public report</Link>. If this is the same evidence as your report, only one base contribution earns points.</p>}
     <p>Stay in a safe public area. If a problem needs attention, you can also <Link to="/report">file a Quick Report</Link>.</p>
     {receipt ? <div role="status">
       <h2>Assessment received</h2>
       <p>Status {receipt.state === "pending_review" ? "Pending review" : receipt.state === "accepted" ? "Accepted" : "Rejected"}</p>
-      <p>Reference ID <code>{receipt.id}</code></p>
+      <p>Reference ID <code>{receipt.id}</code> · <Link to={`/assessment-receipt/${receipt.id}/${receipt.token}`}>Open or save your private receipt</Link></p>
+      <p>Save your receipt before starting another assessment.</p>
+      <button type="button" className="secondary" disabled={busy} onClick={() => {
+        sessionStorage.removeItem(storageKey);
+        setReceipt(null);
+        setError("");
+        setSelected("");
+        setMode("structured");
+        setIdempotencyKey(crypto.randomUUID());
+      }}>Start another assessment</button>
       {error && <p role="alert">{error}</p>}
       <button type="button" className="secondary" disabled={busy} onClick={() => void refresh()}>Check review status</button>
       {receipt.claimed ? <p>Assessment linked to your account.</p> : signedIn ? <button type="button" disabled={busy} onClick={() => void claim()}>Link to my account</button> : <p><Link to="/auth/member">Sign in</Link> and return here to link this assessment to your account.</p>}

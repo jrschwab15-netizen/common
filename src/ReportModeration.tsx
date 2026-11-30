@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { adminSupabase as supabase } from "./admin-auth";
 
-type ReviewState = "pending" | "approved" | "denied" | "revoked";
-type Action = "approve" | "deny" | "revoke";
+type ReviewState = "pending" | "approved" | "denied" | "revoked" | "reinstated";
+type Action = "approve" | "deny" | "revoke" | "reinstate" | "revoke-reinstated";
 type Review = {
   submission_id: string;
   public_id: string;
@@ -12,6 +12,7 @@ type Review = {
   submitted_at: string;
   review_state: ReviewState;
   decision_reason: string | null;
+  can_reinstate: boolean;
 };
 
 const labels: Record<ReviewState, string> = {
@@ -19,12 +20,15 @@ const labels: Record<ReviewState, string> = {
   approved: "Approved",
   denied: "Denied",
   revoked: "Revoked",
+  reinstated: "Reinstated",
 };
 
 const actionLabels: Record<Action, string> = {
   approve: "Approve reward",
   deny: "Deny reward",
   revoke: "Revoke reward",
+  reinstate: "Reinstate original reward",
+  "revoke-reinstated": "Revoke reinstated reward",
 };
 
 export default function ReportModeration() {
@@ -38,7 +42,7 @@ export default function ReportModeration() {
 
   useEffect(() => {
     let active = true;
-    void supabase.rpc("report_reward_review_queue").then(({ data, error }) => {
+    void supabase.rpc("report_reward_revision_queue").then(({ data, error }) => {
       if (!active) return;
       if (error) {
         setReviews(null);
@@ -58,7 +62,12 @@ export default function ReportModeration() {
     setNotice("");
     setBusy(true);
     try {
-      const { error } = await supabase.rpc("moderate_report_reward", {
+      const revised = action === "reinstate" || action === "revoke-reinstated";
+      const { error } = revised ? await supabase.rpc("revise_report_reward", {
+        p_submission: report.submission_id,
+        p_enabled: action === "reinstate",
+        p_reason: inputs.get("reason"),
+      }) : await supabase.rpc("moderate_report_reward", {
         p_submission: report.submission_id,
         p_action: action,
         p_reason: inputs.get("reason"),
@@ -113,6 +122,8 @@ export default function ReportModeration() {
           {report.review_state === "pending" && (["approve", "deny"] as const).map(value =>
             <button type="button" key={value} className="secondary" disabled={busy} onClick={() => setSelection({ id: report.submission_id, action: value })}>{actionLabels[value]}</button>)}
           {report.review_state === "approved" && <button type="button" className="secondary" disabled={busy} onClick={() => setSelection({ id: report.submission_id, action: "revoke" })}>Revoke reward</button>}
+          {report.review_state === "revoked" && report.can_reinstate && <button type="button" className="secondary" disabled={busy} onClick={() => setSelection({ id: report.submission_id, action: "reinstate" })}>Reinstate original reward</button>}
+          {report.review_state === "reinstated" && <button type="button" className="secondary" disabled={busy} onClick={() => setSelection({ id: report.submission_id, action: "revoke-reinstated" })}>Revoke reinstated reward</button>}
         </div>}
         {action && <form key={action} onSubmit={event => void review(event, report, action)}>
           {action === "approve" && <>

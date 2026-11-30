@@ -1,3 +1,4 @@
+import AssessmentReceipt from "./AssessmentReceipt";
 import TownOutcomeMetrics from "./TownOutcomeMetrics";
 import ReportCorrection from "./ReportCorrection";
 import PublicPlaceProfile, { TownVerifiedPlaces, FollowedPlaces } from "./VerifiedPlaces";
@@ -1444,7 +1445,7 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
   const { publicId } = useParams();
   const navigate = useNavigate();
   const [data, D] = useState<{
-      issue: Issue;
+      issue: Issue & { town?: { slug: string; name: string } | null };
       events: {
         id: string;
         created_at: string;
@@ -1523,6 +1524,7 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
             ))}
           </ol>
           {publicId && <IssueFollow key={publicId} publicId={publicId} signedIn={signedIn} />}
+          {publicId && data.issue.town && <p><Link to={`/town-commons/${data.issue.town.slug}/assess?town=${encodeURIComponent(data.issue.town.name)}&issue=${encodeURIComponent(publicId)}`}>Add a linked assessment</Link></p>}
           <h2>Was this fixed?</h2>
           <p>
             One answer never instantly closes or reopens a case. Sign-in is
@@ -1671,7 +1673,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
-    const privateRoute = /^\/(track|my-reports|report|auth|admin)/.test(
+    const privateRoute = /^\/(track|assessment-receipt|my-reports|report|auth|admin)/.test(
       route.pathname,
     );
     let meta = document.querySelector('meta[name="robots"]');
@@ -1731,6 +1733,7 @@ export default function App() {
             />
             <Route path="/my-reports/:id" element={<TrackPage owner />} />
             <Route path="/track/:id/:token" element={<TrackPage />} />
+            <Route path="/assessment-receipt/:id/:token" element={<AssessmentReceipt key={route.pathname} signedIn={!!session} />} />
             <Route path="/issues/:publicId" element={<IssuePage key={route.pathname} signedIn={!!session} />} />
             {Object.keys(policies).map((k) => (
               <Route key={k} path={`/${k}`} element={<PolicyPage kind={k} />} />

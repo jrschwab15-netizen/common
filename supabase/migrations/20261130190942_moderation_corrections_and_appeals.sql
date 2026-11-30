@@ -38,7 +38,12 @@ begin
   values(source_issue.id,canonical.id,moderator,trim(p_reason));
   for review in select submission_id from public.report_reward_reviews where issue_id=source_issue.id
   loop
-    perform public.reverse_report_reward(review.submission_id,moderator,trim(p_reason));
+    if coalesce((select r.enabled from public.report_reward_revisions r
+      where r.submission_id=review.submission_id order by r.revision desc limit 1),false) then
+      perform public.revise_report_reward(review.submission_id,false,trim(p_reason));
+    else
+      perform public.reverse_report_reward(review.submission_id,moderator,trim(p_reason));
+    end if;
   end loop;
 
   insert into public.member_issue_follows(member_id,issue_id,created_at)

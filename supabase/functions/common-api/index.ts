@@ -144,11 +144,11 @@ Deno.serve(async req=>{
  }
  if(b.action==='assessment-status'){
   if(!uuid(b.id)||!tokenValid(b.token))fail('Assessment receipt unavailable.',404);
-  const {data,error}=await db.from('public_space_assessments').select('review_state')
+  const {data,error}=await db.from('public_space_assessments').select('review_state,user_id')
     .eq('id',b.id).eq('receipt_hash',await hash(b.token)).maybeSingle();
   if(error)fail('Could not check the assessment. Please retry.',503);
-  if(!data)fail('Assessment receipt unavailable.',404);
-  return send({state:data.review_state});
+  if(!data||(data.user_id&&data.user_id!==userId))fail('Assessment receipt unavailable.',404);
+  return send({state:data.review_state,claimed:!!data.user_id});
  }
  if(b.action==='submit-assessment'){
   const options=['clear','concern','unobserved'];
@@ -167,6 +167,15 @@ Deno.serve(async req=>{
   const {data:town,error:townError}=await db.from('municipalities').select('id').eq('slug',b.town).maybeSingle();
   if(townError)fail('Could not check the town. Please retry.',503);
   if(!town)fail('Choose a supported Massachusetts town.',404);
+  let linkedIssue:string|null=null;
+  if(b.linked_public_issue){
+    if(!uuid(b.linked_public_issue))fail('Choose a valid public issue.');
+    const linked=await db.from('issues').select('id').eq('public_id',b.linked_public_issue)
+      .eq('municipality_id',town.id).eq('publication_status','published').maybeSingle();
+    if(linked.error)fail('Could not check the linked public issue. Please retry.',503);
+    if(!linked.data)fail('The linked issue is unavailable in this town.',404);
+    linkedIssue=linked.data.id;
+  }
   let sampledUnit:{id:string;name:string;place_type:string;accessibility_applicable:boolean}|null=null;
   if(b.sampling_unit_id){
     if(!uuid(b.sampling_unit_id))fail('Choose a verified sampling unit.');
@@ -178,14 +187,14 @@ Deno.serve(async req=>{
   }
   const fields={idempotency_key:b.idempotency_key,user_id:userId,municipality_id:town.id,
     place_name:sampledUnit?.name??b.place_name.trim(),place_type:sampledUnit?.place_type??b.place_type,
-    sampling_unit_id:sampledUnit?.id??null,assessment_mode:mode,cleanliness:b.cleanliness,maintenance:b.maintenance,access:b.access,receipt_hash:receiptHash};
+    sampling_unit_id:sampledUnit?.id??null,linked_issue_id:linkedIssue,assessment_mode:mode,cleanliness:b.cleanliness,maintenance:b.maintenance,access:b.access,receipt_hash:receiptHash};
   const {data,error}=await db.from('public_space_assessments').insert(fields).select('id').single();
   if(!error)return send({id:data.id,token,state:'pending_review'},201);
   if(error.code==='23505'){
-    const prior=await db.from('public_space_assessments').select('id,user_id,municipality_id,place_name,place_type,cleanliness,maintenance,access,review_state,sampling_unit_id,assessment_mode')
+    const prior=await db.from('public_space_assessments').select('id,user_id,municipality_id,place_name,place_type,cleanliness,maintenance,access,review_state,sampling_unit_id,assessment_mode,linked_issue_id')
       .eq('idempotency_key',b.idempotency_key).eq('receipt_hash',receiptHash).maybeSingle();
     if(prior.error)fail('Could not check the assessment. Please retry.',503);
-    if(prior.data&&(['user_id','municipality_id','place_name','place_type','cleanliness','maintenance','access','sampling_unit_id','assessment_mode'] as const)
+    if(prior.data&&(['user_id','municipality_id','place_name','place_type','cleanliness','maintenance','access','sampling_unit_id','assessment_mode','linked_issue_id'] as const)
       .every(key=>prior.data?.[key]===fields[key]))return send({id:prior.data.id,token,state:prior.data.review_state});
     fail('The assessment has already been submitted with different details.',409);
   }
@@ -287,7 +296,7 @@ Deno.serve(async req=>{
   })));
  }
  if(b.action==='issue'){
- if(!uuid(b.public_id))fail('Issue not found.',404);const{data:issue}=await db.from('issues').select('id,public_id,title,category,public_location,public_note,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at').eq('public_id',b.public_id).eq('publication_status','published').or('geo_status.eq.reported_unverified,and(geo_status.eq.eligible_verified,media_approved.eq.true)').maybeSingle();if(!issue)fail('Issue not found or not public.',404);
+ if(!uuid(b.public_id))fail('Issue not found.',404);const{data:issue}=await db.from('issues').select('id,public_id,title,category,public_location,public_note,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at,town:municipalities(slug,name)').eq('public_id',b.public_id).eq('publication_status','published').or('geo_status.eq.reported_unverified,and(geo_status.eq.eligible_verified,media_approved.eq.true)').maybeSingle();if(!issue)fail('Issue not found or not public.',404);
  const{data:events}=await db.from('issue_events').select('id,created_at,public_summary,evidence_type').eq('issue_id',issue.id).eq('public_visible',true).order('created_at');const{data:media}=await db.from('media').select('derivative_path').eq('issue_id',issue.id).eq('privacy_status','approved').not('derivative_path','is',null);const photos:string[]=[];for(const m of media||[]){const{data}=await db.storage.from('approved').createSignedUrl(m.derivative_path,300);if(data)photos.push(data.signedUrl);}return send({issue,events:events||[],photos});
  }
  if(b.action==='community-check'){
