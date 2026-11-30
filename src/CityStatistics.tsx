@@ -2,11 +2,11 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { verifiedFixRate, type MapCity } from "./map-data";
 
-type Sort = "index" | "reports" | "litter";
+type Sort = "fix-rate" | "reports" | "litter";
 type RankedCity = MapCity & { openLitter: number };
 
 const rankLabels: Record<Sort, string> = {
-  index: "Common Index",
+  "fix-rate": "Verified-fix rate",
   reports: "Most reports",
   litter: "Fewest open litter cases",
 };
@@ -22,7 +22,7 @@ export default function CityStatistics({ cities, openLitterByCity, litterComplet
   openLitterByCity: ReadonlyMap<string, number>;
   litterComplete: boolean;
 }) {
-  const [sort, setSort] = useState<Sort>("index");
+  const [sort, setSort] = useState<Sort>("fix-rate");
   const totals = cities.reduce((total, city) => ({
     reports: total.reports + city.reports,
     fixed: total.fixed + city.verified_fixed,
@@ -40,7 +40,7 @@ export default function CityStatistics({ cities, openLitterByCity, litterComplet
       <label>
         Rank by
         <select value={sort} onChange={event => setSort(event.currentTarget.value as Sort)}>
-          <option value="index">{rankLabels.index}</option>
+          <option value="fix-rate">{rankLabels["fix-rate"]}</option>
           <option value="reports">{rankLabels.reports}</option>
           <option value="litter" disabled={!litterComplete}>{rankLabels.litter}</option>
         </select>
@@ -60,7 +60,7 @@ export default function CityStatistics({ cities, openLitterByCity, litterComplet
         <thead><tr>
           <th scope="col">Rank</th>
           <th scope="col">City</th>
-          <th scope="col" aria-sort={sort === "index" ? "descending" : undefined}>Common Index</th>
+          <th scope="col" aria-sort={sort === "fix-rate" ? "descending" : undefined}>Verified-fix rate</th>
           <th scope="col" aria-sort={sort === "reports" ? "descending" : undefined}>Reports</th>
           <th scope="col" aria-sort={sort === "litter" ? "ascending" : undefined}>Open litter &amp; dumping</th>
         </tr></thead>
@@ -70,7 +70,7 @@ export default function CityStatistics({ cities, openLitterByCity, litterComplet
             return <tr key={city.slug}>
               <td>{rank}</td>
               <th scope="row"><Link to={`/town-commons/${city.slug}`}>{city.name}</Link></th>
-              <td><strong className="common-index-score">{verifiedFixRate(city)}</strong><span className="common-index-scale"> / 100</span></td>
+              <td><strong className="common-index-score">{verifiedFixRate(city)}</strong><span className="common-index-scale">%</span></td>
               <td>{city.reports}</td>
               <td>{litterComplete ? city.openLitter : "—"}</td>
             </tr>;
@@ -81,7 +81,7 @@ export default function CityStatistics({ cities, openLitterByCity, litterComplet
 
     <details className="city-statistics-method">
       <summary>How the rankings work</summary>
-      <p>The Common Index is the percentage of a city’s published cases independently verified fixed, expressed as a score out of 100. Small report totals can make the score change quickly.</p>
+      <p>The verified-fix rate is the share of published cases independently verified fixed. Small report totals can make this percentage change quickly.</p>
       <p>Open litter and dumping counts reflect reports submitted to Common. A cleanest-city ranking requires comparable street observations across cities.</p>
     </details>
   </section>;

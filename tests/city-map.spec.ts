@@ -15,7 +15,12 @@ test('homepage opens regional rankings and cities can be compared by three measu
  const rankings=page.getByRole('region',{name:'City statistics'});
  await expect(rankings.getByRole('rowheader').first()).toHaveText('Cambridge');
  await expect(rankings.getByRole('link',{name:'Cambridge'})).toHaveAttribute('href','#/town-commons/cambridge-test');
- await expect(rankings.getByRole('row').filter({hasText:'Cambridge'})).toContainText('80 / 100');
+ await expect(rankings.getByRole('row').filter({hasText:'Cambridge'})).toContainText('80%');
+ const index = page.getByRole('region', { name: 'Common Index' });
+ await expect(index.getByRole('status')).toContainText('Not enough verified observations');
+ await index.getByRole('combobox', { name: 'View' }).selectOption('participation');
+ await expect(index.getByRole('status')).toContainText('Participation rankings are unavailable');
+ await expect(index.getByRole('link', { name: 'Read the methodology' })).toHaveAttribute('href', '#/methodology');
  await rankings.getByRole('combobox',{name:'Rank by'}).selectOption('reports');
  await expect(rankings.getByRole('rowheader').first()).toHaveText('Boston');
  await rankings.getByRole('combobox',{name:'Rank by'}).selectOption('litter');

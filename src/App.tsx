@@ -4,6 +4,7 @@ import ApprovedHome from "./ApprovedHome";
 import CityMap from "./CityMap";
 import CitySnapshot from "./CitySnapshot";
 import CityStatistics from "./CityStatistics";
+import CommonIndex, { TownIndexStatus } from "./CommonIndex";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Link,
@@ -170,6 +171,7 @@ function Home() {
         <Link className="secondary" to="/town-commons">Explore Town Commons</Link>
       </div>
     </section>
+    <p className="page">You don’t have to live there to care. Anyone can report a public-space concern in a supported Massachusetts community without an account or app download.</p>
     <ApprovedHome />
   </>;
 }
@@ -283,6 +285,7 @@ function TownCommonsPage() {
       <Search />
     </div>
     <ErrorNotice error={error} />
+    <CommonIndex />
     {issues ? <>
       <CityStatistics cities={cities} openLitterByCity={openLitterByCity} litterComplete={litterComplete} />
       <CityMap name="Town Commons" issues={issues} cities={cities} />
@@ -375,6 +378,7 @@ function PlacePage() {
       <ErrorNotice error={error} />
       <CityMap name={p.name} boundary={p.boundary} issues={filteredIssues}
         summary={<CitySnapshot name={p.name} reports={issues.length} fixed={fixed} profile />} />
+      <TownIndexStatus />
       <div className="section-head">
         <h2>The public record</h2>
         <Link to="/report" className="button">
@@ -1555,7 +1559,8 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
       "Common maps reports about shared public infrastructure. Directory boundaries establish a municipality. Maintenance responsibility requires separate verification.",
       "New reports publish the issue location, category, photo, and any notes. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
-      "The Common Index is the share of a city’s published cases independently verified fixed, expressed as a score out of 100. Open litter and dumping totals reflect cases reported to Common. A cleanest-city ranking requires comparable street observations across cities.",
+      "Common Index condition scores use a 90-day window and five components: observed condition (40%), verified resolution (25%), severity and age (15%), recurrence prevention (10%), and observed accessibility (10%). Publication requires approved methods and sampling frames, geographic coverage, and independent evidence.",
+      "Participation rankings use distinct accepted contribution events over the same 90-day window and require at least 10 eligible contributors per town. Published report counts and verified-fix rates describe cases on Common.",
       "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. Alias results appear only after a source-supported import.",
     ],
   },
