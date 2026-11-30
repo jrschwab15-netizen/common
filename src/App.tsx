@@ -1,3 +1,4 @@
+import ReportPoints from "./ReportPoints";
 import NearbyCases from "./NearbyCases";
 import AccountEntry from "./AccountEntry";
 import ApprovedHome from "./ApprovedHome";
@@ -1308,6 +1309,7 @@ function MyReports({ session }: { session: Session | null }) {
     <section className="page">
       <div className="eyebrow">YOUR PRIVATE VIEW</div>
       <h1>My reports.</h1>
+      <ReportPoints key={session.user.id} />
       <div className="filters">
         <label>
           Search your reports
