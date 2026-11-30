@@ -7,6 +7,7 @@ import { IssueFollow, FollowedIssues } from "./IssueFollows";
 import MemberReferral from "./MemberReferral";
 import CommunityChallenge from "./CommunityChallenge";
 import MemberCommunity from "./MemberCommunity";
+import DeleteAccount from "./DeleteAccount";
 import IndividualLeaderboard from "./IndividualLeaderboard";
 import SpaceAssessment from "./SpaceAssessment";
 import ReportPoints from "./ReportPoints";
@@ -1308,6 +1309,7 @@ function MyReports({ session }: { session: Session | null }) {
       <MemberReferral key={session.user.id} />
       <FollowedIssues key={session.user.id} />
       <FollowedPlaces key={session.user.id} />
+      <DeleteAccount />
       <div className="filters">
         <label>
           Search your reports

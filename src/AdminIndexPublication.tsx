@@ -104,7 +104,7 @@ export default function AdminIndexPublication() {
         <label>Method version<select name="version" required defaultValue=""><option disabled value="">Choose a version</option>
           {config?.methods.map(method => <option key={method}>{method}</option>)}
         </select></label>
-        <label>Window end (exclusive, Massachusetts local date)<input name="window" type="date" required /></label>
+        <label>Last day included (Massachusetts local date)<input name="window" type="date" required /></label>
         <label>Publication reason<textarea name="reason" required maxLength={500} /></label>
         <button type="submit" disabled={busy || !config?.frames.length || !config?.methods.length}>Publish calculated snapshot</button>
       </form>

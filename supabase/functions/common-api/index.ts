@@ -13,7 +13,10 @@ async function receiptToken(idempotency:string){const key=await crypto.subtle.im
 function fail(message:string,status=400):never{throw Object.assign(new Error(message),{status});}
 async function limited(bucket:string,max:number,seconds:number){const{data,error}=await db.rpc('consume_rate_limit',{p_bucket:bucket,p_limit:max,p_seconds:seconds});if(error||!data)fail('Too many requests. Please wait before trying again.',429);}
 const safeReport='id,created_at,category,status,place_label,issue_id';
-async function lookupReceipt(id:unknown,token:unknown){if(!uuid(id)||!tokenValid(token))fail('Receipt unavailable.',404);const{data,error}=await db.from('submissions').select('*').eq('id',id).eq('claim_hash',await hash(token)).is('claim_revoked_at',null).gt('expires_at',new Date().toISOString()).maybeSingle();if(error||!data)fail('Receipt unavailable or revoked.',404);return data;}
+function uploadWindowExpired(report: { status: string; created_at: string }) {
+ return report.status === 'awaiting_upload' && Date.parse(report.created_at) <= Date.now() - 86_400_000;
+}
+async function lookupReceipt(id:unknown,token:unknown){if(!uuid(id)||!tokenValid(token))fail('Receipt unavailable.',404);const{data,error}=await db.from('submissions').select('*').eq('id',id).eq('claim_hash',await hash(token)).is('claim_revoked_at',null).gt('expires_at',new Date().toISOString()).maybeSingle();if(error||!data)fail('Receipt unavailable or revoked.',404);if(uploadWindowExpired(data))fail('The upload window expired. Start a new report.',410);return data;}
 async function publishedCase(issueId: string | null) {
  if (!issueId) return null;
  const {data, error} = await db.from('issues').select('public_id,public_details,geo_status')
@@ -55,6 +58,13 @@ Deno.serve(async req=>{
  const network=await hash(`${service}:${req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown'}`);await limited(`network:${network}:${Math.floor(Date.now()/3600000)}`,120,3600);
  let userId:string|null=null;const bearer=req.headers.get('authorization');if(bearer){const{data,error}=await db.auth.getUser(bearer.replace(/^Bearer /i,''));if(error||!data.user)fail('Please sign in again.',401);userId=data.user.id;}
  const requireUser=()=>{if(!userId)fail('Sign in is required.',401);return userId!;};
+ if(b.action==='delete-account'){
+  const uid=requireUser();
+  if(b.confirmation!=='DELETE')fail('Type DELETE to confirm account deletion.');
+  const {error}=await db.auth.admin.deleteUser(uid);
+  if(error)fail('Account deletion could not finish. Retry from your account.',503);
+  return send({deleted:true});
+ }
  if(b.action==='review-report-media'){
   const uid=requireUser();
   if(!uuid(b.id)||!['view','approved','withheld'].includes(b.decision))fail('Report media unavailable.',404);
@@ -209,6 +219,7 @@ Deno.serve(async req=>{
  const token=await receiptToken(b.idempotency_key);let{data:record,error}=await db.from('submissions').select('*').eq('idempotency_key',b.idempotency_key).maybeSingle();if(error)fail('Could not check submission. Please retry.',503);
  if(record&&(record.claim_revoked_at||record.user_id!==userId))fail('This report belongs to a different session.',403);
  if(!record){const id=crypto.randomUUID();const path=`${id}/original`;const{data,error}=await db.from('submissions').insert({id,idempotency_key:b.idempotency_key,user_id:userId,point:`SRID=4326;POINT(${b.lng} ${b.lat})`,place_label:b.place_label.trim(),category:b.category,note:b.note,photo_path:path,photo_mime:b.mime,photo_bytes:b.bytes,claim_hash:await hash(token)}).select('*').single();if(error){if(error.code==='23505')fail('A matching request is being saved. Retry to retrieve it.',409);fail('Report could not be saved. Please retry.',503);}record=data;}
+ if(uploadWindowExpired(record))fail('The upload window expired. Start a new report.',410);
  if(record.status!=='awaiting_upload')return send({id:record.id,token,status:record.status});
  const{data,error:uploadError}=await db.storage.from('originals').createSignedUploadUrl(record.photo_path,{upsert:false});if(uploadError||!data)fail('Could not prepare private upload. Retry safely.',503);return send({id:record.id,token,status:record.status,path:record.photo_path,upload_token:data.token});
  }

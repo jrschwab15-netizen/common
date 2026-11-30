@@ -8,8 +8,8 @@ declare
   issue uuid;
   observation uuid;
   unit uuid;
-  window_end date := (now() at time zone 'America/New_York')::date;
-  cutoff timestamptz := window_end::timestamp at time zone 'America/New_York';
+  window_end date := (now() at time zone 'America/New_York')::date-1;
+  cutoff timestamptz := (window_end+1)::timestamp at time zone 'America/New_York';
   record_snapshot uuid;
   result jsonb;
   measured record;
@@ -44,14 +44,14 @@ begin
   for i in 1..100 loop
     insert into public.index_sampling_units(frame_id,source_key,name,place_type,geographic_stratum,responsibility_source,
       accessibility_applicable,scheduled_start,scheduled_end)
-    values(frame,i::text,'Fixture '||i,'park',(i%3)::text,'https://example.invalid/responsibility',true,window_end-90,window_end)
+    values(frame,i::text,'Fixture '||i,'park',(i%3)::text,'https://example.invalid/responsibility',true,window_end-89,window_end+1)
     returning id into unit;
     insert into public.public_space_assessments(idempotency_key,user_id,municipality_id,place_name,place_type,
       cleanliness,maintenance,access,receipt_hash,sampling_unit_id,created_at,review_state)
     values(gen_random_uuid(),contributors[(i-1)%10+1],town,'Fixture','park','clear','clear','clear',
-      gen_random_uuid()::text,unit,cutoff-interval '2 days','accepted') returning id into observation;
+      gen_random_uuid()::text,unit,cutoff-interval '2 hours','accepted') returning id into observation;
     insert into public.admin_audit_log(actor,action,object_id,reason,detail,created_at)
-    values(moderator,'review_space_assessment',observation,'Fixture','{"decision":"accepted"}',cutoff-interval '1 day');
+    values(moderator,'review_space_assessment',observation,'Fixture','{"decision":"accepted"}',cutoff-interval '1 hour');
   end loop;
 
   record_snapshot:=public.publish_index_condition_snapshot(frame,'fixture-v1',window_end);

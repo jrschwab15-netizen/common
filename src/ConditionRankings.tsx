@@ -52,7 +52,7 @@ export function ConditionRankings() {
   const filtered = data.filter(row => row.town.toLowerCase().includes(search.trim().toLowerCase()));
   return <>
     <p>{ranked} ranked towns · {data.length - ranked} unranked published snapshots</p>
-    <p>90-day window ending before {data[0].window_end} · Method {data[0].method_version}</p>
+    <p>90-day window through {data[0].window_end} · Method {data[0].method_version}</p>
     <p>Last updated <time dateTime={updatedAt}>{new Date(updatedAt).toLocaleDateString("en-US", { timeZone: "America/New_York" })}</time></p>
     <label>Filter published towns<input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} /></label>
     {filtered.length === 0 && <p role="status">No published towns match this search.</p>}

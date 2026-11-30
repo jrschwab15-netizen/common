@@ -210,14 +210,14 @@ declare
   digest text;
 begin
   if not public.can_review_report_rewards() then raise insufficient_privilege; end if;
-  if p_window_end is null or p_window_end>(now() at time zone 'America/New_York')::date then
+  if p_window_end is null or p_window_end>=(now() at time zone 'America/New_York')::date then
     raise exception 'Choose a completed 90-day window';
   end if;
   select * into strict frame from public.index_sampling_frames where id=p_frame;
   select * into strict method from public.index_method_versions where version=p_version;
   if frame.comparison_class<>method.comparison_class then raise exception 'Frame and method comparison classes differ'; end if;
-  starts_at:=(p_window_end-90)::timestamp at time zone 'America/New_York';
-  ends_at:=p_window_end::timestamp at time zone 'America/New_York';
+  starts_at:=(p_window_end-89)::timestamp at time zone 'America/New_York';
+  ends_at:=(p_window_end+1)::timestamp at time zone 'America/New_York';
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_frame::text||':'||p_version||':'||p_window_end::text,721));
   select * into c from public.index_observation_components(p_frame,starts_at,ends_at) where component='condition';
   select * into a from public.index_observation_components(p_frame,starts_at,ends_at) where component='accessibility';

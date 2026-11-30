@@ -42,7 +42,7 @@ export default function CommunityChallenge({ signedIn }: { signedIn: boolean }) 
     {week && <>
       <h3>{week.title}</h3>
       <p>Week of <time dateTime={week.week_start}>{week.week_start}</time> · {week.reward} Common Points</p>
-      <p>Join first, then submit {week.goal} distinct reports or verified sampling assessments that pass independent review. The challenge follows the Massachusetts local calendar.</p>
+      <p>Join first, then contribute {week.goal} distinct reports, independent confirmations, positive observations, or structured assessments that pass review. The week follows the Massachusetts local calendar.</p>
       {week.joined ? <p role="status">{week.completed ? "Challenge complete." : `${Math.min(week.progress, week.goal)} of ${week.goal} qualifying contributions.`}</p>
         : signedIn ? <button type="button" disabled={busy} onClick={() => void join()}>Join challenge</button>
           : <Link to="/auth/member">Sign in to join</Link>}
