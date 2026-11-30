@@ -1,5 +1,6 @@
 import ReportPoints from "./ReportPoints";
 import ReportModeration from "./ReportModeration";
+import AdminMfa from "./AdminMfa";
 import NearbyCases from "./NearbyCases";
 import AccountEntry from "./AccountEntry";
 import ApprovedHome from "./ApprovedHome";
@@ -1719,7 +1720,7 @@ export default function App() {
             ))}
             <Route
               path="/admin/*"
-              element={session ? <ReportModeration key={session.user.id} /> : <Navigate to="/auth" replace />}
+              element={session ? <AdminMfa key={session.user.id}><ReportModeration /></AdminMfa> : <Navigate to="/auth" replace />}
             />
             <Route
               path="*"
