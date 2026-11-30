@@ -3,6 +3,7 @@ import { adminSupabase } from "./admin-auth";
 
 type Frame = { id: string; town: string; version: string };
 type Configuration = { frames: Frame[]; methods: string[] };
+type Preview = { town: string; status: string; score: number | null; covered: number; eligible: number; observations: number };
 
 export default function AdminIndexPublication() {
   const [config, setConfig] = useState<Configuration | null>(null);
@@ -10,6 +11,7 @@ export default function AdminIndexPublication() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, reload] = useState(0);
+  const [preview, setPreview] = useState<Preview[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -28,6 +30,7 @@ export default function AdminIndexPublication() {
     setError("");
     setStatus("");
     const data = new FormData(event.currentTarget);
+    const previewOnly = operation === "publish" && ((event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value === "preview";
     try {
       let result;
       if (operation === "method") {
@@ -43,12 +46,22 @@ export default function AdminIndexPublication() {
           p_severity: data.get("severity") || null, p_occurred_at: new Date(String(data.get("occurred"))).toISOString(),
           p_source: data.get("source"),
         });
+      } else if (previewOnly) {
+        result = await adminSupabase.rpc("preview_index_snapshot_batch", {
+          p_frames: data.getAll("frame"), p_version: data.get("version"), p_window_end: data.get("window"),
+        });
       } else {
         result = await adminSupabase.rpc("publish_index_snapshot_batch", {
           p_frames: data.getAll("frame"), p_version: data.get("version"), p_window_end: data.get("window"), p_reason: data.get("reason"),
         });
       }
       if (result.error) throw new Error(result.error.message);
+      if (previewOnly) {
+        setPreview(result.data);
+        setStatus("Preview calculated.");
+        return;
+      }
+      setPreview([]);
       if (operation === "publish" && !result.data?.published) throw new Error("Snapshot publication failed. The previous cohort is still published.");
       setStatus(operation === "publish" ? "Calculated snapshot published." :
         operation === "method" ? "Methodology approved." : "Issue evidence recorded.");
@@ -97,7 +110,7 @@ export default function AdminIndexPublication() {
     </details>
     <details open>
       <summary>Calculate and publish a town snapshot</summary>
-      <form onSubmit={event => void submit(event, "publish")}>
+      <form onChange={() => setPreview([])} onSubmit={event => void submit(event, "publish")}>
         <label>Sampling frames<select name="frame" multiple required defaultValue={[]}>
           {config?.frames.map(frame => <option key={frame.id} value={frame.id}>{frame.town} · {frame.version}</option>)}
         </select></label>
@@ -106,8 +119,11 @@ export default function AdminIndexPublication() {
         </select></label>
         <label>Last day included (Massachusetts local date)<input name="window" type="date" required /></label>
         <label>Publication reason<textarea name="reason" required maxLength={500} /></label>
+        <button type="submit" value="preview" formNoValidate disabled={busy || !config?.frames.length || !config?.methods.length}>Preview scores</button>
         <button type="submit" disabled={busy || !config?.frames.length || !config?.methods.length}>Publish calculated snapshot</button>
       </form>
+      {preview.length>0 && <ul aria-label="Snapshot preview">{preview.map((row,i) =>
+        <li key={i}>{row.town} · {row.status} · {row.score ?? "Score unavailable"} · {row.observations} observations · {row.covered} of {row.eligible} units covered</li>)}</ul>}
     </details>
   </section>;
 }

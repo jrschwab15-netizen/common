@@ -32,6 +32,32 @@ revoke all on function public.publish_index_snapshot_batch(uuid[],text,date,text
 grant execute on function public.publish_index_snapshot_batch(uuid[],text,date,text) to authenticated;
 revoke execute on function public.publish_index_condition_snapshot(uuid,text,date) from authenticated;
 
+create function public.preview_index_snapshot_batch(p_frames uuid[],p_version text,p_window_end date)
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+  candidate jsonb;
+  preview_rows jsonb;
+begin
+  if not public.can_review_report_rewards() then raise insufficient_privilege; end if;
+  -- Calculate through the publication path inside a subtransaction. Retain only its returned values.
+  begin
+    candidate:=public.publish_index_snapshot_batch(p_frames,p_version,p_window_end,'Preview');
+    if not (candidate->>'published')::boolean then raise exception 'Could not calculate these frames'; end if;
+    select jsonb_agg(jsonb_build_object('town',m.name,'status',s.status,'score',s.score,
+      'covered',s.covered_units,'eligible',s.eligible_units,'observations',s.effective_observations)
+      order by m.name,f.version) into preview_rows
+      from jsonb_array_elements_text(candidate->'snapshots') ids(id)
+      join public.index_condition_snapshots s on s.id=ids.id::uuid
+      join public.index_sampling_frames f on f.id=s.frame_id
+      join public.municipalities m on m.id=f.municipality_id;
+    raise exception using errcode='CP001',message='Discard preview writes';
+  exception when sqlstate 'CP001' then return preview_rows;
+  end;
+end;
+$$;
+revoke all on function public.preview_index_snapshot_batch(uuid[],text,date) from public,anon;
+grant execute on function public.preview_index_snapshot_batch(uuid[],text,date) to authenticated;
+
 create or replace function public.admin_review_audit()
 returns table(id uuid,action text,reason text,created_at timestamptz,actor uuid,object_id uuid)
 language plpgsql stable security definer set search_path = '' as $$

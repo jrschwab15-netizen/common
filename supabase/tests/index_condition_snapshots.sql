@@ -66,6 +66,11 @@ begin
   then raise exception 'CI-04: 100 observations covering only 10 percent must have no score'; end if;
   delete from public.index_sampling_units where frame_id=frame and source_key like 'unobserved-%';
 
+  result:=public.preview_index_snapshot_batch(array[frame],'fixture-v1',window_end);
+  if result->0->>'status' is distinct from 'PARTIAL_DATA' or exists(
+    select from public.index_condition_snapshots where frame_id=frame)
+    or exists(select from public.admin_audit_log where reason='Preview')
+  then raise exception 'Preview must calculate coverage without publishing a snapshot or publication audit'; end if;
   record_snapshot:=public.publish_index_condition_snapshot(frame,'fixture-v1',window_end);
   if not exists(select 1 from public.index_condition_snapshots where id=record_snapshot
       and status='PARTIAL_DATA' and score is null) then
@@ -174,6 +179,34 @@ begin
   select * into strict measured from public.index_outcome_components(frame,'fixture-v1',cutoff-interval '90 days',cutoff);
   if measured.mature_followups<>30 or measured.adequate_followups<>20 or measured.recurrence is not null
   then raise exception '20 of 30 follow-ups must suppress the recurrence component'; end if;
+
+  -- CI-19: reopening one of the 15 timely fixes before its deadline removes that success.
+  select e.issue_id into strict issue from public.index_issue_events e
+  where e.kind='verified_fixed' and e.invalidated_at is null and exists(
+    select from public.index_issue_events r where r.kind='authority_receipt' and r.issue_id=e.issue_id)
+  order by e.id limit 1;
+  insert into public.index_issue_events(issue_id,unit_id,kind,severity,occurred_at,recorded_at,source_url,moderator)
+  values(issue,unit,'verified_reopened','high',cutoff-interval '54 days',cutoff-interval '54 days',
+    'https://example.invalid/reopen-before-deadline',moderator);
+  select * into strict measured from public.index_outcome_components(frame,'fixture-v1',cutoff-interval '90 days',cutoff);
+  if measured.mature_receipts<>20 or measured.resolution is distinct from 70::numeric
+  then raise exception 'CI-19: a superseded repair was counted as timely'; end if;
+  update public.index_issue_events set invalidated_at=cutoff-interval '1 day'
+  where source_url='https://example.invalid/reopen-before-deadline';
+
+  -- CI-20/21: every sampled unit has a reviewed clear observation and a ten-day-old verified high concern.
+  for unit in select id from public.index_sampling_units where frame_id=frame loop
+    insert into public.issues(municipality_id,title,category,public_location,publication_status,
+      geo_status,media_approved,first_reported_at)
+    values(town,'Severity fixture','Litter / public bins','Fixture','published','eligible_verified',true,
+      cutoff-interval '11 days') returning id into issue;
+    insert into public.index_issue_events(issue_id,unit_id,kind,severity,occurred_at,recorded_at,source_url,moderator)
+    values(issue,unit,'verified_open','high',cutoff-interval '10 days 2 hours',cutoff-interval '10 days 2 hours',
+      'https://example.invalid/severity',moderator);
+  end loop;
+  select * into strict measured from public.index_outcome_components(frame,'fixture-v1',cutoff-interval '90 days',cutoff);
+  if measured.severity is distinct from 43.75::numeric
+  then raise exception 'CI-20/21: clear observations must preserve verified burden of 0.5625'; end if;
 
   -- CI-09 and CI-26: shared statewide rank without mixing a different method.
   perform public.approve_index_method('other-fixture-v1','different-fixture','https://example.invalid/method',

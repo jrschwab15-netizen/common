@@ -31,14 +31,20 @@ export default function CommonIndex() {
         <h2 id="common-index-title">Common Index</h2>
         <p>Compare public-space conditions and community participation across Massachusetts.</p>
       </div>
-      <label>
-        View
-        <select value={view} onChange={event => setView(event.currentTarget.value === "participation" ? "participation" : "condition")}>
-          <option value="condition">Condition</option>
-          <option value="participation">Participation</option>
-        </select>
-      </label>
+      <div role="tablist" aria-label="Common Index views">
+        {(["condition","participation"] as const).map((name, i) =>
+          <button key={name} type="button" role="tab" id={`index-tab-${name}`}
+            aria-selected={view===name} aria-controls="index-view-panel" tabIndex={view===name ? 0 : -1}
+            onClick={() => setView(name)} onKeyDown={event => {
+              if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
+              event.preventDefault();
+              const next = event.key==="Home" ? "condition" : event.key==="End" ? "participation" : i===0 ? "participation" : "condition";
+              setView(next);
+              document.getElementById(`index-tab-${next}`)?.focus();
+            }}>{name==="condition" ? "Condition" : "Participation"}</button>)}
+      </div>
     </div>
+    <div id="index-view-panel" role="tabpanel" tabIndex={0} aria-labelledby={`index-tab-${view}`}>
     {view === "condition" ? <ConditionRankings /> : <div role="status">
       {participation.error
           ? <p>Participation rankings are unavailable. Try switching views to reload.</p>
@@ -55,6 +61,7 @@ export default function CommonIndex() {
           <span>{town.contributions} accepted contributions · {town.contributors} contributors</span>
         </li>)}
       </ul>}
+    </div>
     <p><Link to="/leaderboard">View individual points rankings</Link>{" · "}<Link to="/challenges">Weekly challenge</Link></p>
     <Link to="/methodology">Read the methodology</Link>
   </section>;
