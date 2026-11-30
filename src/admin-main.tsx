@@ -3,20 +3,46 @@ import { createRoot } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
 import AdminMfa from "./AdminMfa";
 import AdminAudit from "./AdminAudit";
+import AdminMediaReview from "./AdminMediaReview";
+import AdminCleanups from "./AdminCleanups";
+import AdminCorrections from "./AdminCorrections";
+import AdminPlaces from "./AdminPlaces";
+import AdminCommunityMetrics from "./AdminCommunityMetrics";
+import AdminAuthorityUpdates from "./AdminAuthorityUpdates";
+import AdminVerifications from "./AdminVerifications";
+import AdminSampling from "./AdminSampling";
+import AdminIndexPublication from "./AdminIndexPublication";
+import AdminChallenges from "./AdminChallenges";
 import AdminAssessments from "./AdminAssessments";
 import ReportModeration from "./ReportModeration";
 import { adminSupabase } from "./admin-auth";
 import "./style.css";
 
+const adminViews = [
+  { label: "Report rewards", View: ReportModeration },
+  { label: "Media review", View: AdminMediaReview },
+  { label: "Assessments", View: AdminAssessments },
+  { label: "Verifications", View: AdminVerifications },
+  { label: "Cleanups", View: AdminCleanups },
+  { label: "Corrections", View: AdminCorrections },
+  { label: "Authority updates", View: AdminAuthorityUpdates },
+  { label: "Public places", View: AdminPlaces },
+  { label: "Index sampling", View: AdminSampling },
+  { label: "Index publication", View: AdminIndexPublication },
+  { label: "Challenges", View: AdminChallenges },
+  { label: "Community metrics", View: AdminCommunityMetrics },
+  { label: "Audit log", View: AdminAudit },
+];
+
 function AdminWorkspace() {
-  const [view, setView] = useState<"queue" | "audit" | "assessments">("queue");
+  const [tab, selectTab] = useState(0);
+  const { View } = adminViews[tab];
   return <>
     <nav className="page filters" aria-label="Admin navigation">
-      <button type="button" className="secondary" aria-pressed={view === "queue"} onClick={() => setView("queue")}>Review queue</button>
-      <button type="button" className="secondary" aria-pressed={view === "assessments"} onClick={() => setView("assessments")}>Assessments</button>
-      <button type="button" className="secondary" aria-pressed={view === "audit"} onClick={() => setView("audit")}>Audit log</button>
+      {adminViews.map(({ label }, index) => <button key={label} type="button" className="secondary"
+        aria-pressed={tab === index} onClick={() => selectTab(index)}>{label}</button>)}
     </nav>
-    {view === "queue" ? <ReportModeration /> : view === "assessments" ? <AdminAssessments /> : <AdminAudit />}
+    <View />
   </>;
 }
 

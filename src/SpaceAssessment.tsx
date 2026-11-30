@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { api } from "./lib";
+import { api, supabase } from "./lib";
 
+type Sample = { id: string; name: string; place_type: string; accessibility_applicable: boolean; frame_version: string };
 type ReviewState = "pending_review" | "accepted" | "rejected";
-type Receipt = { id: string; token: string; state: ReviewState };
+type Receipt = { id: string; token: string; state: ReviewState; claimed?: boolean };
 
-export default function SpaceAssessment() {
+export default function SpaceAssessment({ signedIn }: { signedIn: boolean }) {
   const { slug } = useParams();
   const [params] = useSearchParams();
   const [idempotencyKey] = useState(() => crypto.randomUUID());
@@ -16,6 +17,21 @@ export default function SpaceAssessment() {
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [units, setUnits] = useState<Sample[]>([]);
+  const [selected, setSelected] = useState("");
+  const [mode, setMode] = useState<"structured" | "positive">("structured");
+  const [samplesUnavailable, setSamplesUnavailable] = useState(false);
+  const unit = units.find(candidate => candidate.id === selected);
+
+  useEffect(() => {
+    let active = true;
+    void supabase.rpc("active_index_sampling_units", { p_town_slug: slug }).then(({ data, error }) => {
+      if (!active) return;
+      if (error) setSamplesUnavailable(true);
+      else setUnits(data);
+    });
+    return () => { active = false; };
+  }, [slug]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -26,6 +42,8 @@ export default function SpaceAssessment() {
     try {
       const receipt = await api<Receipt>("submit-assessment", {
         ...Object.fromEntries(form), town: slug, idempotency_key: idempotencyKey,
+        ...(unit ? { place_name: unit.name, place_type: unit.place_type, sampling_unit_id: unit.id } : {}),
+        ...(unit && !unit.accessibility_applicable ? { access: "unobserved" } : {}),
       });
       setReceipt(receipt);
       sessionStorage.setItem(storageKey, JSON.stringify(receipt));
@@ -50,6 +68,19 @@ export default function SpaceAssessment() {
     } finally { setBusy(false); }
   }
 
+  async function claim() {
+    if (!receipt || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api("claim-assessment", { id: receipt.id, token: receipt.token });
+      const updated = { ...receipt, claimed: true };
+      setReceipt(updated);
+      sessionStorage.setItem(storageKey, JSON.stringify(updated));
+    } catch (error) { setError(error instanceof Error ? error.message : "Could not claim assessment."); }
+    finally { setBusy(false); }
+  }
+
   return <section className="page narrow">
     <Link to={`/town-commons/${slug}`}>Back to town profile</Link>
     <h1>Assess a public space</h1>
@@ -61,20 +92,34 @@ export default function SpaceAssessment() {
       <p>Reference ID <code>{receipt.id}</code></p>
       {error && <p role="alert">{error}</p>}
       <button type="button" className="secondary" disabled={busy} onClick={() => void refresh()}>Check review status</button>
+      {receipt.claimed ? <p>Assessment linked to your account.</p> : signedIn ? <button type="button" disabled={busy} onClick={() => void claim()}>Link to my account</button> : <p><Link to="/auth/member">Sign in</Link> and return here to link this assessment to your account.</p>}
     </div> : <form onSubmit={event => void submit(event)}>
       {error && <p role="alert">{error}</p>}
+      {units.length > 0 && <label>Sampling assignment
+        <select value={selected} onChange={event => setSelected(event.currentTarget.value)}>
+          <option value="">Assess another public place</option>
+          {units.map(unit => <option key={unit.id} value={unit.id}>{unit.name} · {unit.place_type}</option>)}
+        </select>
+      </label>}
+      {samplesUnavailable && <p role="status">Sampling assignments could not be loaded. You can still submit a descriptive assessment.</p>}
+      {unit ? <p>Sampling frame {unit.frame_version} · {unit.name}</p> : <>
       <label>Public place name<input name="place_name" required minLength={2} maxLength={120} /></label>
       <label>Type of place<select name="place_type">
         <option value="park">Park</option><option value="playground">Playground</option>
         <option value="path">Path or trail</option><option value="public facility">Other public facility</option>
       </select></label>
-      <fieldset>
+      </>}
+      <label>Observation type<select name="assessment_mode" value={mode} onChange={event =>
+        setMode(event.currentTarget.value === "positive" ? "positive" : "structured")}>
+        <option value="structured">Structured assessment</option><option value="positive">Positive condition observation</option>
+      </select></label>
+      <fieldset key={(unit?.id ?? "descriptive") + mode}>
         <legend>What did you observe?</legend>
         {([["cleanliness", "Litter and cleanliness"], ["maintenance", "Visible wear or damage"], ["access", "Paths and access"]] as const).map(([name,label]) =>
-          <label key={name}>{label}<select name={name} defaultValue="unobserved">
+          <label key={name}>{label}<select name={name} defaultValue="unobserved" disabled={name === "access" && unit?.accessibility_applicable === false}>
             <option value="unobserved">Not assessed</option>
             <option value="clear">No visible {name === "access" ? "barrier" : "concern"}</option>
-            <option value="concern">Visible {name === "access" ? "barrier" : "concern"}</option>
+            {mode === "structured" && <option value="concern">Visible {name === "access" ? "barrier" : "concern"}</option>}
           </select></label>)}
       </fieldset>
       <button type="submit" disabled={busy}>{busy ? "Saving…" : "Submit assessment"}</button>

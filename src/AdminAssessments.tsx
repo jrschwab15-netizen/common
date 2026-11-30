@@ -46,7 +46,7 @@ export default function AdminAssessments() {
 
   return <section className="page">
     <h1>Public-space assessments</h1>
-    <p>Review community observations. These submissions are descriptive and do not change scores or rewards.</p>
+    <p>Review community observations. Only independently reviewed observations from approved sampling assignments can affect scores or earn assessment points.</p>
     {error && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {!rows && !error && <p role="status">Loading assessments…</p>}

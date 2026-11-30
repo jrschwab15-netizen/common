@@ -1,6 +1,7 @@
 import {test,expect} from '@playwright/test';
 
 test('homepage opens regional rankings and cities can be compared by three measures',async({page})=>{
+ await page.route('**/rest/v1/rpc/public_index_condition_rankings', route => route.fulfill({ json: [] }));
  await page.route('**/rest/v1/rpc/reviewed_report_participation', route => route.fulfill({ json: [] }));
  await page.route('**/rest/v1/rpc/town_commons_city_summaries',route=>route.fulfill({json:[
   {name:'Cambridge',slug:'cambridge-test',point:null,reports:5,verified_fixed:4},

@@ -13,6 +13,7 @@ export default function ReportPoints() {
   const [balance, setBalance] = useState<Balance | null>(null);
   const [status, setStatus] = useState("Loading Common Points…");
   const [retry, setRetry] = useState(0);
+  const [estimate, setEstimate] = useState<{ contributions: number; maximum_points: number } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -25,6 +26,10 @@ export default function ReportPoints() {
       }
       setBalance(data as Balance);
       setStatus("");
+    });
+    setEstimate(null);
+    void supabase.rpc("my_pending_points_estimate").single().then(({ data, error }) => {
+      if (active && !error) setEstimate(data as { contributions: number; maximum_points: number });
     });
     return () => { active = false; };
   }, [retry]);
@@ -47,7 +52,8 @@ export default function ReportPoints() {
         <label htmlFor="report-level-progress">{next[0] - balance.lifetime} points to {next[1]}</label>{" "}
         <progress id="report-level-progress" value={balance.lifetime - current[0]} max={next[0] - current[0]} />
       </>}
-      <p>Points are awarded after a report is independently reviewed for eligibility.</p>
+      <p>Eligible contributions earn points after independent review.</p>
+      {estimate && estimate.contributions > 0 && <p>{estimate.contributions} contributions pending review · Up to {estimate.maximum_points} estimated points. Pending points are excluded from your balance.</p>}
     </>}
     <ReportActivity />
   </section>;
