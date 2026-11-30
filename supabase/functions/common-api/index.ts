@@ -59,6 +59,41 @@ Deno.serve(async req=>{
  const network=await hash(`${service}:${req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown'}`);await limited(`network:${network}:${Math.floor(Date.now()/3600000)}`,120,3600);
  let userId:string|null=null;const bearer=req.headers.get('authorization');if(bearer){const{data,error}=await db.auth.getUser(bearer.replace(/^Bearer /i,''));if(error||!data.user)fail('Please sign in again.',401);userId=data.user.id;}
  const requireUser=()=>{if(!userId)fail('Sign in is required.',401);return userId!;};
+ if(b.action==='assessment-status'){
+  if(!uuid(b.id)||!tokenValid(b.token))fail('Assessment receipt unavailable.',404);
+  const {data,error}=await db.from('public_space_assessments').select('review_state')
+    .eq('id',b.id).eq('receipt_hash',await hash(b.token)).maybeSingle();
+  if(error)fail('Could not check the assessment. Please retry.',503);
+  if(!data)fail('Assessment receipt unavailable.',404);
+  return send({state:data.review_state});
+ }
+ if(b.action==='submit-assessment'){
+  const options=['clear','concern','unobserved'];
+  if(!uuid(b.idempotency_key)||typeof b.town!=='string'||! /^[a-z0-9-]{1,100}$/.test(b.town)
+    ||typeof b.place_name!=='string'||b.place_name.trim().length<2||b.place_name.trim().length>120
+    ||!['park','playground','path','public facility'].includes(b.place_type)
+    ||![b.cleanliness,b.maintenance,b.access].every(value=>options.includes(value))
+    ||[b.cleanliness,b.maintenance,b.access].every(value=>value==='unobserved'))fail('Choose a town and at least one observed feature.');
+  await limited(`assessment:${userId??network}:${Math.floor(Date.now()/3600000)}`,10,3600);
+  const token=await receiptToken('assessment:'+b.idempotency_key);
+  const receiptHash=await hash(token);
+  const {data:town,error:townError}=await db.from('municipalities').select('id').eq('slug',b.town).maybeSingle();
+  if(townError)fail('Could not check the town. Please retry.',503);
+  if(!town)fail('Choose a supported Massachusetts town.',404);
+  const fields={idempotency_key:b.idempotency_key,user_id:userId,municipality_id:town.id,place_name:b.place_name.trim(),
+    place_type:b.place_type,cleanliness:b.cleanliness,maintenance:b.maintenance,access:b.access,receipt_hash:receiptHash};
+  const {data,error}=await db.from('public_space_assessments').insert(fields).select('id').single();
+  if(!error)return send({id:data.id,token,state:'pending_review'},201);
+  if(error.code==='23505'){
+    const prior=await db.from('public_space_assessments').select('id,user_id,municipality_id,place_name,place_type,cleanliness,maintenance,access,review_state')
+      .eq('idempotency_key',b.idempotency_key).eq('receipt_hash',receiptHash).maybeSingle();
+    if(prior.error)fail('Could not check the assessment. Please retry.',503);
+    if(prior.data&&(['user_id','municipality_id','place_name','place_type','cleanliness','maintenance','access'] as const)
+      .every(key=>prior.data?.[key]===fields[key]))return send({id:prior.data.id,token,state:prior.data.review_state});
+    fail('The assessment has already been submitted with different details.',409);
+  }
+  fail('Could not save the assessment. Please retry.',503);
+ }
  if(b.action==='intake'){
  await limited(`intake:${network}:${Math.floor(Date.now()/3600000)}`,10,3600);
  if(!uuid(b.idempotency_key)||typeof b.lat!=='number'||typeof b.lng!=='number'||!Number.isFinite(b.lat)||!Number.isFinite(b.lng)||b.lat< -90||b.lat>90||b.lng< -180||b.lng>180)fail('Choose a valid issue location.');
