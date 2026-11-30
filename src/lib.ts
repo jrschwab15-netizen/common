@@ -1,18 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
-export const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL ||
-    "https://mtllkwmmuqmipavnxqpd.supabase.co",
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-    "sb_publishable_iBm8XG4NUrxSSIxv7mq1zw_ox3c4HE8",
-  {
-    auth: {
-      flowType: "pkce",
-      detectSessionInUrl: false,
-      persistSession: true,
-      autoRefreshToken: true,
-    },
-  },
-);
+import { createCommonClient } from "./auth-client";
+export const supabase = createCommonClient({ detectSessionInUrl: false });
 export const categories = [
   "Litter / public bins",
   "Illegal dumping",
