@@ -27,6 +27,10 @@ jobs:
           VITE_SUPABASE_URL: https://mtllkwmmuqmipavnxqpd.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_iBm8XG4NUrxSSIxv7mq1zw_ox3c4HE8
       - run: test "$(cat dist/CNAME)" = 'ourcommon.co'
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          COMMON_E2E_PREVIEW: "1"
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         if: github.event_name != 'pull_request'
         with:

@@ -1,3 +1,4 @@
+import IssueAuthorityContacts from "./IssueAuthorityContacts";
 import AssessmentReceipt from "./AssessmentReceipt";
 import TownOutcomeMetrics from "./TownOutcomeMetrics";
 import ReportCorrection from "./ReportCorrection";
@@ -1523,6 +1524,7 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
               </li>
             ))}
           </ol>
+          {publicId && <IssueAuthorityContacts key={publicId} publicId={publicId} />}
           {publicId && <IssueFollow key={publicId} publicId={publicId} signedIn={signedIn} />}
           {publicId && data.issue.town && <p><Link to={`/town-commons/${data.issue.town.slug}/assess?town=${encodeURIComponent(data.issue.town.name)}&issue=${encodeURIComponent(publicId)}`}>Add a linked assessment</Link></p>}
           <h2>Was this fixed?</h2>

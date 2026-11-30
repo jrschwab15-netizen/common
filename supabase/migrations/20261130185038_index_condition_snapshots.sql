@@ -269,7 +269,7 @@ $$;
 create function public.public_index_condition_rankings()
 returns table (slug text,town text,status text,score numeric,rank bigint,window_end date,method_version text,
   frame_version text,effective_observations bigint,covered_units bigint,eligible_units bigint,
-  change_from_previous numeric,components jsonb)
+  change_from_previous numeric,components jsonb,published_at timestamptz)
 language sql stable security definer set search_path = '' as $$
   with cohort as (
     select s.window_end,s.method_version
@@ -285,7 +285,11 @@ language sql stable security definer set search_path = '' as $$
   )
   select m.slug,m.name,l.status,l.score,r.place,l.window_end,l.method_version,l.frame_version,
     l.effective_observations,l.covered_units,l.eligible_units,l.score-prior.score,
-    case when l.status='INSUFFICIENT_DATA' then null else l.components end
+    case when l.status='INSUFFICIENT_DATA' then null else l.components || jsonb_build_object(
+      'mature_receipts',case when (l.components->>'mature_receipts')::bigint not between 1 and 4 then l.components->'mature_receipts' end,
+      'mature_followups',case when (l.components->>'mature_followups')::bigint not between 1 and 4 then l.components->'mature_followups' end,
+      'adequate_followups',case when (l.components->>'adequate_followups')::bigint not between 1 and 4 then l.components->'adequate_followups' end
+    ) end,l.published_at
   from latest l join public.municipalities m on m.id=l.municipality_id
   left join ranked r on r.id=l.id
   left join lateral (

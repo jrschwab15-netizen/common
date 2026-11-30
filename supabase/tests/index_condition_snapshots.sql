@@ -59,6 +59,17 @@ begin
       and status='PARTIAL_DATA' and score is null) then
     raise exception 'Observation coverage alone must not produce an index score';
   end if;
+  update public.index_condition_snapshots
+  set components=components||'{"mature_receipts":4,"mature_followups":1,"adequate_followups":0}'::jsonb
+  where id=record_snapshot;
+  if not exists(
+    select 1 from public.public_index_condition_rankings()
+    where status='PARTIAL_DATA' and published_at is not null
+      and components->>'mature_receipts' is null and components->>'mature_followups' is null
+      and components->>'adequate_followups'='0'
+  ) then
+    raise exception 'Public projection must show update time and suppress small outcome cohorts';
+  end if;
 
   for i in 1..20 loop
     insert into public.issues(municipality_id,title,category,public_location,publication_status,

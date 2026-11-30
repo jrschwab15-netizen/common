@@ -6,8 +6,11 @@ declare
   town uuid;
   issue uuid;
   public_case uuid;
+  contact uuid;
+  mismatch uuid;
+  town_slug text;
 begin
-  select id into strict town from public.municipalities order by id limit 1;
+  select id,slug into strict town,town_slug from public.municipalities order by id limit 1;
   insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data)
   values(moderator,'authority-reviewer@example.invalid',now(),'{"report_reward_moderator":true}');
   insert into auth.users(id) values(member);
@@ -25,6 +28,20 @@ begin
     'session_id','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','amr',jsonb_build_array(
     jsonb_build_object('method','otp'),jsonb_build_object('method','totp')))::text,true);
   insert into auth.sessions(id,user_id) values('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',moderator);
+  contact:=public.approve_authority_contact(town_slug,'Litter / public bins','Fixture Authority',
+    'https://example.invalid/report','https://example.invalid/official-contact');
+  mismatch:=public.approve_authority_contact(town_slug,'Street lighting','Other Authority',
+    'https://example.invalid/lighting','https://example.invalid/official-contact');
+  if (select count(*) from public.case_authority_contacts(public_case))<>1 or has_function_privilege(
+    'authenticated','public.record_verified_authority_update(uuid,text,text,text,timestamptz)','execute')
+  then raise exception 'Wrong-scope authority or direct routing access was exposed'; end if;
+  begin
+    perform public.record_registered_authority_update(public_case,mismatch,'delivered',
+      'https://example.invalid/delivery',now()-interval '2 days');
+    raise exception 'Wrong-category authority accepted';
+  exception when raise_exception then
+    if sqlerrm<>'Choose an approved authority for this issue' then raise; end if;
+  end;
   begin
     perform public.record_verified_authority_update(public_case,'acknowledged','Fixture Authority',
       'https://example.invalid/ack',now()-interval '1 day');
@@ -32,11 +49,11 @@ begin
   exception when raise_exception then
     if sqlerrm <> 'First record verified delivery to this authority' then raise; end if;
   end;
-  perform public.record_verified_authority_update(public_case,'delivered','Fixture Authority',
+  perform public.record_registered_authority_update(public_case,contact,'delivered',
     'https://example.invalid/delivery',now()-interval '2 days');
-  perform public.record_verified_authority_update(public_case,'delivered','Fixture Authority',
+  perform public.record_registered_authority_update(public_case,contact,'delivered',
     'https://example.invalid/delivery',now()-interval '2 days');
-  perform public.record_verified_authority_update(public_case,'reported_complete','Fixture Authority',
+  perform public.record_registered_authority_update(public_case,contact,'reported_complete',
     'https://example.invalid/fix',now()-interval '1 day');
   if (select count(*) from public.routing_attempts where issue_id=issue)<>1
     or (select count(*) from public.member_notifications where user_id=member)<>2
