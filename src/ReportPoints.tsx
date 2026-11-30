@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { supabase } from "./lib";
+import ReportActivity from "./ReportActivity";
 
 type Balance = { lifetime: number; monthly: number };
 const levels = [
@@ -48,5 +49,6 @@ export default function ReportPoints() {
       </>}
       <p>Points are awarded after a report is independently reviewed for eligibility.</p>
     </>}
+    <ReportActivity />
   </section>;
 }

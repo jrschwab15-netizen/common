@@ -1,8 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { supabase } from "./lib";
+
+type RankedTown = { slug: string; town: string; contributions: number; contributors: number; rank: number };
+
+function useParticipation(enabled: boolean) {
+  const [rows, setRows] = useState<RankedTown[] | null>(null);
+  const [error, setError] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    void supabase.rpc("reviewed_report_participation").then(({ data, error }) => {
+      if (!active) return;
+      setError(Boolean(error));
+      if (!error) setRows(data);
+    });
+    return () => { active = false; };
+  }, [enabled]);
+  return { rows, error };
+}
 
 export default function CommonIndex() {
   const [view, setView] = useState<"condition" | "participation">("condition");
+  const participation = useParticipation(view === "participation");
 
   return <section className="city-statistics" aria-labelledby="common-index-title">
     <div className="city-statistics-heading">
@@ -21,18 +41,33 @@ export default function CommonIndex() {
     <div role="status">
       {view === "condition"
         ? <p>Not enough verified observations to rank towns yet. Help build a clearer picture of your community.</p>
-        : <p>Participation rankings are unavailable. Rankings use distinct accepted contributions over 90 days and require at least 10 eligible contributors per town.</p>}
+        : participation.error
+          ? <p>Participation rankings are unavailable. Try switching views to reload.</p>
+          : participation.rows === null
+            ? <p>Loading participation rankings…</p>
+            : participation.rows.length === 0
+              ? <p>Participation rankings are unavailable. A town needs at least 10 eligible contributors over the last 90 days.</p>
+              : <p>Ranked by distinct eligible reviewed reports over the last 90 days.</p>}
     </div>
+    {view === "participation" && participation.rows && participation.rows.length > 0 &&
+      <ul className="town-city-directory">
+        {participation.rows.map(town => <li key={town.slug}>
+          <Link to={`/town-commons/${town.slug}`}>#{town.rank} {town.town}</Link>
+          <span>{town.contributions} reviewed reports · {town.contributors} contributors</span>
+        </li>)}
+      </ul>}
     <Link to="/methodology">Read the methodology</Link>
   </section>;
 }
 
-export function TownIndexStatus() {
+export function TownIndexStatus({ slug }: { slug: string }) {
+  const { rows, error } = useParticipation(true);
+  const town = rows?.find(row => row.slug === slug);
   return <section className="city-statistics" aria-labelledby="town-index-title">
     <h2 id="town-index-title">Common Index</h2>
     <dl className="city-statistics-totals">
       <div><dt>Condition</dt><dd>Insufficient data</dd></div>
-      <div><dt>Participation rank</dt><dd>Unavailable</dd></div>
+      <div><dt>Participation rank</dt><dd>{town ? `#${town.rank}` : rows || error ? "Unavailable" : "Loading…"}</dd></div>
     </dl>
     <p>Condition scores require reviewed public-space observations and verified follow-up records.</p>
     <Link to="/methodology">Read the methodology</Link>
