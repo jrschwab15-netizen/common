@@ -1,7 +1,7 @@
 name: Build, test and deploy Common
 on:
   push:
-    branches: [main]
+    branches: [main, codex/common-complete-release]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -56,11 +56,11 @@ jobs:
         env:
           COMMON_E2E_PREVIEW: "1"
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
           path: dist
   deploy:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     permissions:
       pages: write
