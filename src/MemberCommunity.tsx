@@ -91,6 +91,7 @@ export default function MemberCommunity() {
     {notices?.length ? <ul>{notices.map(notice => <li key={notice.id}>
       {notice.event_type === "report_accepted" ? "Your report passed review." :
         notice.event_type === "achievement_earned" ? "You earned a new community achievement." :
+        notice.event_type === "followed_place_updated" ? "A public place you follow has new reviewed observations." :
         notice.event_type === "verified_authority_delivery" ? "Delivery to the responsible authority was verified." :
         notice.event_type === "verified_authority_acknowledgment" ? "The responsible authority acknowledged the issue." :
         notice.event_type === "authority_reported_completion" ? "The authority reported completion. Independent verification is recorded separately." :

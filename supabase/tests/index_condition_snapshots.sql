@@ -12,6 +12,11 @@ declare
   cutoff timestamptz := window_end::timestamp at time zone 'America/New_York';
   record_snapshot uuid;
   result jsonb;
+  measured record;
+  comparison_town uuid;
+  comparison_frame uuid;
+  fixture_score numeric;
+  fixture_index integer := 0;
   kind text;
   when_at timestamptz;
 begin
@@ -84,6 +89,48 @@ begin
   if not exists(select 1 from public.public_index_condition_rankings() where rank=1 and score=100 and effective_observations=100) then
     raise exception 'Expected the same approved score and rank in the public projection';
   end if;
+  -- CI-15 through CI-18. Test with a recent receipt, a closed case without a receipt,
+  -- and five prior fix events invalidated before the historical cutoff.
+  update public.index_issue_events set invalidated_at=cutoff-interval '1 day'
+  where id in (select e.id from public.index_issue_events e where e.kind='verified_fixed' order by e.id limit 5);
+  insert into public.issues(municipality_id,title,category,public_location,publication_status,
+    geo_status,media_approved,first_reported_at,agency_status)
+  values(town,'Fixture recent receipt','Litter / public bins','Fixture','published','eligible_verified',true,
+    cutoff-interval '3 days','notified') returning id into issue;
+  insert into public.index_issue_events(issue_id,kind,occurred_at,recorded_at,source_url,moderator)
+  values(issue,'authority_receipt',cutoff-interval '2 days',cutoff-interval '2 days','https://example.invalid/evidence',moderator);
+  insert into public.issues(municipality_id,title,category,public_location,publication_status,
+    geo_status,media_approved,first_reported_at,agency_status)
+  values(town,'Fixture closure without verified delivery','Litter / public bins','Fixture','published','eligible_verified',true,
+    cutoff-interval '15 days','closed');
+  select * into strict measured from public.index_outcome_components(frame,'fixture-v1',cutoff-interval '90 days',cutoff);
+  if measured.mature_receipts<>20 or measured.resolution is distinct from 75::numeric
+    or measured.mature_followups<>15 or measured.recurrence is not null
+  then raise exception 'Mature verified delivery, repair, and follow-up cohorts did not reconcile'; end if;
+
+  -- CI-09 and CI-26: shared statewide rank without mixing a different method.
+  perform public.approve_index_method('other-fixture-v1','different-fixture','https://example.invalid/method',
+    'Deliberately non-comparable fixture',true,
+    '[{"category":"Litter / public bins","calendar_days":9,"target_type":"common_benchmark","source_url":"https://example.invalid/target"}]');
+  for comparison_town in select id from public.municipalities where id<>town order by id limit 4 loop
+    fixture_index:=fixture_index+1;
+    insert into public.index_sampling_frames(municipality_id,version,comparison_class,source_url,retrieved_on,
+      license,scope,protocol,approved_by,approved_at)
+    values(comparison_town,'comparison-fixture',
+      case when fixture_index=4 then 'different-fixture' else 'fixture' end,
+      'https://example.invalid/inventory',window_end-89,'Fixture','Fixture','Fixture',moderator,cutoff-interval '89 days')
+    returning id into comparison_frame;
+    fixture_score:=case when fixture_index=3 then 89 when fixture_index=4 then 99 else 92 end;
+    insert into public.index_condition_snapshots(frame_id,method_version,window_end,published_by,
+      status,score,components,effective_observations,covered_units,eligible_units,input_digest)
+    values(comparison_frame, case when fixture_index=4 then 'other-fixture-v1' else 'fixture-v1' end,
+      window_end+case when fixture_index=4 then 0 else 1 end,moderator,'RANKED',fixture_score,
+      '{}'::jsonb,100,100,100,comparison_frame::text);
+  end loop;
+  if (select array_agg(r.rank order by r.score desc,r.town) from public.public_index_condition_rankings() r)
+    is distinct from array[1::bigint,1::bigint,3::bigint]
+    or exists(select 1 from public.public_index_condition_rankings() where method_version<>'fixture-v1')
+  then raise exception 'Tied scores must share competition rank and incomparable methods must not mix'; end if;
 end;
 $$;
 rollback;
