@@ -1,4 +1,5 @@
 import ReportPoints from "./ReportPoints";
+import ReportModeration from "./ReportModeration";
 import NearbyCases from "./NearbyCases";
 import AccountEntry from "./AccountEntry";
 import ApprovedHome from "./ApprovedHome";
@@ -1718,15 +1719,7 @@ export default function App() {
             ))}
             <Route
               path="/admin/*"
-              element={
-                <section className="page narrow">
-                  <h1>Review operations.</h1>
-                  <p>
-                    Restricted operations are not enabled in this release.
-                    Private intake cannot be published through the client.
-                  </p>
-                </section>
-              }
+              element={session ? <ReportModeration key={session.user.id} /> : <Navigate to="/auth" replace />}
             />
             <Route
               path="*"
