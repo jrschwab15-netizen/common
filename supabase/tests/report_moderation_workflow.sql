@@ -13,8 +13,8 @@ declare
   third_report uuid := gen_random_uuid();
 begin
   select id into strict town from public.municipalities order by id limit 1;
-  insert into auth.users (id, raw_app_meta_data) values
-    (moderator, '{"report_reward_moderator":true}'), (member, '{}');
+  insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data) values
+    (moderator,'reward-reviewer@example.invalid',now(), '{"report_reward_moderator":true}'), (member,null,null,'{}');
 
   insert into public.issues (municipality_id, title, category, public_location,
     publication_status, geo_status, media_approved, first_reported_at)
@@ -54,6 +54,10 @@ begin
   end;
 
   perform set_config('request.jwt.claim.sub', moderator::text, true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',moderator,'aal','aal2',
+    'session_id','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','amr',jsonb_build_array(
+    jsonb_build_object('method','otp'),jsonb_build_object('method','totp')))::text,true);
+  insert into auth.sessions(id,user_id) values('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',moderator);
   if not exists (select 1 from public.report_reward_review_queue() where submission_id = first_report and review_state = 'pending') then
     raise exception 'Review queue is missing the published guest report';
   end if;

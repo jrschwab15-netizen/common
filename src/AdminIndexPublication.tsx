@@ -44,11 +44,12 @@ export default function AdminIndexPublication() {
           p_source: data.get("source"),
         });
       } else {
-        result = await adminSupabase.rpc("publish_index_condition_snapshot", {
-          p_frame: data.get("frame"), p_version: data.get("version"), p_window_end: data.get("window"),
+        result = await adminSupabase.rpc("publish_index_snapshot_batch", {
+          p_frames: data.getAll("frame"), p_version: data.get("version"), p_window_end: data.get("window"), p_reason: data.get("reason"),
         });
       }
       if (result.error) throw new Error(result.error.message);
+      if (operation === "publish" && !result.data?.published) throw new Error("Snapshot publication failed. The previous cohort is still published.");
       setStatus(operation === "publish" ? "Calculated snapshot published." :
         operation === "method" ? "Methodology approved." : "Issue evidence recorded.");
       if (operation === "method") reload(value => value + 1);
@@ -97,13 +98,14 @@ export default function AdminIndexPublication() {
     <details open>
       <summary>Calculate and publish a town snapshot</summary>
       <form onSubmit={event => void submit(event, "publish")}>
-        <label>Sampling frame<select name="frame" required defaultValue=""><option disabled value="">Choose a frame</option>
+        <label>Sampling frames<select name="frame" multiple required defaultValue={[]}>
           {config?.frames.map(frame => <option key={frame.id} value={frame.id}>{frame.town} · {frame.version}</option>)}
         </select></label>
         <label>Method version<select name="version" required defaultValue=""><option disabled value="">Choose a version</option>
           {config?.methods.map(method => <option key={method}>{method}</option>)}
         </select></label>
         <label>Window end (exclusive, Massachusetts local date)<input name="window" type="date" required /></label>
+        <label>Publication reason<textarea name="reason" required maxLength={500} /></label>
         <button type="submit" disabled={busy || !config?.frames.length || !config?.methods.length}>Publish calculated snapshot</button>
       </form>
     </details>

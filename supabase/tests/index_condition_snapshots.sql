@@ -11,6 +11,7 @@ declare
   window_end date := (now() at time zone 'America/New_York')::date;
   cutoff timestamptz := window_end::timestamp at time zone 'America/New_York';
   record_snapshot uuid;
+  result jsonb;
   kind text;
   when_at timestamptz;
 begin
@@ -72,6 +73,13 @@ begin
   record_snapshot:=public.publish_index_condition_snapshot(frame,'fixture-v1',window_end);
   if not exists(select 1 from public.index_condition_snapshots where id=record_snapshot and status='RANKED' and score=100) then
     raise exception 'Complete eligible evidence must produce the expected weighted index';
+  end if;
+  if public.publish_index_condition_snapshot(frame,'fixture-v1',window_end) is distinct from record_snapshot then
+    raise exception 'Recalculation with the same input must be idempotent';
+  end if;
+  result:=public.publish_index_snapshot_batch(array[frame,gen_random_uuid()],'fixture-v1',window_end,'Fixture rollback');
+  if (result->>'published')::boolean or (select count(*) from public.index_condition_snapshots where frame_id=frame)<>2 then
+    raise exception 'Failed batch must preserve the last published cohort';
   end if;
   if not exists(select 1 from public.public_index_condition_rankings() where rank=1 and score=100 and effective_observations=100) then
     raise exception 'Expected the same approved score and rank in the public projection';

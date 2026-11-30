@@ -15,8 +15,8 @@ declare
   local_date date := (now() at time zone 'America/New_York')::date;
 begin
   select id into strict town from public.municipalities order by id limit 1;
-  insert into auth.users (id,raw_app_meta_data)
-  values (admin,'{"report_reward_moderator": true}');
+  insert into auth.users (id,email,email_confirmed_at,raw_app_meta_data)
+  values (admin,'index-sampling@example.invalid',now(),'{"report_reward_moderator": true}');
   perform set_config('request.jwt.claim.sub', admin::text, true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub',admin,'aal','aal2',
     'session_id','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',

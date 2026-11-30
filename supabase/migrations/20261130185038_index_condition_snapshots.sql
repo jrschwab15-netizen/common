@@ -40,6 +40,7 @@ create table public.index_condition_snapshots (
   method_version text not null references public.index_method_versions,
   window_end date not null,
   published_at timestamptz not null default now(),
+  input_digest text not null,
   published_by uuid not null references auth.users,
   status text not null check (status in ('INSUFFICIENT_DATA','PARTIAL_DATA','PROVISIONAL','RANKED')),
   score numeric,
@@ -47,7 +48,8 @@ create table public.index_condition_snapshots (
   effective_observations bigint not null,
   covered_units bigint not null,
   eligible_units bigint not null,
-  check ((score is not null) = (status in ('PROVISIONAL','RANKED')))
+  check ((score is not null) = (status in ('PROVISIONAL','RANKED'))),
+  unique(frame_id,method_version,window_end,input_digest)
 );
 create index index_snapshots_latest on public.index_condition_snapshots(window_end desc,method_version,frame_id,published_at desc);
 alter table public.index_method_versions enable row level security;
@@ -204,6 +206,8 @@ declare
   snapshot uuid;
   state text;
   weighted numeric;
+  input_data jsonb;
+  digest text;
 begin
   if not public.can_review_report_rewards() then raise insufficient_privilege; end if;
   if p_window_end is null or p_window_end>(now() at time zone 'America/New_York')::date then
@@ -214,6 +218,7 @@ begin
   if frame.comparison_class<>method.comparison_class then raise exception 'Frame and method comparison classes differ'; end if;
   starts_at:=(p_window_end-90)::timestamp at time zone 'America/New_York';
   ends_at:=p_window_end::timestamp at time zone 'America/New_York';
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_frame::text||':'||p_version||':'||p_window_end::text,721));
   select * into c from public.index_observation_components(p_frame,starts_at,ends_at) where component='condition';
   select * into a from public.index_observation_components(p_frame,starts_at,ends_at) where component='accessibility';
   select * into outcomes from public.index_outcome_components(p_frame,p_version,starts_at,ends_at);
@@ -224,13 +229,23 @@ begin
     weighted:=round(.40*c.score+.25*outcomes.resolution+.15*outcomes.severity+.10*outcomes.recurrence+.10*a.score,1);
     state:=case when method.allow_ranked_publication and c.effective_observations>=100 then 'RANKED' else 'PROVISIONAL' end;
   end if;
-  insert into public.index_condition_snapshots(frame_id,method_version,window_end,published_by,status,score,components,
-    effective_observations,covered_units,eligible_units)
-  values (p_frame,p_version,p_window_end,(select auth.uid()),state,weighted,
-    jsonb_build_object('condition',c.score,'resolution',outcomes.resolution,'severity',outcomes.severity,
+  input_data:=jsonb_build_object('condition',c.score,'resolution',outcomes.resolution,'severity',outcomes.severity,
       'recurrence',outcomes.recurrence,'accessibility',a.score,'mature_receipts',outcomes.mature_receipts,
-      'mature_followups',outcomes.mature_followups,'adequate_followups',outcomes.adequate_followups),
-    coalesce(c.effective_observations,0),coalesce(c.covered_units,0),coalesce(c.eligible_units,0))
+      'mature_followups',outcomes.mature_followups,'adequate_followups',outcomes.adequate_followups);
+  select md5(jsonb_build_object('components',input_data,'status',state,'score',weighted,
+    'observations',(select coalesce(jsonb_agg(to_jsonb(o) order by o.unit_id,o.occurred_at,o.contributor_id),'[]'::jsonb)
+      from public.index_effective_observations(p_frame,starts_at,ends_at) o),
+    'issue_events',(select coalesce(jsonb_agg(jsonb_build_array(e.id,e.invalidated_at) order by e.id),'[]'::jsonb)
+      from public.index_issue_events e join public.issues i on i.id=e.issue_id
+      where i.municipality_id=frame.municipality_id and e.recorded_at<ends_at and e.occurred_at<ends_at))::text)
+  into digest;
+  select id into snapshot from public.index_condition_snapshots
+  where frame_id=p_frame and method_version=p_version and window_end=p_window_end and input_digest=digest;
+  if found then return snapshot; end if;
+  insert into public.index_condition_snapshots(frame_id,method_version,window_end,published_by,status,score,components,
+    effective_observations,covered_units,eligible_units,input_digest)
+  values (p_frame,p_version,p_window_end,(select auth.uid()),state,weighted,input_data,
+    coalesce(c.effective_observations,0),coalesce(c.covered_units,0),coalesce(c.eligible_units,0),digest)
   returning id into snapshot;
   insert into public.admin_audit_log(actor,action,object_id,reason,detail)
   values ((select auth.uid()),'publish_index_condition_snapshot',snapshot,'Published calculated condition snapshot',
