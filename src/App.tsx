@@ -6,8 +6,7 @@ import PublicPlaceProfile, { TownVerifiedPlaces, FollowedPlaces } from "./Verifi
 import { IssueFollow, FollowedIssues } from "./IssueFollows";
 import MemberReferral from "./MemberReferral";
 import CommunityChallenge from "./CommunityChallenge";
-import MemberCommunity from "./MemberCommunity";
-import DeleteAccount from "./DeleteAccount";
+import { AccountMenu, MemberAccount, MemberOverview } from "./MemberAccount";
 import IndividualLeaderboard from "./IndividualLeaderboard";
 import SpaceAssessment from "./SpaceAssessment";
 import ReportPoints from "./ReportPoints";
@@ -177,8 +176,9 @@ function Search({ initial = "" }: { initial?: string }) {
     </form>
   );
 }
-function Home() {
+function Home({ session }: { session: Session | null }) {
   return <>
+    {session && <MemberOverview key={session.user.id} user={session.user} />}
     <section className="home-town-bar" aria-labelledby="home-town-title">
       <div className="home-town-inner">
         <h2 id="home-town-title">Find your town</h2>
@@ -1168,6 +1168,7 @@ function ReportPage({ session }: { session: Session | null }) {
 }
 function AuthPage({ session }: { session: Session | null }) {
   const [email, E] = useState("");
+  const [name, setName] = useState("");
   const [password, P] = useState("");
   const [params] = useSearchParams();
   const referral = params.get("ref");
@@ -1188,7 +1189,7 @@ function AuthPage({ session }: { session: Session | null }) {
         }
         const draft = await get("common-draft");
         if (live)
-          navigate(claim ? "/my-reports" : draft ? "/report" : "/my-reports", {
+          navigate(claim ? "/my-reports" : draft ? "/report" : "/", {
             replace: true,
           });
       } catch (e) {
@@ -1217,8 +1218,12 @@ function AuthPage({ session }: { session: Session | null }) {
           if (error) X("Could not send password reset instructions. Try again.");
           else N("If that address has an account, check your email for reset instructions.");
         } else if (mode === "signup") {
+          if (!name.trim()) {
+            X("Enter the name you want Common to show.");
+            return;
+          }
           const { data, error } = await supabase.auth.signUp({
-            email: address, password, options: { emailRedirectTo: redirectTo, data: referral ? { common_referral: referral } : undefined },
+            email: address, password, options: { emailRedirectTo: redirectTo, data: { display_name: name.trim(), ...(referral ? { common_referral: referral } : {}) } },
           });
           if (error) X("Could not create the account. Check your email and password or try signing in.");
           else if (!data.session) N("Check your email to confirm your account, then sign in.");
@@ -1228,6 +1233,7 @@ function AuthPage({ session }: { session: Session | null }) {
         }
       } finally { B(false); }
     }}>
+      {mode === "signup" && <label>Display name<input autoComplete="name" value={name} onChange={event => setName(event.currentTarget.value)} maxLength={60} required /></label>}
       <label>Email address<input type="email" autoComplete="email" value={email} onChange={event => E(event.currentTarget.value)} required /></label>
       {mode !== "forgot" && <label>Password<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={event => P(event.currentTarget.value)} minLength={mode === "signup" ? 12 : undefined} required /></label>}
       <button type="submit" disabled={busy}>{mode === "signup" ? "Create account" : mode === "forgot" ? "Send reset instructions" : "Sign in"}</button>
@@ -1283,8 +1289,8 @@ function MyReports({ session }: { session: Session | null }) {
       .then((r) => {
         if (live) R(r);
       })
-      .catch((e) => E(e.message))
-      .finally(() => B(false));
+      .catch((e) => { if (live) E(e.message); })
+      .finally(() => { if (live) B(false); });
     return () => {
       live = false;
     };
@@ -1303,13 +1309,6 @@ function MyReports({ session }: { session: Session | null }) {
     <section className="page">
       <div className="eyebrow">YOUR PRIVATE VIEW</div>
       <h1>My reports.</h1>
-      <ReportPoints key={session.user.id} />
-      <MemberCommunity key={session.user.id} />
-      <CommunityChallenge key={session.user.id} signedIn />
-      <MemberReferral key={session.user.id} />
-      <FollowedIssues key={session.user.id} />
-      <FollowedPlaces key={session.user.id} />
-      <DeleteAccount />
       <div className="filters">
         <label>
           Search your reports
@@ -1357,6 +1356,14 @@ function MyReports({ session }: { session: Session | null }) {
             </div>
           ))
       )}
+      <details className="city-coverage-details">
+        <summary>My impact and community activity</summary>
+        <ReportPoints key={session.user.id} />
+        <CommunityChallenge key={session.user.id} signedIn />
+        <MemberReferral key={session.user.id} />
+        <FollowedIssues key={session.user.id} />
+        <FollowedPlaces key={session.user.id} />
+      </details>
     </section>
   );
 }
@@ -1677,7 +1684,7 @@ export default function App() {
   }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
-    const privateRoute = /^\/(track|assessment-receipt|my-reports|report|auth|admin)/.test(
+    const privateRoute = /^\/(track|assessment-receipt|my-reports|report|auth|account|admin)/.test(
       route.pathname,
     );
     let meta = document.querySelector('meta[name="robots"]');
@@ -1705,16 +1712,17 @@ export default function App() {
         <nav aria-label="Main navigation">
           <Link to="/?section=how">How it works</Link>
           <Link to="/?section=issues">Public reports</Link>
-          <Link to="/my-reports">My Reports</Link>
+          {!session && <Link to="/my-reports">My Reports</Link>}
           <Link to="/town-commons">Town Commons</Link>
-          {session ? <button className="inline-button" onClick={()=>supabase.auth.signOut()}>Log out</button> : <Link to="/auth">Log in</Link>}
         </nav>
+        {session ? <AccountMenu key={session.user.id + route.pathname} user={session.user} /> :
+          authReady && <Link className="header-account header-login" to="/auth">Log in</Link>}
       </header>
       <main id="main">
         <ErrorNotice error={authError} />
         {authReady ? (
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Home session={session} />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/town-commons" element={<TownCommonsPage />} />
             <Route path="/leaderboard" element={<IndividualLeaderboard key={route.search} />} />
@@ -1724,7 +1732,8 @@ export default function App() {
             <Route path="/places/:slug" element={<PlacePage />} />
             <Route path="/public-places/:id" element={<PublicPlaceProfile key={route.pathname + session?.user.id} signedIn={!!session} />} />
             <Route path="/report" element={<ReportPage key={route.key} session={session} />} />
-            <Route path="/auth" element={session ? <Navigate to="/my-reports" replace /> : <AccountEntry />} />
+            <Route path="/auth" element={session ? <Navigate to="/" replace /> : <AccountEntry />} />
+            <Route path="/account" element={session ? <MemberAccount key={session.user.id} user={session.user} /> : <Navigate to="/auth" replace />} />
             <Route path="/auth/member" element={<AuthPage session={session} />} />
             <Route path="/auth/reset-password" element={<UpdatePassword session={session} />} />
             <Route
@@ -1733,7 +1742,7 @@ export default function App() {
             />
             <Route
               path="/my-reports"
-              element={session ? <MyReports session={session} /> : <Navigate to="/auth" replace />}
+              element={session ? <MyReports key={session.user.id} session={session} /> : <Navigate to="/auth" replace />}
             />
             <Route path="/my-reports/:id" element={<TrackPage owner />} />
             <Route path="/track/:id/:token" element={<TrackPage />} />

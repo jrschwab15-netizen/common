@@ -8,7 +8,6 @@ import walkthroughStyles from "./report-walkthrough.css?inline";
 import { useEffect, useRef, useState } from "react";
 import { mountReportWalkthrough } from "./report-walkthrough";
 import { useLocation, useNavigate } from "react-router-dom";
-import { supabase } from "./lib";
 
 const examples = [
  { name:"Overflowing public trash bin", location:"Hamburg · Street-side bin", age:18, count:7, category:"waiting", status:"Awaiting response", response:"No response yet", detail:"The issue stays visible while the community waits for an update.", photo:"hamburg-bin", credit:"Alexander Marks · 2005 · Public domain", source:"https://commons.wikimedia.org/wiki/File:Overflowing_Hamburg_street_garbage_bin.jpg" },
@@ -28,7 +27,6 @@ export default function ApprovedHome() {
     const root = holder.shadowRoot || holder.attachShadow({ mode: "open" });
     let cancelled = false;
     let stopAnimation: (()=>void) | undefined;
-    let authSubscription: { unsubscribe: () => void } | undefined;
 
     const render = async () => {
       try {
@@ -123,11 +121,34 @@ export default function ApprovedHome() {
           .place-scope-grid p { font-size:14px; color:#52647c; }
           @media(max-width:1000px) { .report-photo-grid { grid-template-columns:1fr; } .report-example-image { height:440px; } .report-example-ui { max-width:360px; } }
           @media(max-width:680px) { .place-scope-grid { grid-template-columns:1fr; gap:12px; } .report-example-image { height:360px; } .shared-place-scope { padding:55px 0; } }
+          .hero { padding:clamp(24px,4vw,54px) 0; }
+          .hero-grid { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(24px,5vw,64px); }
+          .hero h1 { font-size:clamp(2.125rem,4.6vw,4.125rem); margin:12px 0 16px; }
+          .hero p, .head p, .feature p, .town p, .final p { font-size:1rem; line-height:1.55; }
+          .common-map-hero { width:100%; max-width:420px; justify-self:end; }
+          .ctas { margin:20px 0 14px; }
+          .btn.big { padding:12px 17px; font-size:14px; }
+          .statement { padding:22px 0; }
+          .footer { padding-bottom:35px; }
+          .statement .slogan { font-size:23px; }
+          .section, .common-search-section, .shared-place-scope, .final { padding-block:clamp(32px,5vw,68px); }
+          .head { margin-bottom:24px; }
+          .head h2, .feature h2, .town h2, .shared-place-scope h2, .final h2 {
+            font-size:clamp(1.75rem,3.5vw,3rem); margin-block:10px 14px;
+          }
+          .contrast-col { min-height:0; padding:clamp(18px,3vw,32px); }
+          .contrast h3 { font-size:clamp(1.375rem,2.6vw,2rem); margin-bottom:16px; }
+          .contrast ol { gap:12px; }
+          @media(max-width:650px) {
+            .hero-grid { grid-template-columns:1fr; gap:20px; }
+            .common-map-hero { max-width:300px; justify-self:center; }
+          }
         `;
         const content = document.createElement("div");
         content.className = "common-approved-page";
         content.innerHTML = body;
         content.querySelector(".top")?.remove();
+        content.querySelector(".mobile-report")?.remove();
         const walkthrough = content.querySelector<HTMLElement>("#quick");
         if (walkthrough) { content.querySelector(".statement")?.after(walkthrough); stopAnimation = mountReportWalkthrough(walkthrough); }
         content.querySelectorAll(".report-photo-example").forEach(card => {
@@ -160,7 +181,7 @@ export default function ApprovedHome() {
         };
         content.addEventListener("click", (event) => {
           const el = event.target as HTMLElement;
-          const action = el.closest<HTMLElement>("[data-report], a, #myReportsNav");
+          const action = el.closest<HTMLElement>("[data-report], a");
           if (!action) return;
           if (action.matches("[data-report]")) {
             event.preventDefault();
@@ -168,11 +189,6 @@ export default function ApprovedHome() {
               const params = new URLSearchParams({ category: action.dataset.reportCategory, place_type: action.dataset.reportPlace || "" });
               navigate(`/report?${params}`);
             } else report();
-            return;
-          }
-          if (action.id === "myReportsNav") {
-            event.preventDefault();
-            navigate("/my-reports");
             return;
           }
           if (action instanceof HTMLAnchorElement) {
@@ -289,19 +305,6 @@ export default function ApprovedHome() {
           all?.click();
           scrollTo("issues");
         });
-        const myReports = root.getElementById("myReportsNav");
-        const updateReports = (loggedIn: boolean) => {
-          if (myReports) myReports.hidden = false;
-          const login = root.getElementById("accountLoginNav");
-          if (login) { login.textContent = loggedIn ? "Your account" : "Log in"; login.setAttribute("href", loggedIn ? "#/my-reports" : "#/auth"); }
-        };
-        void supabase.auth.getUser().then(({ data }) => {
-          if (!cancelled) updateReports(Boolean(data.user));
-        });
-        const { data: auth } = supabase.auth.onAuthStateChange((_event, session) => {
-          updateReports(Boolean(session?.user));
-        });
-        authSubscription = auth.subscription;
       } catch (error) {
         if (!cancelled) setLoadError(error instanceof Error ? error.message : "Unable to load the approved design.");
       }
@@ -310,7 +313,6 @@ export default function ApprovedHome() {
     return () => {
       cancelled = true;
       stopAnimation?.();
-      authSubscription?.unsubscribe();
       root.replaceChildren();
     };
   }, [navigate, route.search]);
