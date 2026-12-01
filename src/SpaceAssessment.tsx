@@ -86,7 +86,7 @@ export default function SpaceAssessment({ signedIn }: { signedIn: boolean }) {
   return <section className="page narrow">
     <Link to={`/town-commons/${slug}`}>Back to town profile</Link>
     <h1>Assess a public space</h1>
-    <p>{params.get("town") ?? "Massachusetts"} · Record what you observed during your visit.</p>
+    <p>{params.get("town") ?? "Community assessment"} · Record what you observed during your visit.</p>
     {linkedIssue && <p>Linked to <Link to={`/issues/${encodeURIComponent(linkedIssue)}`}>the public report</Link>. If this is the same evidence as your report, only one base contribution earns points.</p>}
     <p>Stay in a safe public area. If a problem needs attention, you can also <Link to="/report">file a Quick Report</Link>.</p>
     {receipt ? <div role="status">

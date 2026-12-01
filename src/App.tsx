@@ -44,6 +44,8 @@ import {
   supabase,
   validatePhoto,
   validPoint,
+  placeState,
+  placeStateName,
   type Place,
   type Coverage,
   type Report,
@@ -107,7 +109,7 @@ function Search({ initial = "" }: { initial?: string }) {
         }
       }}
     >
-      <label htmlFor={uid}>Search a Massachusetts city, town, or neighborhood</label>
+      <label htmlFor={uid}>Search by city, town, county, or neighborhood</label>
       <div className="searchbar">
         <span aria-hidden="true">⌕</span>
         <input
@@ -160,7 +162,7 @@ function Search({ initial = "" }: { initial?: string }) {
               onClick={() => choose(p)}
             >
               {p.matched_alias && <small>{p.matched_alias} · </small>}
-              {p.name}, MA {p.county && <small>· {p.county} County</small>}
+              {p.name}, {placeState(p.slug)} {p.county && <small>· {p.county} County</small>}
             </li>
           ))}
         </ul>
@@ -168,7 +170,7 @@ function Search({ initial = "" }: { initial?: string }) {
       <p className="searchhint" aria-live="polite">
         {open && loading ? "Searching…" :
           open && !error && q.trim().length >= 2 && results.length === 0
-            ? "No matching Massachusetts community."
+            ? "No matching community."
             : ""}
       </p>
       <ErrorNotice error={error} />
@@ -197,8 +199,7 @@ function SearchPage() {
       <Search key={query} initial={query} />
       <Link to="/town-commons">Browse the Town Commons map</Link>
       <p>
-        Search official municipality names and source-supported aliases. Places
-        outside Massachusetts currently have no directory coverage.
+        Search Massachusetts, New Jersey, and North Carolina. Add a state to narrow your results.
       </p>
     </section>
   );
@@ -388,8 +389,8 @@ function PlacePage() {
         <Search />
       </div>
       <ErrorNotice error={error} />
-      <CityMap name={p.name} boundary={p.boundary} issues={filteredIssues}
-        summary={<CitySnapshot name={p.name} reports={issues.length} fixed={fixed} profile />} />
+      <CityMap name={p.name} state={placeStateName(p.slug)} boundary={p.boundary} issues={filteredIssues}
+        summary={<CitySnapshot name={p.name} state={placeStateName(p.slug)} reports={issues.length} fixed={fixed} profile />} />
       <TownIndexStatus slug={p.slug} />
       <TownOutcomeMetrics key={p.slug} town={p.slug} />
       <TownVerifiedPlaces key={p.slug} slug={p.slug} />
@@ -433,7 +434,7 @@ function PlacePage() {
       )}
       <details className="city-coverage-details"><summary>Reporting coverage &amp; data sources</summary><CoveragePanel coverage={p.coverage} />
       <p className="muted">
-        MassGIS directory imported{" "}
+        {placeState(p.slug) === "MA" ? "MassGIS" : "U.S. Census Bureau TIGERweb"} directory imported{" "}
         {new Date(p.imported_at).toLocaleDateString()}. Boundary source version:{" "}
         {new Date(p.source_version).toLocaleDateString()}. Directory coverage
         does not verify maintenance responsibility.
@@ -928,7 +929,7 @@ function ReportPage({ session }: { session: Session | null }) {
                   <input
                     value={address}
                     onChange={(e) => A(e.target.value)}
-                    placeholder="Street address, city, MA"
+                    placeholder="Street address, city, state"
                   />
                 </label>
                 <button
@@ -1577,7 +1578,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
       "Common Index condition scores use a 90-day window and five components: observed condition (40%), verified resolution (25%), severity and age (15%), recurrence prevention (10%), and observed accessibility (10%). Publication requires approved methods and sampling frames, geographic coverage, and independent evidence.",
       "Participation rankings use distinct accepted contribution events over the same 90-day window and require at least 10 eligible contributors per town. Published report counts and verified-fix rates describe cases on Common.",
-      "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. Alias results appear only after a source-supported import.",
+      "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. New Jersey and North Carolina boundaries come from the U.S. Census Bureau’s TIGERweb service. Alias results appear only after a source-supported import.",
     ],
   },
   privacy: {

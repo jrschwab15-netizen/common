@@ -212,7 +212,7 @@ export default function ApprovedHome() {
           link.textContent = "Explore Town Commons";
           townCard.replaceChildren(link);
           const intro = townCard.previousElementSibling?.querySelector("p");
-          if (intro) intro.textContent = "Find a Massachusetts town and see its public reports, open cases, and verified fixes.";
+          if (intro) intro.textContent = "Find a community in Massachusetts, New Jersey, or North Carolina and see its public reports, open cases, and verified fixes.";
         }
 
         // Pair licensed historical photos with clearly labeled example histories.

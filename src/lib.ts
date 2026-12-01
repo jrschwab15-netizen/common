@@ -21,6 +21,15 @@ export const publicPlaceTypes = [
 export function reportPlaceLabel(place: string, type = "") {
   return type && publicPlaceTypes.includes(type) ? `${type} · ${place.trim()}` : place.trim();
 }
+export function placeState(slug: string) {
+  return slug.match(/-(ma|nj|nc)-[0-9]+$/)?.[1].toUpperCase() ?? "MA";
+}
+
+export function placeStateName(slug: string) {
+  const names: Record<string, string> = { MA: "Massachusetts", NJ: "New Jersey", NC: "North Carolina" };
+  return names[placeState(slug)];
+}
+
 export type Place = {
   id: string;
   name: string;

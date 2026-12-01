@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
-export default function CitySnapshot({ name, reports, fixed, profile = false, children }: {
+export default function CitySnapshot({ name, state = "Massachusetts", reports, fixed, profile = false, children }: {
   name: string;
+  state?: string;
   reports: number;
   fixed: number;
   profile?: boolean;
@@ -16,7 +17,7 @@ export default function CitySnapshot({ name, reports, fixed, profile = false, ch
       </div>
       <div className="city-snapshot-details">
         <p className="city-snapshot-label">City snapshot</p>
-        <Heading>{name}, Massachusetts</Heading>
+        <Heading>{name}, {state}</Heading>
         <dl className="city-snapshot-totals">
           <div><dt>Total reports</dt><dd>{reports}</dd></div>
           <div><dt>Open cases</dt><dd>{reports - fixed}</dd></div>

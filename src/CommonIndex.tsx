@@ -29,7 +29,7 @@ export default function CommonIndex() {
     <div className="city-statistics-heading">
       <div>
         <h2 id="common-index-title">Common Index</h2>
-        <p>Compare public-space conditions and community participation across Massachusetts.</p>
+        <p>Compare public-space conditions and community participation across participating communities.</p>
       </div>
       <div role="tablist" aria-label="Common Index views">
         {(["condition","participation"] as const).map((name, i) =>

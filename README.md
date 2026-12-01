@@ -51,6 +51,18 @@ Alias ZIP extraction currently uses PowerShell `Expand-Archive`; the municipalit
 
 Live validation established **351** municipalities, all with valid MultiPolygons, and **4,942** approved aliases from the official MassGIS lookup. MassGIS's TYPE values are preserved (`C`, `T`, `TC`) rather than forcing a city/town total. Wayland's source polygon has a self-intersection; `ST_MakeValid` and polygon extraction are recorded with the source reason in `data_sources.metadata.geometry_repairs`.
 
+## New Jersey and North Carolina reporting
+
+The U.S. Census Bureau TIGERweb import loads New Jersey municipalities and North Carolina incorporated places. County boundaries cover the remaining territory in both states. When boundaries overlap, Quick Report assigns the pin to the municipality first, then uses the county as a fallback.
+
+```sh
+node scripts/import-testing-markets.mjs --dry-run
+node scripts/import-testing-markets.mjs
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f data/testing-markets-import.sql
+```
+
+Apply the reporting expansion migration before running the generated SQL. Run the import from the repository root with a direct database connection. It checks the expected Census layer counts, records source versions and checksums, and rolls back if directory or point-attribution checks fail. Enable the address-search change by deploying the updated `common-api` function and publish the matching frontend through the existing Pages workflow.
+
 ## Operations and launch
 
 Read [runbook](docs/runbook.md), [DNS changes](docs/dns.md), [test results](docs/implementation-status.md), and the [source specification](docs/build-spec.md). Configure Auth redirects, a delivery-ready email provider, an approved geocoder, retention operations, moderators and verified GIS responsibility sources before launch. A directory boundary is not maintenance responsibility evidence.

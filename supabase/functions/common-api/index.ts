@@ -176,7 +176,7 @@ Deno.serve(async req=>{
   const receiptHash=await hash(token);
   const {data:town,error:townError}=await db.from('municipalities').select('id').eq('slug',b.town).maybeSingle();
   if(townError)fail('Could not check the town. Please retry.',503);
-  if(!town)fail('Choose a supported Massachusetts town.',404);
+  if(!town)fail('Choose a supported community.',404);
   let linkedIssue:string|null=null;
   if(b.linked_public_issue){
     if(!uuid(b.linked_public_issue))fail('Choose a valid public issue.');
@@ -281,7 +281,7 @@ Deno.serve(async req=>{
  }
  if(b.action==='geocode'){
  if(typeof b.q!=='string'||b.q.trim().length<3||b.q.length>200)fail('Enter a street and city.');await limited('geocoder-global-second',1,1);await limited(`geocode:${network}`,25,3600);
- const provider=Deno.env.get('GEOCODER_BASE_URL');if(!provider||!provider.startsWith('https://'))fail('Address search is not configured yet. Use coordinates or move the map pin.',503);const q=encodeURIComponent(b.q);const r=await fetch(`${provider}?format=jsonv2&countrycodes=us&viewbox=-73.6,42.95,-69.85,41.2&bounded=1&limit=5&q=${q}`,{headers:{'User-Agent':'Common/0.1 (https://ourcommon.co)','Accept-Language':'en'}});if(!r.ok)fail('Address search is unavailable. Enter coordinates or move the map pin.',503);const list=await r.json();return send(list.map((p:{display_name:string;lat:string;lon:string})=>({label:p.display_name,lat:Number(p.lat),lng:Number(p.lon)})));
+ const provider=Deno.env.get('GEOCODER_BASE_URL');if(!provider||!provider.startsWith('https://'))fail('Address search is not configured yet. Use coordinates or move the map pin.',503);const q=encodeURIComponent(b.q);const r=await fetch(`${provider}?format=jsonv2&countrycodes=us&addressdetails=1&limit=15&q=${q}`,{headers:{'User-Agent':'Common/0.1 (https://ourcommon.co)','Accept-Language':'en'}});if(!r.ok)fail('Address search is unavailable. Enter coordinates or move the map pin.',503);const list=await r.json();return send(list.filter((p:{address?:{state?:string}})=>['Massachusetts','New Jersey','North Carolina'].includes(p.address?.state??'')).slice(0,5).map((p:{display_name:string;lat:string;lon:string})=>({label:p.display_name,lat:Number(p.lat),lng:Number(p.lon)})));
  }
  if(b.action==='issue-list-photos'){
   if(!Array.isArray(b.public_ids)||b.public_ids.length<1||b.public_ids.length>40||!b.public_ids.every(uuid))fail('Invalid public case list.');

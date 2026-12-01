@@ -34,7 +34,7 @@ export default function IndividualLeaderboard() {
     {error ? <><p role="alert">Could not load rankings.</p><button type="button" className="secondary" onClick={() => { setError(false); reload(value => value + 1); }}>Retry</button></>
       : !rows ? <p role="status">Loading rankings…</p>
       : rows.length === 0 ? <p role="status">This ranking needs at least 10 eligible members who have opted in.</p>
-      : <><p>{rows[0].cohort_size} eligible members · {town ? "Town" : "Massachusetts"} · {period === "month" ? "This month" : "Lifetime"}</p>
+      : <><p>{rows[0].cohort_size} eligible members · {town ? "Town" : "All communities"} · {period === "month" ? "This month" : "Lifetime"}</p>
         <ul>{rows.map((row, index) => <li key={`${row.pseudonym}-${index}`}>#{row.rank} {row.pseudonym} · {row.points} Common Points</li>)}</ul></>}
   </section>;
 }

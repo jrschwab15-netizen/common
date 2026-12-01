@@ -1,5 +1,6 @@
 import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {Link} from 'react-router-dom';
+import {placeStateName} from './lib';
 import CitySnapshot from './CitySnapshot';
 import MapReportPreview,{type PinPreviewPosition} from './MapReportPreview';
 import {categoryCounts,publicPoint,reportAreas,verifiedFixRate,type MapCity,type MapIssue} from './map-data';
@@ -9,7 +10,7 @@ function boundaryPoints(value:unknown):{lat:number;lng:number}[]{
  const result:{lat:number;lng:number}[]=[];
  const walk=(v:unknown)=>{if(!v||typeof v!=='object')return;if(Array.isArray(v)){if(v.length>=2&&typeof v[0]==='number'&&typeof v[1]==='number')result.push({lng:v[0],lat:v[1]});else v.forEach(walk);}else{const o=v as Record<string,unknown>;if(o.coordinates)walk(o.coordinates);if(o.geometry)walk(o.geometry);if(o.features)walk(o.features);}};walk(value);return result;
 }
-export default function CityMap({name,boundary,issues,cities,summary}:{name:string;boundary?:unknown;issues:MapIssue[];cities?:MapCity[];summary?:ReactNode}){
+export default function CityMap({name,state='Massachusetts',boundary,issues,cities,summary}:{name:string;state?:string;boundary?:unknown;issues:MapIssue[];cities?:MapCity[];summary?:ReactNode}){
  const regional=cities!==undefined;
  const root=useRef<HTMLDivElement>(null),map=useRef<CityGoogleMap|null>(null),api=useRef<CityMapsAPI|null>(null),cityBounds=useRef<CityBounds|null>(null);
  const [ready,setReady]=useState(false),[failed,setFailed]=useState(false),[bounds,setBounds]=useState<CityBounds|null>(null),[density,setDensity]=useState(false),[selected,setSelected]=useState<MapIssue[]|null>(null);
@@ -63,12 +64,12 @@ export default function CityMap({name,boundary,issues,cities,summary}:{name:stri
    if(!regional&&!extent.isEmpty()){cityBounds.current=extent;instance.fitBounds(extent,cityPadding(32));}
    if(!regional&&initialPoints.current.length)fitReportPoints(g,instance,initialPoints.current);
    let townCenter:{lat:number;lng:number}|null=null;
-   if(!regional&&!initialPoints.current.length&&!cityBounds.current){try{await loaded.importLibrary('geocoding');const result=await new g.Geocoder().geocode({address:name+', Massachusetts, USA'});if(cancelled)return;const geometry=result.results[0]?.geometry;if(geometry){cityBounds.current=geometry.viewport;townCenter={lat:geometry.location.lat(),lng:geometry.location.lng()};instance.panTo(townCenter);instance.setZoom(14);}}catch{/* The default view remains available if geocoding fails. */}}
+   if(!regional&&!initialPoints.current.length&&!cityBounds.current){try{await loaded.importLibrary('geocoding');const result=await new g.Geocoder().geocode({address:name+', '+state+', USA'});if(cancelled)return;const geometry=result.results[0]?.geometry;if(geometry){cityBounds.current=geometry.viewport;townCenter={lat:geometry.location.lat(),lng:geometry.location.lng()};instance.panTo(townCenter);instance.setZoom(14);}}catch{/* The default view remains available if geocoding fails. */}}
    if(boundary){try{instance.data.addGeoJson(boundary);instance.data.setStyle({strokeColor:'#205bd6',strokeWeight:2,fillOpacity:.025,clickable:false});}catch{/* Reports stay visible if the boundary is unavailable. */}}
    let centered=false;listeners.push(instance.addListener('idle',()=>{if(cancelled)return;if(!centered&&townCenter){centered=true;instance.panTo(townCenter);instance.setZoom(14);}setBounds(instance.getBounds()||null);}));setBounds(instance.getBounds()||null);setReady(true);
   }catch{if(!cancelled)setFailed(true);}})();
   return()=>{cancelled=true;++locationRequest.current;listeners.forEach(l=>l.remove());map.current=null;api.current=null;cityBounds.current=null;if(window.gm_authFailure===failure)delete window.gm_authFailure;};
- },[name,boundary,regional]);
+ },[name,state,boundary,regional]);
  const locate=()=>{
   if(!navigator.geolocation){
    setLocationStatus('Device location is unavailable. You can still browse the map or search for a town.');
@@ -190,7 +191,7 @@ export default function CityMap({name,boundary,issues,cities,summary}:{name:stri
    </div>
    {summary&&<div className="city-snapshot-layer" ref={snapshot}>{summary}</div>}
    {selectedCity&&<div className="city-snapshot-layer regional-snapshot-layer">
-    <CitySnapshot name={selectedCity.name} reports={selectedCity.reports} fixed={selectedCity.verified_fixed}>
+    <CitySnapshot name={selectedCity.name} state={placeStateName(selectedCity.slug)} reports={selectedCity.reports} fixed={selectedCity.verified_fixed}>
      <Link className="button small" to={`/town-commons/${selectedCity.slug}`}>Open city</Link>
      <button className="secondary small" onClick={()=>setSelectedCity(null)}>Close</button>
     </CitySnapshot>
