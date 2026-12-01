@@ -1309,6 +1309,7 @@ function MyReports({ session }: { session: Session | null }) {
     <section className="page">
       <div className="eyebrow">YOUR PRIVATE VIEW</div>
       <h1>My reports.</h1>
+      <ReportPoints key={session.user.id} />
       <div className="filters">
         <label>
           Search your reports
@@ -1357,8 +1358,7 @@ function MyReports({ session }: { session: Session | null }) {
           ))
       )}
       <details className="city-coverage-details">
-        <summary>My impact and community activity</summary>
-        <ReportPoints key={session.user.id} />
+        <summary>Community activity</summary>
         <CommunityChallenge key={session.user.id} signedIn />
         <MemberReferral key={session.user.id} />
         <FollowedIssues key={session.user.id} />

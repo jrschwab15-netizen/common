@@ -44,7 +44,7 @@ export function AccountMenu({ user }: { user: User }) {
     }}>
     <button className="account-toggle" type="button" ref={trigger} title={name}
       aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
-      <span>{name}</span><span aria-hidden="true">⌄</span>
+      <span>{name}</span><span className="account-chevron" aria-hidden="true" />
     </button>
     <div className="account-dropdown" id={id} hidden={!open}>
       <Link to="/my-reports" onClick={() => setOpen(false)}>My Reports</Link>

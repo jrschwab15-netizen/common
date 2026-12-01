@@ -75,6 +75,11 @@ test('signed-in members can see their stats, update their name, and sign out', a
  await trigger.click();
  await page.screenshot({ path: info.outputPath('signed-in-home.png') });
  await page.getByRole('link', { name: 'My Reports', exact: true }).click();
+ const impact = page.getByRole('region', { name: 'My Impact', exact: true });
+ await expect(impact).toBeVisible();
+ await expect(impact.getByText('Lifetime points')).toBeVisible();
+ const reportSearch = page.getByLabel('Search your reports');
+ expect((await impact.boundingBox())!.y).toBeLessThan((await reportSearch.boundingBox())!.y);
  await expect(page.getByRole('heading', { name: 'Public graffiti' })).toBeVisible();
  await trigger.click();
  await page.getByRole('link', { name: 'My Account', exact: true }).click();
