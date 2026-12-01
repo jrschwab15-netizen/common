@@ -184,7 +184,6 @@ function Home() {
         <Link className="secondary" to="/town-commons">Explore Town Commons</Link>
       </div>
     </section>
-    <p className="page">You don’t have to live there to care. Anyone can report a public-space concern in a supported Massachusetts community without an account or app download.</p>
     <ApprovedHome />
   </>;
 }
