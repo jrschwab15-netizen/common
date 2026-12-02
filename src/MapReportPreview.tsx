@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { ReportActions } from "./ReportActions";
 import { ageLabel, api } from "./lib";
 import type { MapIssue } from "./map-data";
 
@@ -45,6 +45,7 @@ export default function MapReportPreview({ reports, position, close }: {
         <article className="map-preview-item" key={issue.id}>
           {photos[issue.public_id] && <img src={photos[issue.public_id]} alt={`Report photo for ${issue.title}`} />}
           <div className="map-preview-copy">
+            <span className="eyebrow">{issue.category}</span>
             <h3>{issue.title}</h3>
             <p>{issue.public_location}</p>
             <span className="map-preview-status" data-closed={issue.maintenance_status === "verified_fixed"}>
@@ -53,8 +54,8 @@ export default function MapReportPreview({ reports, position, close }: {
             {issue.public_note && <p className="map-preview-note">{issue.public_note}</p>}
             <div className="map-preview-meta">
               <span>{ageLabel(issue.first_reported_at, issue.verified_fixed_at)}</span>
-              <Link to={`/issues/${issue.public_id}`}>View report</Link>
             </div>
+            <ReportActions publicId={issue.public_id} />
           </div>
         </article>
       ))}
