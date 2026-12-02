@@ -150,6 +150,7 @@ type Demography = {
 };
 type Finance = { fiscal_year: number; status: "actual" | "adopted" | "recommended"; scope: string; spending_dollars: number; total_operating_dollars: number | null; program_amounts: Record<string, number> | null; source: { url: string } | null };
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const scheduleAScope = "MA DLS Schedule A · General Fund Public Works";
 
 export function TownDemographics({ id, reportCount }: { id: string; reportCount: number | null }) {
   const [data, setData] = useState<Demography | null | undefined>();
@@ -172,7 +173,9 @@ export function TownDemographics({ id, reportCount }: { id: string; reportCount:
   }, [id]);
 
   const miles = data ? data.land_square_meters / squareMile : null;
-  const actual = finance?.find(row => row.status === "actual");
+  const scheduleA = finance?.filter(row => row.scope === scheduleAScope);
+  const localFinance = finance?.filter(row => row.scope !== scheduleAScope);
+  const actual = scheduleA?.[0] ?? localFinance?.find(row => row.status === "actual");
   const prior = actual && finance?.find(row => row.status === "actual" && row.fiscal_year === actual.fiscal_year - 1 && row.scope === actual.scope);
   return <><section className="city-statistics" aria-labelledby="town-population-title">
     <h2 id="town-population-title">Population and land area</h2>
@@ -192,7 +195,16 @@ export function TownDemographics({ id, reportCount }: { id: string; reportCount:
     {finance === undefined ? <p role="status">Loading public works finances…</p> : <>
       {!finance?.some(row => row.status === "adopted") && <p>Verified adopted operating budget unavailable.</p>}
       {!actual && <p>Verified actual expenditures unavailable.</p>}
-      {finance && finance.length > 0 && <ul className="town-city-directory">{finance.map(row => <li key={`${row.fiscal_year}-${row.status}-${row.scope}`}>
+      {scheduleA && scheduleA.length > 0 && <>
+        <h3>Massachusetts Schedule A spending history</h3>
+        <p>Reported General Fund actuals. Public Works can include water and sewer, and its scope varies by municipality. Years without a reported total are omitted.</p>
+        <ul className="town-city-directory">{scheduleA.map(row => <li key={row.fiscal_year}>
+          <strong>FY{row.fiscal_year} actual · {dollars.format(row.spending_dollars)}</strong>
+          {row.total_operating_dollars && <span>{decimal.format(100 * row.spending_dollars / row.total_operating_dollars)}% of {dollars.format(row.total_operating_dollars)} in reported General Fund expenditures</span>}
+          {row.source && <a href={row.source.url}>MA DLS Schedule A source</a>}
+        </li>)}</ul>
+      </>}
+      {localFinance && localFinance.length > 0 && <ul className="town-city-directory">{localFinance.map(row => <li key={`${row.fiscal_year}-${row.status}-${row.scope}`}>
         <strong>FY{row.fiscal_year} {row.status} · {dollars.format(row.spending_dollars)}</strong>
         <span>{row.scope}{row.source && <> · <a href={row.source.url}>Municipal source</a></>}</span>
         {row.total_operating_dollars && <span>{decimal.format(100 * row.spending_dollars / row.total_operating_dollars)}% of the {dollars.format(row.total_operating_dollars)} operating appropriation in the same source</span>}
@@ -200,8 +212,8 @@ export function TownDemographics({ id, reportCount }: { id: string; reportCount:
           <dl>{Object.entries(row.program_amounts).map(([program, amount]) => <div key={program}><dt>{program}</dt><dd>{dollars.format(amount)}</dd></div>)}</dl>
         </details>}
       </li>)}</ul>}
-      {actual && data && data.population > 0 && <p>FY{actual.fiscal_year} actual per {data.vintage} estimated resident · {dollars.format(actual.spending_dollars / data.population)}</p>}
-      {actual && prior && prior.spending_dollars > 0 && <p>FY{actual.fiscal_year} actual change from FY{prior.fiscal_year} · {decimal.format(100 * (actual.spending_dollars / prior.spending_dollars - 1))}%</p>}
+      {actual && data && data.population > 0 && <p>FY{actual.fiscal_year} {actual.scope === scheduleAScope ? "Schedule A " : ""}actual per {data.vintage} estimated resident · {dollars.format(actual.spending_dollars / data.population)}</p>}
+      {actual && prior && prior.spending_dollars > 0 && <p>FY{actual.fiscal_year} {actual.scope === scheduleAScope ? "Schedule A " : ""}actual change from FY{prior.fiscal_year} · {decimal.format(100 * (actual.spending_dollars / prior.spending_dollars - 1))}%</p>}
     </>}
   </section></>;
 }
