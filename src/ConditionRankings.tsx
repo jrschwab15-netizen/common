@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "./lib";
+import { placeState, supabase } from "./lib";
 
 type Condition = {
   slug: string; town: string;
@@ -46,28 +46,31 @@ export function ConditionRankings({ state }: { state: string }) {
     <label>Condition ranking version<select value={version} onChange={event => setVersion(event.target.value)}>
       <option value="v1">Common Index v1</option><option value="v2">Common Index v2</option>
     </select></label>
-    {version === "v2" ? <ConditionV2 key={state} state={state} /> : <ConditionV1 />}
+    {version === "v2" ? <ConditionV2 key={state} state={state} /> : <ConditionV1 state={state} />}
   </>;
 }
 
-function ConditionV1() {
+function ConditionV1({ state }: { state: string }) {
   const { data, error, retry } = useConditions();
   const [search, setSearch] = useState("");
   if (error) return <><p role="alert">Condition rankings could not be loaded.</p><button type="button" className="secondary" onClick={retry}>Retry</button></>;
   if (!data) return <p role="status">Loading condition rankings…</p>;
-  if (data.length === 0) return <p role="status">Not enough verified observations to rank towns yet. Help build a clearer picture of your community.</p>;
+  const towns = data.filter(row => placeState(row.slug) === state);
+  if (towns.length === 0) return <p role="status">Not enough verified observations to rank towns yet. Help build a clearer picture of your community.</p>;
 
-  const ranked = data.filter(row => row.rank !== null).length;
-  const updatedAt = data.reduce((latest, row) => row.published_at > latest ? row.published_at : latest, data[0].published_at);
-  const filtered = data.filter(row => row.town.toLowerCase().includes(search.trim().toLowerCase()));
+  const ranks = new Map<number, number>();
+  const ranked = towns.filter(row => row.rank !== null);
+  ranked.forEach((town, index) => { if (town.rank !== null && !ranks.has(town.rank)) ranks.set(town.rank, index + 1); });
+  const updatedAt = towns.reduce((latest, row) => row.published_at > latest ? row.published_at : latest, towns[0].published_at);
+  const filtered = towns.filter(row => row.town.toLowerCase().includes(search.trim().toLowerCase()));
   return <>
-    <p>{ranked} ranked towns · {data.length - ranked} unranked published snapshots</p>
-    <p>90-day window through {data[0].window_end} · Method {data[0].method_version}</p>
+    <p>{ranked.length} ranked towns · {towns.length - ranked.length} unranked published snapshots</p>
+    <p>90-day window through {towns[0].window_end} · Method {towns[0].method_version}</p>
     <p>Last updated <time dateTime={updatedAt}>{new Date(updatedAt).toLocaleDateString("en-US", { timeZone: "America/New_York" })}</time></p>
     <label>Filter published towns<input type="search" value={search} onChange={event => setSearch(event.currentTarget.value)} /></label>
     {filtered.length === 0 && <p role="status">No published towns match this search.</p>}
     <ul className="town-city-directory">{filtered.map(town => <li key={town.slug}>
-      <Link to={`/town-commons/${town.slug}`}>{town.rank === null ? "" : `#${town.rank} `}{town.town}</Link>
+      <Link to={`/town-commons/${town.slug}`}>{town.rank === null ? "" : `#${ranks.get(town.rank)} `}{town.town}</Link>
       <span>{labels[town.status]} · {town.score === null ? "Score unavailable" : `${town.score.toFixed(1)} / 100`}</span>
       <Coverage town={town} />
       {town.change_from_previous !== null && <span>Change from comparable snapshot {town.change_from_previous.toFixed(1)}</span>}

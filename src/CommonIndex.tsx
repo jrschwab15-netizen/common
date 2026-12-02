@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { supabase } from "./lib";
+import { placeState, supabase } from "./lib";
 import { ConditionRankings, TownCondition, TownConditionProgress } from "./ConditionRankings";
 
 type RankedTown = { slug: string; town: string; contributions: number; contributors: number; rank: number };
@@ -32,30 +32,33 @@ const indexViews = [
 
 export default function CommonIndex() {
   const [view, setView] = useState<(typeof indexViews)[number][0]>("reports");
-  const [state, setState] = useState("MA");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("reports");
   const [shown, setShown] = useState(25);
-  const [directory, setDirectory] = useState<{ state: string; towns: TownActivity[] | null }>();
+  const [towns, setTowns] = useState<TownActivity[] | null>();
   const participation = useParticipation(view === "participation");
+  const regionalParticipation = participation.rows?.filter(town => placeState(town.slug) === "MA");
+  const participationRanks = new Map<number, number>();
+  regionalParticipation?.forEach((town, index) => {
+    if (!participationRanks.has(town.rank)) participationRanks.set(town.rank, index + 1);
+  });
   useEffect(() => {
     const request = new AbortController();
     void (async () => {
       const towns: TownActivity[] = [];
       const pageSize = 200;
       for (let offset = 0; ; offset += pageSize) {
-        const { data, error } = await supabase.rpc("town_activity_rankings", { p_state: state })
+        const { data, error } = await supabase.rpc("town_activity_rankings", { p_state: "MA" })
           .order("slug").range(offset, offset + pageSize - 1).abortSignal(request.signal);
         if (request.signal.aborted) return;
-        if (error) { setDirectory({ state, towns: null }); return; }
+        if (error) { setTowns(null); return; }
         towns.push(...data);
         if (data.length < pageSize) break;
       }
-      setDirectory({ state, towns });
+      setTowns(towns);
     })();
     return () => request.abort();
-  }, [state]);
-  const towns = directory?.state === state ? directory.towns : undefined;
+  }, []);
   const ranked = towns?.map(town => {
     const published = town.reports;
     const fixed = town.verified_fixed;
@@ -74,7 +77,7 @@ export default function CommonIndex() {
     <div className="city-statistics-heading">
       <div>
         <h2 id="common-index-title">Common Index</h2>
-        <p>Compare published reports, public-space conditions, and community participation.</p>
+        <p>Compare published reports, public-space conditions, and participation in Massachusetts.</p>
       </div>
       <div role="tablist" aria-label="Common Index views">
         {indexViews.map(([name, label], i) =>
@@ -95,9 +98,6 @@ export default function CommonIndex() {
     <div id="index-view-panel" role="tabpanel" tabIndex={0} aria-labelledby={`index-tab-${view}`}>
     {view === "reports" && <>
       <div className="actions">
-        <label>State <select value={state} onChange={event => { setState(event.target.value); setShown(25); }}>
-          <option value="MA">Massachusetts</option><option value="NJ">New Jersey</option><option value="NC">North Carolina</option>
-        </select></label>
         <label>Find a town <input type="search" value={query} onChange={event => { setQuery(event.target.value); setShown(25); }} /></label>
         <label>Rank by <select value={sort} onChange={event => { setSort(event.target.value); setShown(25); }}>
           <option value="reports">Published reports</option><option value="open">Open cases</option><option value="rate">Verified-fix rate</option>
@@ -121,20 +121,20 @@ export default function CommonIndex() {
           {matches.length > shown && <button type="button" className="secondary" onClick={() => setShown(count => count + 25)}>Show more towns</button>}
         </>}
     </>}
-    {view === "condition" && <ConditionRankings state={state} />}
+    {view === "condition" && <ConditionRankings state="MA" />}
     {view === "participation" && <div role="status">
       {participation.error
           ? <p>Participation rankings are unavailable. Try switching views to reload.</p>
-          : participation.rows === null
+          : !regionalParticipation
             ? <p>Loading participation rankings…</p>
-            : participation.rows.length === 0
+            : regionalParticipation.length === 0
               ? <p>Participation rankings are unavailable. A town needs at least 10 eligible contributors over the last 90 days.</p>
               : <p>Ranked by distinct accepted contributions over the last 90 days.</p>}
     </div>}
-    {view === "participation" && participation.rows && participation.rows.length > 0 &&
+    {view === "participation" && regionalParticipation && regionalParticipation.length > 0 &&
       <ul className="town-city-directory">
-        {participation.rows.map(town => <li key={town.slug}>
-          <Link to={`/town-commons/${town.slug}`}>#{town.rank} {town.town}</Link>
+        {regionalParticipation.map(town => <li key={town.slug}>
+          <Link to={`/town-commons/${town.slug}`}>#{participationRanks.get(town.rank)} {town.town}</Link>
           <span>{town.contributions} accepted contributions · {town.contributors} contributors</span>
         </li>)}
       </ul>}
@@ -148,7 +148,7 @@ type Demography = {
   vintage: number; population: number; land_square_meters: number;
   population_data: { url: string } | null; area_data: { url: string } | null;
 };
-type Finance = { fiscal_year: number; status: "actual" | "adopted" | "recommended"; scope: string; spending_dollars: number; total_operating_dollars: number | null; source: { url: string } | null };
+type Finance = { fiscal_year: number; status: "actual" | "adopted" | "recommended"; scope: string; spending_dollars: number; total_operating_dollars: number | null; program_amounts: Record<string, number> | null; source: { url: string } | null };
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 export function TownDemographics({ id, reportCount }: { id: string; reportCount: number | null }) {
@@ -163,7 +163,7 @@ export function TownDemographics({ id, reportCount }: { id: string; reportCount:
       .then(({ data, error }) => {
         if (!request.signal.aborted) setData(error ? null : data as unknown as Demography | null);
       });
-    void supabase.from("municipal_public_works_finance").select("fiscal_year,status,scope,spending_dollars,total_operating_dollars,source:data_sources(url)")
+    void supabase.from("municipal_public_works_finance").select("fiscal_year,status,scope,spending_dollars,total_operating_dollars,program_amounts,source:data_sources(url)")
       .eq("municipality_id", id).order("fiscal_year", { ascending: false }).abortSignal(request.signal)
       .then(({ data, error }) => {
         if (!request.signal.aborted) setFinance(error ? null : data as unknown as Finance[]);
@@ -196,6 +196,9 @@ export function TownDemographics({ id, reportCount }: { id: string; reportCount:
         <strong>FY{row.fiscal_year} {row.status} · {dollars.format(row.spending_dollars)}</strong>
         <span>{row.scope}{row.source && <> · <a href={row.source.url}>Municipal source</a></>}</span>
         {row.total_operating_dollars && <span>{decimal.format(100 * row.spending_dollars / row.total_operating_dollars)}% of the {dollars.format(row.total_operating_dollars)} operating appropriation in the same source</span>}
+        {row.program_amounts && <details><summary>Selected public works programs</summary>
+          <dl>{Object.entries(row.program_amounts).map(([program, amount]) => <div key={program}><dt>{program}</dt><dd>{dollars.format(amount)}</dd></div>)}</dl>
+        </details>}
       </li>)}</ul>}
       {actual && data && data.population > 0 && <p>FY{actual.fiscal_year} actual per {data.vintage} estimated resident · {dollars.format(actual.spending_dollars / data.population)}</p>}
       {actual && prior && prior.spending_dollars > 0 && <p>FY{actual.fiscal_year} actual change from FY{prior.fiscal_year} · {decimal.format(100 * (actual.spending_dollars / prior.spending_dollars - 1))}%</p>}
