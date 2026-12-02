@@ -1,13 +1,16 @@
 import {test,expect} from '@playwright/test';
 
 test('homepage opens regional rankings and cities can be compared by three measures',async({page})=>{
- await page.route('**/rest/v1/rpc/town_activity_rankings?*', route => route.fulfill({ json: [
+ await page.route('**/rest/v1/rpc/town_activity_rankings?*', route => {
+  expect(route.request().postDataJSON()).toEqual({ p_state: 'MA' });
+  return route.fulfill({ json: [
   { name: 'Cambridge', slug: 'cambridge-test', reports: 5, verified_fixed: 4 },
   { name: 'Boston', slug: 'boston-test', reports: 10, verified_fixed: 2 },
   { name: 'Lexington', slug: 'lexington-test', reports: 0, verified_fixed: 0 },
- ] }));
- await page.route('**/rest/v1/rpc/public_index_condition_rankings', route => route.fulfill({ json: [] }));
- await page.route('**/rest/v1/rpc/reviewed_report_participation', route => route.fulfill({ json: [] }));
+  ] });
+ });
+ await page.route('**/rest/v1/rpc/public_index_condition_rankings', route => route.fulfill({ json: [{ slug: 'newark-nj-3401351000' }] }));
+ await page.route('**/rest/v1/rpc/reviewed_report_participation', route => route.fulfill({ json: [{ slug: 'newark-nj-3401351000' }] }));
  await page.route('**/rest/v1/rpc/town_commons_city_summaries',route=>route.fulfill({json:[
   {name:'Cambridge',slug:'cambridge-test',point:null,reports:5,verified_fixed:4},
   {name:'Boston',slug:'boston-test',point:null,reports:10,verified_fixed:2},
@@ -24,6 +27,7 @@ test('homepage opens regional rankings and cities can be compared by three measu
  await expect(rankings.getByRole('link',{name:'Cambridge'})).toHaveAttribute('href','#/town-commons/cambridge-test');
  await expect(rankings.getByRole('row').filter({hasText:'Cambridge'})).toContainText('80%');
  const index = page.getByRole('region', { name: 'Common Index' });
+ await expect(index.getByText(/participation in Massachusetts/)).toBeVisible();
  const reports = index.getByRole('tabpanel', { name: 'Reported activity' });
  await expect(reports.getByRole('listitem').filter({hasText:'Cambridge'})).toContainText('5 published');
  await expect(reports.getByRole('listitem').first()).toContainText('Boston');
