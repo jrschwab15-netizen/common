@@ -121,7 +121,7 @@ export default function CommonIndex() {
           {matches.length > shown && <button type="button" className="secondary" onClick={() => setShown(count => count + 25)}>Show more towns</button>}
         </>}
     </>}
-    {view === "condition" && <ConditionRankings />}
+    {view === "condition" && <ConditionRankings state={state} />}
     {view === "participation" && <div role="status">
       {participation.error
           ? <p>Participation rankings are unavailable. Try switching views to reload.</p>

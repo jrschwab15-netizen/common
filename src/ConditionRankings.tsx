@@ -40,7 +40,17 @@ function Coverage({ town }: { town: Condition }) {
     {" · "}{town.eligible_units ? `${town.covered_units} of ${town.eligible_units} units covered` : "Coverage unavailable"}</span>;
 }
 
-export function ConditionRankings() {
+export function ConditionRankings({ state }: { state: string }) {
+  const [version, setVersion] = useState("v1");
+  return <>
+    <label>Condition ranking version<select value={version} onChange={event => setVersion(event.target.value)}>
+      <option value="v1">Common Index v1</option><option value="v2">Common Index v2</option>
+    </select></label>
+    {version === "v2" ? <ConditionV2 key={state} state={state} /> : <ConditionV1 />}
+  </>;
+}
+
+function ConditionV1() {
   const { data, error, retry } = useConditions();
   const [search, setSearch] = useState("");
   if (error) return <><p role="alert">Condition rankings could not be loaded.</p><button type="button" className="secondary" onClick={retry}>Retry</button></>;
@@ -61,6 +71,35 @@ export function ConditionRankings() {
       <span>{labels[town.status]} · {town.score === null ? "Score unavailable" : `${town.score.toFixed(1)} / 100`}</span>
       <Coverage town={town} />
       {town.change_from_previous !== null && <span>Change from comparable snapshot {town.change_from_previous.toFixed(1)}</span>}
+    </li>)}</ul>
+  </>;
+}
+
+type V2 = { slug: string; town: string; score: number; place: number; window_end: string; method_version: string;
+  direct_score: number; population_score: number; spending_score: number; open_burden: number;
+  population_peers: number; spending_peers: number; spending_year: number; observed_units: number; eligible_units: number };
+
+function ConditionV2({ state }: { state: string }) {
+  const [rows, setRows] = useState<V2[] | null | undefined>();
+  useEffect(() => {
+    const request = new AbortController();
+    void supabase.rpc("public_index_v2_rankings", { p_state: state }).abortSignal(request.signal).then(({ data, error }) => {
+      if (!request.signal.aborted) setRows(error ? null : data as V2[]);
+    });
+    return () => request.abort();
+  }, [state]);
+  if (rows === undefined) return <p role="status">Loading Common Index v2…</p>;
+  if (rows === null) return <p role="status">Common Index v2 is unavailable.</p>;
+  if (!rows.length) return <p role="status">No towns meet the v2 evidence and comparable peer requirements. Eligible v1 scores appear in Common Index v1.</p>;
+  return <>
+    <p>Common Index v2 · Window through {rows[0].window_end} · Evidence method {rows[0].method_version}</p>
+    <p>Open cases per 1,000 residents count verified issues in observed units. The denominator reflects residents. Visitors and daytime demand are outside this measure.</p>
+    <ul className="town-city-directory">{rows.map(row => <li key={row.slug}>
+      <Link to={`/town-commons/${row.slug}`}>#{row.place} {row.town}</Link>
+      <strong>{row.score.toFixed(1)} / 100</strong>
+      <span>Direct outcomes {row.direct_score.toFixed(1)} · Population component {row.population_score.toFixed(1)} · Spending component {row.spending_score.toFixed(1)}</span>
+      <span>{row.open_burden.toFixed(2)} verified open cases per 1,000 residents · {row.observed_units} of {row.eligible_units} sample units observed</span>
+      <span>{row.population_peers} population peers · {row.spending_peers} spending peers · FY{row.spending_year} actuals</span>
     </li>)}</ul>
   </>;
 }

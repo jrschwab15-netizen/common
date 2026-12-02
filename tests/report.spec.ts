@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 test("home stays public, guest reporting works, and emergency stops photos", async ({
   page,
 }) => {
+  await page.route("https://maps.googleapis.com/**", route => route.abort());
+  await page.route("**/rest/v1/issues?*", route => route.fulfill({ json: [] }));
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: /A public record/ }),
