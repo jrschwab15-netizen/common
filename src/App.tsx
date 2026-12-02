@@ -1454,6 +1454,7 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
   const action = params.get("action");
   const [checkBusy, setCheckBusy] = useState(false);
   const [checkNote, setCheckNote] = useState("");
+  const [checkPhoto, setCheckPhoto] = useState<File | null>(null);
   const [data, D] = useState<{
       issue: Issue & { town?: { slug: string; name: string } | null };
       events: {
@@ -1546,6 +1547,8 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
           </p>
           {!signedIn ? <p><Link to={`/auth/member?${new URLSearchParams({ return: `/issues/${publicId}${action === "fixed" || action === "still-there" ? `?action=${action}` : ""}` })}`}>Sign in to submit a check</Link></p> : <>
           <label>Observation note for the reviewer (optional)<textarea value={checkNote} onChange={event => setCheckNote(event.target.value)} maxLength={500} disabled={checkBusy || Boolean(notice)} /></label>
+          <label>Recent photo for the reviewer (optional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setCheckPhoto(event.target.files?.[0] ?? null)} disabled={checkBusy || Boolean(notice)} /></label>
+          <p>Only add a photo if you can take it safely. Avoid faces, license plates, and private property.</p>
           <div className="actions">
             {[true, false].map((answer) => (
               <button
@@ -1557,11 +1560,17 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
                   setCheckBusy(true);
                   E("");
                   try {
-                    await api("community-check", {
-                      public_id: publicId,
-                      answer,
-                      note: checkNote.trim(),
-                    });
+                    const check = { public_id: publicId, answer, note: checkNote.trim() };
+                    if (checkPhoto && publicId) {
+                      await validatePhoto(checkPhoto);
+                      const form = new FormData();
+                      form.set("action", "community-check");
+                      form.set("public_id", publicId);
+                      form.set("answer", String(answer));
+                      form.set("note", check.note);
+                      form.set("photo", checkPhoto);
+                      await api("community-check", form);
+                    } else await api("community-check", check);
                     N(
                       "Your check is pending evidence review. The case status has not changed.",
                     );

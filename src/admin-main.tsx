@@ -33,7 +33,8 @@ const adminViews = [
 ];
 
 function AdminWorkspace() {
-  const [tab, selectTab] = useState(0);
+  const [tab, selectTab] = useState(() => new URLSearchParams(window.location.search).has("verification")
+    ? adminViews.findIndex(view => view.View === AdminVerifications) : 0);
   const { View } = adminViews[tab];
   return <>
     <nav className="page filters" aria-label="Admin navigation">
