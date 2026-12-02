@@ -9,6 +9,9 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await expect(
     page.getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "See how your town ranks" })).toHaveAttribute("href", "#/town-commons");
+  await expect(page.getByRole("link", { name: "View weekly challenge" })).toHaveAttribute("href", "#/challenges");
+  await expect(page.getByRole("link", { name: "My Impact", exact: true })).toHaveAttribute("href", "#/auth/member?return=%2Fmy-reports");
   await page.getByRole("link", { name: "Quick Report", exact: true }).first().click();
   await expect(
     page.getByRole("button", { name: "Continue as guest" }),
