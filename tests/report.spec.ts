@@ -2,6 +2,8 @@ import { test, expect } from "@playwright/test";
 test("home stays public, guest reporting works, and emergency stops photos", async ({
   page,
 }) => {
+  await page.route("https://maps.googleapis.com/**", route => route.abort());
+  await page.route("**/rest/v1/issues?*", route => route.fulfill({ json: [] }));
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: /A public record/ }),
@@ -9,6 +11,9 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await expect(
     page.getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "See how your town ranks" })).toHaveAttribute("href", "#/town-commons");
+  await expect(page.getByRole("link", { name: "View weekly challenge" })).toHaveAttribute("href", "#/challenges");
+  await expect(page.getByRole("link", { name: "My Impact", exact: true })).toHaveAttribute("href", "#/auth/member?return=%2Fmy-reports");
   await page.getByRole("link", { name: "Quick Report", exact: true }).first().click();
   await expect(
     page.getByRole("button", { name: "Continue as guest" }),

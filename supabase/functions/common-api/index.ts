@@ -155,6 +155,10 @@ Deno.serve(async req=>{
   if(!['structured','positive'].includes(mode))fail('Choose a supported observation type.');
   if(mode==='positive'&&[b.cleanliness,b.maintenance,b.access].some(value=>value==='concern'))
     fail('Use a structured assessment when you observed a concern.');
+  const rubric = new Map([['good',100],['minor',75],['moderate',50],['significant',25],['severe',0]]);
+  const earlyScore = b.early_condition == null || b.early_condition === '' ? null : rubric.get(b.early_condition);
+  if(earlyScore===undefined || (earlyScore!==null && (mode!=='structured'||!b.sampling_unit_id)))
+    fail('Choose a supported condition rating for a scheduled assessment.');
   await limited(`assessment:${userId??network}:${Math.floor(Date.now()/3600000)}`,10,3600);
   const token=await receiptToken('assessment:'+b.idempotency_key);
   const receiptHash=await hash(token);
@@ -181,14 +185,14 @@ Deno.serve(async req=>{
   }
   const fields={idempotency_key:b.idempotency_key,user_id:userId,municipality_id:town.id,
     place_name:sampledUnit?.name??b.place_name.trim(),place_type:sampledUnit?.place_type??b.place_type,
-    sampling_unit_id:sampledUnit?.id??null,linked_issue_id:linkedIssue,assessment_mode:mode,cleanliness:b.cleanliness,maintenance:b.maintenance,access:b.access,receipt_hash:receiptHash};
+    sampling_unit_id:sampledUnit?.id??null,linked_issue_id:linkedIssue,assessment_mode:mode,cleanliness:b.cleanliness,maintenance:b.maintenance,access:b.access,early_condition_score:earlyScore,receipt_hash:receiptHash};
   const {data,error}=await db.from('public_space_assessments').insert(fields).select('id').single();
   if(!error)return send({id:data.id,token,state:'pending_review'},201);
   if(error.code==='23505'){
-    const prior=await db.from('public_space_assessments').select('id,user_id,municipality_id,place_name,place_type,cleanliness,maintenance,access,review_state,sampling_unit_id,assessment_mode,linked_issue_id')
+    const prior=await db.from('public_space_assessments').select('id,user_id,municipality_id,place_name,place_type,cleanliness,maintenance,access,review_state,sampling_unit_id,assessment_mode,linked_issue_id,early_condition_score')
       .eq('idempotency_key',b.idempotency_key).eq('receipt_hash',receiptHash).maybeSingle();
     if(prior.error)fail('Could not check the assessment. Please retry.',503);
-    if(prior.data&&(['user_id','municipality_id','place_name','place_type','cleanliness','maintenance','access','sampling_unit_id','assessment_mode','linked_issue_id'] as const)
+    if(prior.data&&(['user_id','municipality_id','place_name','place_type','cleanliness','maintenance','access','sampling_unit_id','assessment_mode','linked_issue_id','early_condition_score'] as const)
       .every(key=>prior.data?.[key]===fields[key]))return send({id:prior.data.id,token,state:prior.data.review_state});
     fail('The assessment has already been submitted with different details.',409);
   }
@@ -289,13 +293,27 @@ Deno.serve(async req=>{
  }
  if(b.action==='issue'){
  if(!uuid(b.public_id))fail('Issue not found.',404);const{data:issue}=await db.from('issues').select('id,public_id,title,category,public_location,public_note,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at,town:municipalities(slug,name)').eq('public_id',b.public_id).eq('publication_status','published').or('geo_status.eq.reported_unverified,and(geo_status.eq.eligible_verified,media_approved.eq.true)').maybeSingle();if(!issue)fail('Issue not found or not public.',404);
- const{data:events}=await db.from('issue_events').select('id,created_at,public_summary,evidence_type').eq('issue_id',issue.id).eq('public_visible',true).order('created_at');const{data:media}=await db.from('media').select('derivative_path').eq('issue_id',issue.id).eq('privacy_status','approved').not('derivative_path','is',null);const photos:string[]=[];for(const m of media||[]){const{data}=await db.storage.from('approved').createSignedUrl(m.derivative_path,300);if(data)photos.push(data.signedUrl);}return send({issue,events:events||[],photos});
+ const [history,media,observation,check] = await Promise.all([
+   db.from('issue_events').select('id,created_at,public_summary,evidence_type').eq('issue_id',issue.id).eq('public_visible',true).order('created_at'),
+   db.from('media').select('derivative_path').eq('issue_id',issue.id).eq('privacy_status','approved').not('derivative_path','is',null),
+   db.from('index_issue_events').select('occurred_at,severity').eq('issue_id',issue.id).in('kind',['verified_open','verified_reopened']).is('invalidated_at',null).order('occurred_at',{ascending:false}).limit(1).maybeSingle(),
+   db.from('community_checks').select('created_at').eq('issue_id',issue.id).eq('review_status','accepted').order('created_at',{ascending:false}).limit(1).maybeSingle(),
+ ]);
+ const photos:string[]=[];
+ for(const m of media.data||[]){const{data}=await db.storage.from('approved').createSignedUrl(m.derivative_path,300);if(data)photos.push(data.signedUrl);}
+ const recent=observation.error||check.error ? null : Math.max(Date.parse(issue.first_reported_at),
+   observation.data ? Date.parse(observation.data.occurred_at) : 0,check.data ? Date.parse(check.data.created_at) : 0);
+ const unresolved=issue.maintenance_status!=='verified_fixed';
+ const warning=unresolved&&observation.data&&['high','critical_non_emergency'].includes(observation.data.severity)
+   ? { observed_at:observation.data.occurred_at } : null;
+ return send({issue,events:history.data||[],photos,warning,
+   needs_followup:unresolved&&recent!==null&&Date.now()-recent>7*86400000});
  }
  if(b.action==='community-check'){
   const uid=requireUser();
-  if(!uuid(b.public_id)||typeof b.answer!=='boolean')fail('Invalid check.');
+  if(!uuid(b.public_id)||typeof b.answer!=='boolean'||(b.note!=null&&(typeof b.note!=='string'||b.note.length>500)))fail('Invalid check.');
   await limited(`checks:${uid}`,12,86400);
-  const {error}=await db.rpc('submit_independent_check',{p_public_id:b.public_id,p_user:uid,p_answer:b.answer});
+  const {error}=await db.rpc('submit_independent_check_with_note',{p_public_id:b.public_id,p_user:uid,p_answer:b.answer,p_note:b.note??null});
   if(error?.code==='23505')fail('You have already submitted this check for the current case phase.',409);
   if(error?.code==='42501')fail('You cannot verify a report you submitted.',403);
   if(error)fail('Could not save this check.',409);

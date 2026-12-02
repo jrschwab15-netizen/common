@@ -8,6 +8,7 @@ export function IssueFollow({ publicId, signedIn }: { publicId: string; signedIn
   const [following, setFollowing] = useState<boolean | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     if (!signedIn) return;
@@ -20,21 +21,26 @@ export function IssueFollow({ publicId, signedIn }: { publicId: string; signedIn
     return () => { active = false; };
   }, [publicId, signedIn]);
 
-  if (!signedIn) return <p><Link to="/auth/member">Sign in to follow this issue</Link></p>;
+  if (!signedIn) return <p><Link to={`/auth/member?${new URLSearchParams({ return: `/issues/${publicId}?action=follow` })}`}>Sign in to follow this issue</Link></p>;
 
   async function toggle() {
     if (busy || following === null) return;
     setBusy(true);
     setError("");
+    setNotice("");
     try {
       const { data, error } = await supabase.rpc("set_issue_follow", { p_public_id: publicId, p_follow: !following });
       if (error) setError("Could not update follow status.");
-      else setFollowing(data);
+      else {
+        setFollowing(data);
+        setNotice(data ? "You’re following this issue." : "You’ve unfollowed this issue.");
+      }
     } finally { setBusy(false); }
   }
 
   return <>
     {error && <p role="alert">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
     {following !== null && <button className="secondary" type="button" disabled={busy} onClick={() => void toggle()}>
       {following ? "Unfollow issue" : "Follow issue updates"}
     </button>}

@@ -4,6 +4,7 @@ import TownOutcomeMetrics from "./TownOutcomeMetrics";
 import ReportCorrection from "./ReportCorrection";
 import PublicPlaceProfile, { TownVerifiedPlaces, FollowedPlaces } from "./VerifiedPlaces";
 import { IssueFollow, FollowedIssues } from "./IssueFollows";
+import { ReportActions } from "./ReportActions";
 import MemberReferral from "./MemberReferral";
 import CommunityChallenge from "./CommunityChallenge";
 import { AccountMenu, MemberAccount, MemberOverview } from "./MemberAccount";
@@ -17,7 +18,7 @@ import ApprovedHome from "./ApprovedHome";
 import CityMap from "./CityMap";
 import CitySnapshot from "./CitySnapshot";
 import CityStatistics from "./CityStatistics";
-import CommonIndex, { TownIndexStatus } from "./CommonIndex";
+import CommonIndex, { TownDemographics, TownIndexStatus } from "./CommonIndex";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Link,
@@ -187,6 +188,13 @@ function Home({ session }: { session: Session | null }) {
         <Link className="secondary" to="/town-commons">Explore Town Commons</Link>
       </div>
     </section>
+    <section className="home-town-bar" aria-label="Earn points and help your town">
+      <div className="home-town-inner">
+        <div><h2>Earn Common Points</h2><p>Earn points for eligible reports and independent checks after review.</p><Link to={session ? "/my-reports" : "/auth/member?return=%2Fmy-reports"}>My Impact</Link></div>
+        <div><h2>This week’s challenge</h2><Link to="/challenges">View weekly challenge</Link></div>
+        <div><Link to="/town-commons">See how your town ranks</Link><br /><Link to="/town-commons?reports=1">Help verify nearby reports</Link></div>
+      </div>
+    </section>
     <ApprovedHome />
   </>;
 }
@@ -262,13 +270,13 @@ async function publishedIssues(signal: AbortSignal, municipalityId?: string) {
 const incompleteReports = "Published reports could not be fully loaded. Map and counts may be incomplete.";
 
 function TownCommonsPage() {
+  const [params] = useSearchParams();
   const [issues, setIssues] = useState<Issue[] | null>(null);
   const [citySummaries, setCitySummaries] = useState<MapCity[] | null>(null);
-  const [reportsError, setReportsError] = useState(false);
   const cities = citySummaries ?? [];
   const [litterComplete, setLitterComplete] = useState(false);
   const [error, setError] = useState("");
-  const [showReports, setShowReports] = useState(false);
+  const [showReports, setShowReports] = useState(params.get("reports") === "1");
   useEffect(() => {
     const request = new AbortController();
     void Promise.all([
@@ -277,7 +285,6 @@ function TownCommonsPage() {
     ]).then(([{ issues, incomplete }, summaries]) => {
       if (request.signal.aborted) return;
       setCitySummaries(summaries.data);
-      setReportsError(Boolean(summaries.error));
       setLitterComplete(!incomplete);
       setIssues(issues);
       if (summaries.error) setError("City markers could not be loaded. You can still search for a town or browse reports below.");
@@ -302,7 +309,7 @@ function TownCommonsPage() {
       <Search />
     </div>
     <ErrorNotice error={error} />
-    <CommonIndex cities={citySummaries} reportsError={reportsError} />
+    <CommonIndex />
     {issues ? <>
       <CityStatistics cities={cities} openLitterByCity={openLitterByCity} litterComplete={litterComplete} />
       <CityMap name="Town Commons" issues={issues} cities={cities} />
@@ -315,7 +322,7 @@ function TownCommonsPage() {
           </li>)}
         </ul>
       </details>}
-      {issues.length > 0 && <details className="city-coverage-details" onToggle={(event) => setShowReports(event.currentTarget.open)}>
+      {issues.length > 0 && <details className="city-coverage-details" open={showReports} onToggle={(event) => setShowReports(event.currentTarget.open)}>
         <summary>Browse published reports</summary>
         {showReports && <IssueList issues={issues} />}
       </details>}
@@ -397,7 +404,8 @@ function PlacePage() {
       <ErrorNotice error={error} />
       <CityMap name={p.name} state={placeStateName(p.slug)} boundary={p.boundary} issues={filteredIssues}
         summary={<CitySnapshot name={p.name} state={placeStateName(p.slug)} reports={issues.length} fixed={fixed} profile />} />
-      <TownIndexStatus slug={p.slug} reportCount={reportsComplete ? issues.length : null} />
+      <TownIndexStatus slug={p.slug} reportCount={reportsComplete ? issues.length : null} fixed={fixed} lastReport={issues[0]?.first_reported_at} />
+      <TownDemographics key={p.id} id={p.id} reportCount={reportsComplete ? issues.length : null} />
       <TownOutcomeMetrics key={p.slug} town={p.slug} />
       <TownVerifiedPlaces key={p.slug} slug={p.slug} />
       <Link className="secondary" to={`/town-commons/${p.slug}/assess?town=${encodeURIComponent(p.name)}`}>Assess a public space</Link>
@@ -426,7 +434,7 @@ function PlacePage() {
           </select>
         </label>
       </div>
-      {issues.length === 0 ? (
+      {!reportsComplete && issues.length === 0 ? <p role="status">Published reports are unavailable.</p> : issues.length === 0 ? (
         <div className="empty">
           <h3>No Common reports yet</h3>
           <p>
@@ -478,12 +486,12 @@ function IssueList({ issues }: { issues: Issue[] }) {
 }
 function IssueCard({ issue: i, photo }: { issue: Issue; photo?: string }) {
   return (
-    <Link className="issue-card public-issue-card" to={`/issues/${i.public_id}`}>
+    <article className="issue-card public-issue-card">
       <div className="public-issue-content">
         {photo && <img className="public-issue-thumbnail" src={photo} alt={`Report photo for ${i.title}`} loading="lazy" decoding="async" />}
         <div>
           <span className="eyebrow">{i.category}</span>
-          <h3>{i.title}</h3>
+          <h3><Link to={`/issues/${i.public_id}`}>{i.title}</Link></h3>
           <p>{i.public_location}</p>
           {i.public_note && <p className="public-issue-note">{i.public_note}</p>}
         </div>
@@ -503,7 +511,8 @@ function IssueCard({ issue: i, photo }: { issue: Issue; photo?: string }) {
             : i.maintenance_status.replaceAll("_", " ")}
         </p>
       </div>
-    </Link>
+      <ReportActions publicId={i.public_id} />
+    </article>
   );
 }
 type Draft = {
@@ -1158,6 +1167,9 @@ function AuthPage({ session }: { session: Session | null }) {
   const [name, setName] = useState("");
   const [password, P] = useState("");
   const [params] = useSearchParams();
+  const requestedReturn = params.get("return");
+  const returnPath = requestedReturn && /^\/(?:issues\/[\da-f-]+(?:\?action=(?:fixed|still-there|follow))?|my-reports|challenges)$/i.test(requestedReturn)
+    ? requestedReturn : null;
   const referral = params.get("ref");
   const [mode, M] = useState<"signin" | "signup" | "forgot">(referral ? "signup" : "signin");
   const [message, N] = useState("");
@@ -1176,7 +1188,7 @@ function AuthPage({ session }: { session: Session | null }) {
         }
         const draft = await get("common-draft");
         if (live)
-          navigate(claim ? "/my-reports" : draft ? "/report" : "/", {
+          navigate(claim ? "/my-reports" : returnPath ?? (draft ? "/report" : "/"), {
             replace: true,
           });
       } catch (e) {
@@ -1186,7 +1198,7 @@ function AuthPage({ session }: { session: Session | null }) {
     return () => {
       live = false;
     };
-  }, [session]);
+  }, [session, returnPath]);
   return <section className="page narrow">
     <h1>{mode === "signup" ? "Create your Common account" : mode === "forgot" ? "Reset your password" : "Sign in to Common"}</h1>
     <ErrorNotice error={error} />
@@ -1438,6 +1450,10 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
 function IssuePage({ signedIn }: { signedIn: boolean }) {
   const { publicId } = useParams();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const action = params.get("action");
+  const [checkBusy, setCheckBusy] = useState(false);
+  const [checkNote, setCheckNote] = useState("");
   const [data, D] = useState<{
       issue: Issue & { town?: { slug: string; name: string } | null };
       events: {
@@ -1447,6 +1463,8 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
         evidence_type: string;
       }[];
       photos: string[];
+      warning?: { observed_at: string } | null;
+      needs_followup?: boolean;
     } | null>(null),
     [error, E] = useState(""),
     [notice, N] = useState("");
@@ -1470,6 +1488,8 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
           <div className="eyebrow">THE PUBLIC RECORD</div>
           <h1>{data.issue.title}</h1>
           <p>{data.issue.public_location}</p>
+          {data.warning && <p className="notice"><strong>Reviewed safety concern.</strong> Last documented {new Date(data.warning.observed_at).toLocaleDateString()}. Stay clear of the hazard. Call 911 if there is immediate danger.</p>}
+          {data.needs_followup && <p className="notice"><strong>Needs follow-up.</strong> If you are nearby and can check from a safe public spot, submit an independent observation below.</p>}
           {data.photos.map((url, i) => (
             <img
               className="photo-preview"
@@ -1520,34 +1540,40 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
           {publicId && <IssueAuthorityContacts key={publicId} publicId={publicId} />}
           {publicId && <IssueFollow key={publicId} publicId={publicId} signedIn={signedIn} />}
           {publicId && data.issue.town && <p><Link to={`/town-commons/${data.issue.town.slug}/assess?town=${encodeURIComponent(data.issue.town.name)}&issue=${encodeURIComponent(publicId)}`}>Add a linked assessment</Link></p>}
-          <h2>Was this fixed?</h2>
+          <h2>{action === "fixed" ? "Mark as fixed" : action === "still-there" ? "Confirm this issue is still there" : "Check this report"}</h2>
           <p>
-            One answer never instantly closes or reopens a case. Sign-in is
-            required to submit evidence for review.
+            Common reviews independent checks before it updates the report’s maintenance status.
           </p>
+          {!signedIn ? <p><Link to={`/auth/member?${new URLSearchParams({ return: `/issues/${publicId}${action === "fixed" || action === "still-there" ? `?action=${action}` : ""}` })}`}>Sign in to submit a check</Link></p> : <>
+          <label>Observation note for the reviewer (optional)<textarea value={checkNote} onChange={event => setCheckNote(event.target.value)} maxLength={500} disabled={checkBusy || Boolean(notice)} /></label>
           <div className="actions">
             {[true, false].map((answer) => (
               <button
                 className="secondary"
                 key={String(answer)}
+                disabled={checkBusy || Boolean(notice)}
                 onClick={async () => {
+                  if (checkBusy) return;
+                  setCheckBusy(true);
+                  E("");
                   try {
                     await api("community-check", {
                       public_id: publicId,
                       answer,
+                      note: checkNote.trim(),
                     });
                     N(
                       "Your check is pending evidence review. The case status has not changed.",
                     );
                   } catch (e) {
                     E((e as Error).message);
-                  }
+                  } finally { setCheckBusy(false); }
                 }}
               >
-                {answer ? "Yes, fixed" : "No, still there"}
+                {answer ? "Mark as fixed" : "Still there"}
               </button>
             ))}
-          </div>
+          </div></>}
           <p role="status">{notice}</p>
           <p className="notice">
             Stay safe. Do not enter roads or approach electrical hazards to
@@ -1568,6 +1594,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
       "New reports can publish an approximate issue location and a category. With your consent, Common publishes your photo and any description when you submit. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
       "Common Index condition scores use a 90-day window and five components: observed condition (40%), verified resolution (25%), severity and age (15%), recurrence prevention (10%), and observed accessibility (10%). Publication requires approved methods and sampling frames, geographic coverage, and independent evidence.",
+      "Common Index v2 weights observed condition at 30%, verified resolution at 20%, severity and age at 10%, recurrence at 5%, and accessibility at 10%. A relative verified-open burden measure contributes 15% and a comparable actual maintenance spending measure contributes 10%. The two measures require at least ten like-for-like peers each and approved v1 evidence. Population and density limit the peer comparison. The spending component measures direct performance relative to the peer median with an adjustment for relative spending. These weights and adjustments are initial product hypotheses.",
       "Participation rankings use distinct accepted contribution events over the same 90-day window and require at least 10 eligible contributors per town. Published report counts and verified-fix rates describe cases on Common.",
       "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. New Jersey and North Carolina boundaries come from the U.S. Census Bureau’s TIGERweb service. Alias results appear only after a source-supported import.",
     ],

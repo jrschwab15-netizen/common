@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { adminSupabase } from "./admin-auth";
 
-type Check = { id: string; public_id: string; title: string; answer: boolean; state: "pending" | "accepted" };
+type Check = { id: string; public_id: string; title: string; answer: boolean; state: "pending" | "accepted"; note: string; reopening: boolean };
 
 export default function AdminVerifications() {
   const [checks, setChecks] = useState<Check[] | null>(null);
@@ -9,10 +9,11 @@ export default function AdminVerifications() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [version, reload] = useState(0);
+  const [filter, setFilter] = useState("pending");
 
   useEffect(() => {
     let current = true;
-    void adminSupabase.rpc("verification_review_queue").then(({ data, error }) => {
+    void adminSupabase.rpc("verification_review_queue_with_notes").then(({ data, error }) => {
       if (!current) return;
       if (error) setError("Could not load the verification queue.");
       else setChecks(data);
@@ -40,16 +41,24 @@ export default function AdminVerifications() {
     } finally { setBusy(false); }
   }
 
+  const visible = checks?.filter(check => filter === "all" || (check.state === "pending" &&
+    (filter === "pending" || (filter === "fixes" ? check.answer : check.reopening))));
+
   return <section className="page">
     <h1>Independent verifications</h1>
     <p>Review evidence from other contributors before granting points or marking a fix verified.</p>
     {error && <p role="alert">{error}</p>}
     {message && <p role="status">{message}</p>}
     {!checks && !error && <p role="status">Loading checks…</p>}
-    {checks?.length === 0 && <p>No checks to review.</p>}
-    {checks?.map(check => <article className="issue-card" key={check.id}>
+    <label>Filter checks <select value={filter} onChange={event => setFilter(event.target.value)}>
+      <option value="pending">All pending checks</option><option value="fixes">Pending fixes</option>
+      <option value="reopen">Pending reopening evidence</option><option value="all">Pending and accepted checks</option>
+    </select></label>
+    {visible?.length === 0 && <p>No checks match this filter.</p>}
+    {visible?.map(check => <article className="issue-card" key={check.id}>
       <h2>{check.title}</h2>
       <p>{check.answer ? "Contributor observed a fix" : "Contributor observed the issue still present"} · {check.state}</p>
+      {check.note && <p>{check.note}</p>}
       <a href={`/#/issues/${check.public_id}`} target="_blank" rel="noreferrer">Open public issue (new tab)</a>
       <form key={check.state} onSubmit={event => void review(event, check)}>
         <label>Review decision<select name="decision" required defaultValue="">

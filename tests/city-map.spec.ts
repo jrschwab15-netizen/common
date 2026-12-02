@@ -1,6 +1,11 @@
 import {test,expect} from '@playwright/test';
 
 test('homepage opens regional rankings and cities can be compared by three measures',async({page})=>{
+ await page.route('**/rest/v1/rpc/town_activity_rankings?*', route => route.fulfill({ json: [
+  { name: 'Cambridge', slug: 'cambridge-test', reports: 5, verified_fixed: 4 },
+  { name: 'Boston', slug: 'boston-test', reports: 10, verified_fixed: 2 },
+  { name: 'Lexington', slug: 'lexington-test', reports: 0, verified_fixed: 0 },
+ ] }));
  await page.route('**/rest/v1/rpc/public_index_condition_rankings', route => route.fulfill({ json: [] }));
  await page.route('**/rest/v1/rpc/reviewed_report_participation', route => route.fulfill({ json: [] }));
  await page.route('**/rest/v1/rpc/town_commons_city_summaries',route=>route.fulfill({json:[
@@ -19,10 +24,15 @@ test('homepage opens regional rankings and cities can be compared by three measu
  await expect(rankings.getByRole('link',{name:'Cambridge'})).toHaveAttribute('href','#/town-commons/cambridge-test');
  await expect(rankings.getByRole('row').filter({hasText:'Cambridge'})).toContainText('80%');
  const index = page.getByRole('region', { name: 'Common Index' });
- const reports = index.getByRole('tabpanel', { name: 'Reports' });
- await expect(reports.getByRole('listitem').filter({hasText:'Cambridge'})).toContainText('5 published reports');
+ const reports = index.getByRole('tabpanel', { name: 'Reported activity' });
+ await expect(reports.getByRole('listitem').filter({hasText:'Cambridge'})).toContainText('5 published');
  await expect(reports.getByRole('listitem').first()).toContainText('Boston');
- await index.getByRole('tab',{name:'Reports'}).focus();
+ await reports.getByRole('searchbox', { name: 'Find a town' }).fill('Lexington');
+ await expect(reports.getByRole('listitem')).toContainText('0 published');
+ await reports.getByRole('searchbox', { name: 'Find a town' }).clear();
+ await reports.getByRole('combobox', { name: 'Rank by' }).selectOption('rate');
+ await expect(reports.getByRole('listitem').first()).toContainText('#1 Cambridge');
+ await index.getByRole('tab',{name:'Reported activity'}).focus();
  await page.keyboard.press('ArrowRight');
  await expect(index.getByRole('tab',{name:'Condition',selected:true})).toBeFocused();
  await expect(index.getByRole('status')).toContainText('Not enough verified observations');
@@ -110,6 +120,7 @@ test('city map shows published locations, synchronized filters, and concentratio
  await expect(page.locator('.category-counts')).not.toContainText('Litter');
  await page.locator('.city-issue-pin').click();
  await expect(page.locator('.city-selected-case')).toContainText('Broken sidewalk');
+ await expect(page.locator('.map-report-preview').getByRole('link', { name: 'Mark as fixed' })).toHaveAttribute('href', '#/issues/case-1?action=fixed');
  await expect(page.locator('.map-report-preview').getByRole('img',{name:'Report photo for Broken sidewalk'})).toBeVisible();
  await expect(page.locator('.map-preview-connector')).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);

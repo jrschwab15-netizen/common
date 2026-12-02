@@ -2166,3 +2166,13 @@ footer > small {
   .member-overview-inner { grid-template-columns: 1fr; gap: 12px; }
   .home-town-inner .town-search input { font-size: .875rem; }
 }
+.report-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem 1rem;
+}
+
+.report-card-actions a {
+  padding-block: .25rem;
+  text-decoration: underline;
+}

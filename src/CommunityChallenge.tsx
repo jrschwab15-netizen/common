@@ -43,9 +43,13 @@ export default function CommunityChallenge({ signedIn }: { signedIn: boolean }) 
       <h3>{week.title}</h3>
       <p>Week of <time dateTime={week.week_start}>{week.week_start}</time> · {week.reward} Common Points</p>
       <p>Join first, then contribute {week.goal} distinct reports, independent confirmations, positive observations, or structured assessments that pass review. The week follows the Massachusetts local calendar.</p>
-      {week.joined ? <p role="status">{week.completed ? "Challenge complete." : `${Math.min(week.progress, week.goal)} of ${week.goal} qualifying contributions.`}</p>
+      {week.joined ? <>
+        <p role="status">{week.completed ? `Challenge complete. You earned ${week.reward} Common Points.` : `${Math.min(week.progress, week.goal)} of ${week.goal} approved contributions.`}</p>
+        <progress aria-label="Approved challenge contributions" value={Math.min(week.progress, week.goal)} max={week.goal} />
+        {!week.completed && <p><Link to="/report">Make a contribution</Link></p>}
+      </>
         : signedIn ? <button type="button" disabled={busy} onClick={() => void join()}>Join challenge</button>
-          : <Link to="/auth/member">Sign in to join</Link>}
+          : <Link to="/auth/member?return=%2Fchallenges">Sign in to join</Link>}
     </>}
   </section>;
 }
