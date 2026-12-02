@@ -63,18 +63,6 @@ Deno.serve(async req=>{
  if(Number(req.headers.get('content-length')||0)>20000)fail('Request too large.',413);
  const raw=await req.text();if(raw.length>20000)fail('Request too large.',413);const b=JSON.parse(raw);if(!b||typeof b.action!=='string')fail('Invalid action.');
  const network=await hash(`${service}:${req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown'}`);await limited(`network:${network}:${Math.floor(Date.now()/3600000)}`,120,3600);
- if(b.action==='publish-acknowledged-details'){
-  if(req.headers.get('authorization')!==`Bearer ${service}`)fail('Action not available.',404);
-  if(!uuid(b.id))fail('Report unavailable.',404);
-  const {data:record,error}=await db.from('submissions').select('*').eq('id',b.id)
-   .eq('status','accepted').not('photo_use_acknowledged_at','is',null).maybeSingle();
-  if(error)fail('Could not load the report.',503);
-  if(!record)fail('Report unavailable.',404);
-  const publicCase=await publishedCase(record.issue_id);
-  if(publicCase?.geo_status!=='reported_unverified')fail('Report unavailable.',404);
-  if(!publicCase.public_details)await publishConsentedDetails(record);
-  return send({public_case:await publishedCase(record.issue_id)});
- }
  let userId:string|null=null;const bearer=req.headers.get('authorization');if(bearer){const{data,error}=await db.auth.getUser(bearer.replace(/^Bearer /i,''));if(error||!data.user)fail('Please sign in again.',401);userId=data.user.id;}
  const requireUser=()=>{if(!userId)fail('Sign in is required.',401);return userId!;};
  if(b.action==='delete-account'){
