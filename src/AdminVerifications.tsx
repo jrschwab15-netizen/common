@@ -9,7 +9,8 @@ export default function AdminVerifications() {
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [version, reload] = useState(0);
-  const [filter, setFilter] = useState("pending");
+  const reference = new URLSearchParams(window.location.search).get("verification");
+  const [filter, setFilter] = useState(reference ? "reference" : "pending");
   const [photo, setPhoto] = useState<{ id: string; url: string } | null>(null);
 
   useEffect(() => {
@@ -30,7 +31,10 @@ export default function AdminVerifications() {
     setMessage("");
     const data = new FormData(event.currentTarget);
     try {
-      const { error } = await adminSupabase.rpc("review_independent_check", {
+      const usePrivatePhoto = data.get("decision") === "accepted" && data.get("private-evidence") === "on";
+      const { error } = usePrivatePhoto
+        ? await adminSupabase.rpc("accept_independent_check_with_private_photo", { p_check: check.id, p_reason: data.get("reason") })
+        : await adminSupabase.rpc("review_independent_check", {
         p_check: check.id, p_decision: data.get("decision"), p_reason: data.get("reason"),
         p_source: data.get("source") || null,
       });
@@ -43,7 +47,7 @@ export default function AdminVerifications() {
     } finally { setBusy(false); }
   }
 
-  const visible = checks?.filter(check => filter === "all" || (check.state === "pending" &&
+  const visible = checks?.filter(check => filter === "reference" ? check.id === reference : filter === "all" || (check.state === "pending" &&
     (filter === "pending" || (filter === "fixes" ? check.answer : check.reopening))));
 
   return <section className="page">
@@ -53,6 +57,7 @@ export default function AdminVerifications() {
     {message && <p role="status">{message}</p>}
     {!checks && !error && <p role="status">Loading checks…</p>}
     <label>Filter checks <select value={filter} onChange={event => setFilter(event.target.value)}>
+      {reference && <option value="reference">Linked evidence review</option>}
       <option value="pending">All pending checks</option><option value="fixes">Pending fixes</option>
       <option value="reopen">Pending reopening evidence</option><option value="all">Pending and accepted checks</option>
     </select></label>
@@ -82,7 +87,10 @@ export default function AdminVerifications() {
           {check.state === "pending" && <option value="accepted">Accept</option>}
           <option value="rejected">{check.state === "accepted" ? "Revoke verification reward" : "Decline"}</option>
         </select></label>
-        {check.state === "pending" && <label>Evidence source (required for acceptance)<input type="url" name="source" maxLength={1000} /></label>}
+        {check.state === "pending" && <>
+          <label>Evidence source URL<input type="url" name="source" maxLength={1000} /></label>
+          {photo?.id === check.id && <label><input type="checkbox" name="private-evidence" /> I reviewed the private photo and am using it as the evidence source</label>}
+        </>}
         <label>Review reason<textarea name="reason" maxLength={500} required /></label>
         <button type="submit" disabled={busy}>Save decision</button>
       </form>

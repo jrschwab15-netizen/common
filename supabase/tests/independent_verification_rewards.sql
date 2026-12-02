@@ -46,7 +46,7 @@ begin
   if not public.can_review_verification_photo(fix) or not exists(select from public.verification_review_queue_with_evidence()
     where id=fix and has_photo) or has_column_privilege('authenticated','public.community_checks','private_photo_id','select')
   then raise exception 'Private photo should be discoverable only in the moderator queue'; end if;
-  perform public.review_independent_check(fix,'accepted','Fixture','https://example.invalid/evidence');
+  perform public.accept_independent_check_with_private_photo(fix,'Fixture');
   perform public.review_independent_check(fix,'accepted','Repeated decision','https://example.invalid/evidence');
   if (select sum(amount) from public.verification_points_ledger where beneficiary=member) is distinct from 20::bigint
     or not exists(select 1 from public.issues where id=issue and maintenance_status='verified_fixed')
