@@ -19,6 +19,12 @@ test('homepage opens regional rankings and cities can be compared by three measu
  await expect(rankings.getByRole('link',{name:'Cambridge'})).toHaveAttribute('href','#/town-commons/cambridge-test');
  await expect(rankings.getByRole('row').filter({hasText:'Cambridge'})).toContainText('80%');
  const index = page.getByRole('region', { name: 'Common Index' });
+ const reports = index.getByRole('tabpanel', { name: 'Reports' });
+ await expect(reports.getByRole('listitem').filter({hasText:'Cambridge'})).toContainText('5 published reports');
+ await expect(reports.getByRole('listitem').first()).toContainText('Boston');
+ await index.getByRole('tab',{name:'Reports'}).focus();
+ await page.keyboard.press('ArrowRight');
+ await expect(index.getByRole('tab',{name:'Condition',selected:true})).toBeFocused();
  await expect(index.getByRole('status')).toContainText('Not enough verified observations');
  await page.setViewportSize({width:320,height:720});
  await index.getByRole('tab',{name:'Condition'}).focus();

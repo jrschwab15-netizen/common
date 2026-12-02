@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "./lib";
 import { ConditionRankings, TownCondition } from "./ConditionRankings";
+import type { MapCity } from "./map-data";
 
 type RankedTown = { slug: string; town: string; contributions: number; contributors: number; rank: number };
 
@@ -21,31 +22,55 @@ function useParticipation(enabled: boolean) {
   return { rows, error };
 }
 
-export default function CommonIndex() {
-  const [view, setView] = useState<"condition" | "participation">("condition");
+const indexViews = [
+  ["reports", "Reports"],
+  ["condition", "Condition"],
+  ["participation", "Participation"],
+] as const;
+
+export default function CommonIndex({ cities, reportsError }: { cities: MapCity[] | null; reportsError: boolean }) {
+  const [view, setView] = useState<(typeof indexViews)[number][0]>("reports");
   const participation = useParticipation(view === "participation");
 
   return <section className="city-statistics" aria-labelledby="common-index-title">
     <div className="city-statistics-heading">
       <div>
         <h2 id="common-index-title">Common Index</h2>
-        <p>Compare public-space conditions and community participation across participating communities.</p>
+        <p>Compare published reports, public-space conditions, and community participation.</p>
       </div>
       <div role="tablist" aria-label="Common Index views">
-        {(["condition","participation"] as const).map((name, i) =>
+        {indexViews.map(([name, label], i) =>
           <button key={name} type="button" role="tab" id={`index-tab-${name}`}
             aria-selected={view===name} aria-controls="index-view-panel" tabIndex={view===name ? 0 : -1}
             onClick={() => setView(name)} onKeyDown={event => {
               if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
               event.preventDefault();
-              const next = event.key==="Home" ? "condition" : event.key==="End" ? "participation" : i===0 ? "participation" : "condition";
+              const direction = event.key === "ArrowLeft" ? -1 : 1;
+              const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? indexViews.length - 1
+                : (i + direction + indexViews.length) % indexViews.length;
+              const [next] = indexViews[nextIndex];
               setView(next);
               document.getElementById(`index-tab-${next}`)?.focus();
-            }}>{name==="condition" ? "Condition" : "Participation"}</button>)}
+            }}>{label}</button>)}
       </div>
     </div>
     <div id="index-view-panel" role="tabpanel" tabIndex={0} aria-labelledby={`index-tab-${view}`}>
-    {view === "condition" ? <ConditionRankings /> : <div role="status">
+    {view === "reports" && <>
+      {reportsError ? <p role="status">Published report counts are unavailable.</p>
+        : cities === null ? <p role="status">Loading published report counts…</p>
+        : cities.length === 0 ? <p role="status">No published reports yet.</p>
+        : <>
+          <p>Total published reports by town.</p>
+          <ul className="town-city-directory">
+            {[...cities].sort((a, b) => b.reports - a.reports || a.name.localeCompare(b.name)).map(city => <li key={city.slug}>
+              <Link to={`/town-commons/${city.slug}`}>{city.name}</Link>
+              <span>{city.reports} published {city.reports === 1 ? "report" : "reports"}</span>
+            </li>)}
+          </ul>
+        </>}
+    </>}
+    {view === "condition" && <ConditionRankings />}
+    {view === "participation" && <div role="status">
       {participation.error
           ? <p>Participation rankings are unavailable. Try switching views to reload.</p>
           : participation.rows === null
@@ -67,14 +92,15 @@ export default function CommonIndex() {
   </section>;
 }
 
-export function TownIndexStatus({ slug }: { slug: string }) {
+export function TownIndexStatus({ slug, reportCount }: { slug: string; reportCount: number | null }) {
   const { rows, error } = useParticipation(true);
   const town = rows?.find(row => row.slug === slug);
   return <section className="city-statistics" aria-labelledby="town-index-title">
     <h2 id="town-index-title">Common Index</h2>
     <dl className="city-statistics-totals">
+      <div><dt>Published reports</dt><dd>{reportCount ?? "Unavailable"}</dd></div>
       <div><dt>Condition</dt><TownCondition slug={slug} /></div>
-      <div><dt>Participation rank</dt><dd>{town ? `#${town.rank}` : rows || error ? "Unavailable" : "Loading…"}</dd></div>
+      <div><dt>Participation rank</dt><dd>{town ? `#${town.rank}` : error ? "Unavailable" : rows ? "Not ranked" : "Loading…"}</dd></div>
     </dl>
     <p>Condition scores require reviewed public-space observations and verified follow-up records.</p>
     <p><Link to={`/leaderboard?town=${encodeURIComponent(slug)}`}>View individual points rankings for this town</Link></p>

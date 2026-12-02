@@ -263,7 +263,9 @@ const incompleteReports = "Published reports could not be fully loaded. Map and 
 
 function TownCommonsPage() {
   const [issues, setIssues] = useState<Issue[] | null>(null);
-  const [cities, setCities] = useState<MapCity[]>([]);
+  const [citySummaries, setCitySummaries] = useState<MapCity[] | null>(null);
+  const [reportsError, setReportsError] = useState(false);
+  const cities = citySummaries ?? [];
   const [litterComplete, setLitterComplete] = useState(false);
   const [error, setError] = useState("");
   const [showReports, setShowReports] = useState(false);
@@ -274,7 +276,8 @@ function TownCommonsPage() {
       supabase.rpc("town_commons_city_summaries").abortSignal(request.signal),
     ]).then(([{ issues, incomplete }, summaries]) => {
       if (request.signal.aborted) return;
-      setCities(summaries.data || []);
+      setCitySummaries(summaries.data);
+      setReportsError(Boolean(summaries.error));
       setLitterComplete(!incomplete);
       setIssues(issues);
       if (summaries.error) setError("City markers could not be loaded. You can still search for a town or browse reports below.");
@@ -299,7 +302,7 @@ function TownCommonsPage() {
       <Search />
     </div>
     <ErrorNotice error={error} />
-    <CommonIndex />
+    <CommonIndex cities={citySummaries} reportsError={reportsError} />
     {issues ? <>
       <CityStatistics cities={cities} openLitterByCity={openLitterByCity} litterComplete={litterComplete} />
       <CityMap name="Town Commons" issues={issues} cities={cities} />
@@ -329,6 +332,7 @@ function PlacePage() {
     [status, S] = useState("all"),
     [cat, C] = useState("all"),
     [requested, R] = useState(false);
+  const [reportsComplete, setReportsComplete] = useState(false);
   useEffect(() => {
     const request = new AbortController();
     B(true);
@@ -356,6 +360,7 @@ function PlacePage() {
       const { issues, incomplete } = await publishedIssues(request.signal, data.id);
       if (!request.signal.aborted) {
         I(issues);
+        setReportsComplete(!incomplete);
         if (incomplete) E(incompleteReports);
         B(false);
       }
@@ -392,7 +397,7 @@ function PlacePage() {
       <ErrorNotice error={error} />
       <CityMap name={p.name} state={placeStateName(p.slug)} boundary={p.boundary} issues={filteredIssues}
         summary={<CitySnapshot name={p.name} state={placeStateName(p.slug)} reports={issues.length} fixed={fixed} profile />} />
-      <TownIndexStatus slug={p.slug} />
+      <TownIndexStatus slug={p.slug} reportCount={reportsComplete ? issues.length : null} />
       <TownOutcomeMetrics key={p.slug} town={p.slug} />
       <TownVerifiedPlaces key={p.slug} slug={p.slug} />
       <Link className="secondary" to={`/town-commons/${p.slug}/assess?town=${encodeURIComponent(p.name)}`}>Assess a public space</Link>
