@@ -35,7 +35,7 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
     page.getByRole("heading", { name: "Add a photo and category" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Review report", exact: true }),
+    page.getByRole("button", { name: "Continue to publish", exact: true }),
   ).toBeDisabled();
   await page.route("**/functions/v1/common-api", route => {
     const request = route.request().postDataJSON();
@@ -49,14 +49,14 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
     return route.continue();
   });
   await page.locator("input[type=file]").first().setInputFiles("public/brand/common-mark.png");
-  await page.getByRole("button", { name: "Review report" }).click();
+  await page.getByRole("button", { name: "Continue to publish" }).click();
   await page.getByRole("button", { name: "Edit note" }).click();
   await page.getByRole("textbox", { name: "Note", exact: true }).fill("Beside the library entrance.");
-  await page.getByRole("button", { name: "Save and return to review" }).click();
+  await page.getByRole("button", { name: "Save and return to publish" }).click();
   await expect(page.getByText("Beside the library entrance.")).toBeVisible();
   await expect(page.getByText("Public sidewalk near the library")).toBeVisible();
   await expect(page.getByRole("button", { name: "Publish report" })).toBeDisabled();
-  const acknowledgement = page.getByRole("checkbox", { name: /report to the town about its cleanliness or in a public forum/ });
+  const acknowledgement = page.getByRole("checkbox", { name: /consent to publishing my photo and any description/ });
   await expect(acknowledgement).toHaveAccessibleDescription(/anything else that could identify you or anyone else/);
   await acknowledgement.check();
   await page.getByRole("button", { name: "Publish report" }).click();
@@ -84,7 +84,7 @@ test("unknown route has a useful fallback and layout fits narrow screens", async
 test("an older report shares photo and notes only after receipt opt-in", async ({ page }) => {
   const publicCase = { public_id: "public-test", public_details: false, geo_status: "reported_unverified" };
   let shared = false;
-  let approved = false;
+
   await page.route("**/functions/v1/common-api", route => {
     const request = route.request().postDataJSON();
     if (request.action === "track") {
@@ -94,33 +94,29 @@ test("an older report shares photo and notes only after receipt opt-in", async (
       } });
     }
     if (request.action === "share-details") {
-      expect(request).toMatchObject({ id: "older-test", token: "private-test-token" });
+      expect(request).toMatchObject({ id: "older-test", token: "private-test-token", photo_use_acknowledged: true });
       shared = true;
-      return route.fulfill({ json: { public_case: publicCase, pending_review: true } });
+      return route.fulfill({ json: { public_case: { ...publicCase, public_details: true } } });
     }
     if (request.action === "issue") {
       return route.fulfill({ json: {
         issue: {
-          title: "Public graffiti", public_location: "Test location", public_note: approved ? "Paint on the public wall." : "",
+          title: "Public graffiti", public_location: "Test location", public_note: shared ? "Paint on the public wall." : "",
           first_reported_at: "2026-11-29T10:00:00Z", maintenance_status: "open",
           agency_status: "none", verification_status: "unverified", routing_delivery_status: "unavailable",
         },
-        events: [], photos: approved ? ["/brand/common-mark.png"] : [],
+        events: [], photos: shared ? ["/brand/common-mark.png"] : [],
       } });
     }
     return route.continue();
   });
   await page.goto("/#/track/older-test/private-test-token");
-  await page.getByText("Share this report’s photo and notes", { exact: true }).click();
+  await page.getByText("Publish this report’s photo and description", { exact: true }).click();
   expect(shared).toBe(false);
-  await page.getByRole("button", { name: "Request photo and note review" }).click();
-  await expect(page.getByRole("status").getByText("Photo and note review requested.")).toBeVisible();
+  await page.getByRole("button", { name: "Publish photo and description" }).click();
+  await expect(page.getByRole("button", { name: "Publish photo and description" })).toHaveCount(0);
   expect(shared).toBe(true);
   await page.getByRole("link", { name: "View public report" }).click();
-  await expect(page.getByText("Paint on the public wall.")).toHaveCount(0);
-  await expect(page.getByRole("img", { name: "Report photo 1" })).toHaveCount(0);
-  approved = true;
-  await page.reload();
   await expect(page.getByText("Paint on the public wall.")).toBeVisible();
   await expect(page.getByRole("img", { name: "Report photo 1" })).toBeVisible();
 });

@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
 import AdminMfa from "./AdminMfa";
 import AdminAudit from "./AdminAudit";
-import AdminMediaReview from "./AdminMediaReview";
 import AdminCleanups from "./AdminCleanups";
 import AdminCorrections from "./AdminCorrections";
 import AdminPlaces from "./AdminPlaces";
@@ -20,7 +19,6 @@ import "./style.css";
 
 const adminViews = [
   { label: "Report rewards", View: ReportModeration },
-  { label: "Media review", View: AdminMediaReview },
   { label: "Assessments", View: AdminAssessments },
   { label: "Verifications", View: AdminVerifications },
   { label: "Cleanups", View: AdminCleanups },

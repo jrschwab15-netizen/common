@@ -845,7 +845,7 @@ function ReportPage({ session }: { session: Session | null }) {
   return (
     <section className="page narrow report-flow report-wizard">
       <ol className="report-steps" aria-label={`Step ${step} of 3`}>
-        {["Location", "Details", "Review"].map((label, index) =>
+        {["Location", "Details", "Publish"].map((label, index) =>
           <li key={label} aria-current={step === index + 1 ? "step" : undefined}>
             <span aria-hidden="true">{step > index + 1 ? "✓" : index + 1}</span>{label}
           </li>
@@ -1077,8 +1077,8 @@ function ReportPage({ session }: { session: Session | null }) {
       )}
       {step === 3 && (
         <>
-          <h1 ref={reportHeading} tabIndex={-1}>Review your report</h1>
-          <p>Review your report. The public map initially shows the category and an approximate location. Photos and notes need review before public display.</p>
+          <h1 ref={reportHeading} tabIndex={-1}>Publish your report</h1>
+          <p>Check your details before publishing. Your photo and any description will appear on the public report and town page.</p>
           <div className="report-review-card">
             <h2>On the public map</h2>
             <dl>
@@ -1110,10 +1110,10 @@ function ReportPage({ session }: { session: Session | null }) {
           <div className="report-acknowledgement">
             <label className="check">
               <input type="checkbox" aria-describedby="report-public-privacy" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.currentTarget.checked)} required disabled={busy} />
-              <span>I agree to Common’s Terms of Service. I acknowledge that Common may use this photo in a report to the town about its cleanliness or in a public forum.</span>
+              <span>I agree to Common’s Terms of Service and consent to publishing my photo and any description on Common. Common may also include the photo in a town cleanliness report.</span>
             </label>
             <p id="report-public-privacy" className="report-review-terms">
-              The issue location, photo, and any notes will be public. Common keeps your account and contact information private. Leave out names, faces, license plates, and anything else that could identify you or anyone else.
+              The approximate issue location, photo, and any description will be public. Common keeps your account and contact information private. Leave out names, faces, license plates, and anything else that could identify you or anyone else.
             </p>
             <p className="report-review-terms">
               <Link to="/terms" target="_blank" rel="noopener noreferrer">Terms of Service</Link>
@@ -1158,8 +1158,8 @@ function ReportPage({ session }: { session: Session | null }) {
             onClick={step === 3 ? submit : finishStep}
           >
             {step === 3 ? (busy ? "Publishing…" : "Publish report")
-              : editingReview ? "Save and return to review"
-              : step === 1 ? "Continue to photo" : "Review report"}
+              : editingReview ? "Save and return to publish"
+              : step === 1 ? "Continue to photo" : "Continue to publish"}
           </button>
         </div>
       )}
@@ -1373,7 +1373,6 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
     [error, E] = useState(""),
     [loading, B] = useState(true);
   const [sharing, setSharing] = useState(false);
-  const [reviewRequested, setReviewRequested] = useState(false);
   useEffect(() => {
     api<Report>(owner ? "owner-receipt" : "track", { id, token })
       .then(R)
@@ -1384,8 +1383,7 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
     setSharing(true);
     E("");
     try {
-      const { public_case, pending_review } = await api<Pick<Report, "public_case"> & { pending_review?: boolean }>("share-details", { id, token });
-      setReviewRequested(!!pending_review);
+      const { public_case } = await api<Pick<Report, "public_case">>("share-details", { id, token, photo_use_acknowledged: true });
       R(current => current && { ...current, public_case });
     } catch (error) {
       E((error as Error).message);
@@ -1416,12 +1414,11 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
             )}
             {report.public_case?.geo_status === "reported_unverified" && !report.public_case.public_details && (
               <details className="notice">
-                <summary>Share this report’s photo and notes</summary>
-                <p>Request a privacy review before your photo and notes can appear publicly.</p>
-                <button className="button" type="button" disabled={sharing || reviewRequested} onClick={shareDetails}>
-                  {sharing ? "Requesting…" : "Request photo and note review"}
+                <summary>Publish this report’s photo and description</summary>
+                <p>Your photo and any description will appear publicly as soon as you publish. Check that they contain no identifying information.</p>
+                <button className="button" type="button" disabled={sharing} onClick={shareDetails}>
+                  {sharing ? "Publishing…" : "Publish photo and description"}
                 </button>
-                {reviewRequested && <p role="status">Photo and note review requested.</p>}
               </details>
             )}
             {owner && id && <ReportCorrection submissionId={id} />}
@@ -1581,7 +1578,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
     title: "Evidence before conclusions.",
     paragraphs: [
       "Common maps reports about shared public infrastructure. Directory boundaries establish a municipality. Maintenance responsibility requires separate verification.",
-      "New reports can publish an approximate issue location and a category. Photos and notes require privacy review before public display. Account details stay private.",
+      "New reports can publish an approximate issue location and a category. With your consent, Common publishes your photo and any description when you submit. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
       "Common Index condition scores use a 90-day window and five components: observed condition (40%), verified resolution (25%), severity and age (15%), recurrence prevention (10%), and observed accessibility (10%). Publication requires approved methods and sampling frames, geographic coverage, and independent evidence.",
       "Participation rankings use distinct accepted contribution events over the same 90-day window and require at least 10 eligible contributors per town. Published report counts and verified-fix rates describe cases on Common.",
@@ -1591,7 +1588,7 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
   privacy: {
     title: "What Common makes public.",
     paragraphs: [
-      "Common can publish the approximate issue location and category. Approved notes and copies of photos have identifying details reviewed before publication. Photo copies have embedded personal metadata removed. Your account details and private tracking link stay private.",
+      "Common can publish the approximate issue location and category. With your consent, Common publishes your photo and any description when you submit. Common removes embedded personal metadata from public photo copies. Leave identifying information out of photos and descriptions. Your account details and private tracking link stay private.",
       "With your acknowledgement, Common may use a copy of the photo in a report to the town about its cleanliness or in a public forum. Public use must protect the identity of the submitter and anyone else. Leave out faces, license plates, names, and other identifying details.",
       "Photos and notes from reports submitted under the previous privacy notice become public only if the submitter chooses to share them.",
       "Unsent drafts, including photos, are stored on your device using IndexedDB so sign-in does not lose your work. Use Discard draft on the report page to remove them. Shared devices may retain drafts until discarded.",

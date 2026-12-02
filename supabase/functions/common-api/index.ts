@@ -47,6 +47,13 @@ async function preparePublicDerivative(record: {id:string;photo_path:string;phot
  if (uploadError) fail('Could not prepare the report photo. Please retry.', 503);
  return path;
 }
+async function publishConsentedDetails(record: Parameters<typeof preparePublicDerivative>[0] & {details_review_outcome: string | null}) {
+ if(record.details_review_outcome==='withheld')fail('These report details are unavailable for publication.',409);
+ const path=await preparePublicDerivative(record);
+ const {data:status,error}=await db.rpc('publish_consented_report_details',{p_id:record.id,p_derivative_path:path});
+ if(error)fail('Could not publish the photo and description. Please retry.',503);
+ return status;
+}
 Deno.serve(async req=>{
  const origin=req.headers.get('origin');const cors={'Access-Control-Allow-Origin':origin&&allowed.has(origin)?origin:'https://ourcommon.co','Access-Control-Allow-Headers':'authorization,apikey,content-type,x-client-info','Access-Control-Allow-Methods':'POST,OPTIONS','Vary':'Origin','Cache-Control':'no-store','Content-Type':'application/json','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
  const send=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
@@ -56,6 +63,18 @@ Deno.serve(async req=>{
  if(Number(req.headers.get('content-length')||0)>20000)fail('Request too large.',413);
  const raw=await req.text();if(raw.length>20000)fail('Request too large.',413);const b=JSON.parse(raw);if(!b||typeof b.action!=='string')fail('Invalid action.');
  const network=await hash(`${service}:${req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown'}`);await limited(`network:${network}:${Math.floor(Date.now()/3600000)}`,120,3600);
+ if(b.action==='publish-acknowledged-details'){
+  if(req.headers.get('authorization')!==`Bearer ${service}`)fail('Action not available.',404);
+  if(!uuid(b.id))fail('Report unavailable.',404);
+  const {data:record,error}=await db.from('submissions').select('*').eq('id',b.id)
+   .eq('status','accepted').not('photo_use_acknowledged_at','is',null).maybeSingle();
+  if(error)fail('Could not load the report.',503);
+  if(!record)fail('Report unavailable.',404);
+  const publicCase=await publishedCase(record.issue_id);
+  if(publicCase?.geo_status!=='reported_unverified')fail('Report unavailable.',404);
+  if(!publicCase.public_details)await publishConsentedDetails(record);
+  return send({public_case:await publishedCase(record.issue_id)});
+ }
  let userId:string|null=null;const bearer=req.headers.get('authorization');if(bearer){const{data,error}=await db.auth.getUser(bearer.replace(/^Bearer /i,''));if(error||!data.user)fail('Please sign in again.',401);userId=data.user.id;}
  const requireUser=()=>{if(!userId)fail('Sign in is required.',401);return userId!;};
  if(b.action==='delete-account'){
@@ -64,29 +83,6 @@ Deno.serve(async req=>{
   const {error}=await db.auth.admin.deleteUser(uid);
   if(error)fail('Account deletion could not finish. Retry from your account.',503);
   return send({deleted:true});
- }
- if(b.action==='review-report-media'){
-  const uid=requireUser();
-  if(!uuid(b.id)||!['view','approved','withheld'].includes(b.decision))fail('Report media unavailable.',404);
-  const authClient=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{
-    global:{headers:{Authorization:bearer!}},auth:{persistSession:false,autoRefreshToken:false},
-  });
-  const allowed=await authClient.rpc('can_review_report_media',{p_id:b.id});
-  if(allowed.error||!allowed.data)fail('Moderator access with authenticator verification is required.',403);
-  const {data:report,error}=await db.from('submissions').select('id,photo_path,photo_mime,photo_bytes,note').eq('id',b.id).single();
-  if(error||!report)fail('Report media unavailable.',404);
-  if(b.decision==='view'){
-    const signed=await db.storage.from('originals').createSignedUrl(report.photo_path,90);
-    if(signed.error||!signed.data)fail('Could not open private report photo.',503);
-    return send({url:signed.data.signedUrl,note:report.note});
-  }
-  if(typeof b.reason!=='string'||!b.reason.trim()||b.reason.length>500)fail('Enter a review reason.');
-  const derivative=b.decision==='approved'?await preparePublicDerivative(report):null;
-  const saved=await db.rpc('record_report_media_review',{
-    p_id:report.id,p_reviewer:uid,p_decision:b.decision,p_reason:b.reason,p_derivative:derivative,
-  });
-  if(saved.error)fail('Could not record that review.',409);
-  return send({decision:b.decision});
  }
  if(b.action==='cleanup-prepare'){
   const uid=requireUser();
@@ -228,11 +224,10 @@ Deno.serve(async req=>{
  if (b.publish===true && ['awaiting_upload','under_review'].includes(record.status) && b.accepted_terms!==true) {
   fail('Open the latest Quick Report page and agree to the Terms of Service before publishing.');
  }
- if (b.public_details===true && b.publish===true && ['awaiting_upload','under_review'].includes(record.status)) {
-  const request={details_review_requested_at:new Date().toISOString(),
-    ...(b.photo_use_acknowledged===true&&!record.photo_use_acknowledged_at?{photo_use_acknowledged_at:new Date().toISOString()}:{})};
-  const {error}=await db.from('submissions').update(request).eq('id',record.id).is('details_review_requested_at',null);
-  if(error)fail('Could not request photo review. Please retry.',503);
+ if (b.public_details===true && b.publish===true && b.photo_use_acknowledged===true &&
+     ['awaiting_upload','under_review'].includes(record.status)) {
+  const status=await publishConsentedDetails(record);
+  return send({id:record.id,status});
  }
  const publish=async()=>{const{data:status,error}=await db.rpc('publish_submission',{p_id:record.id});if(error)fail('Could not publish the report. Retry safely.',503);return send({id:record.id,status});};
  if(record.status==='under_review'&&b.publish===true)return await publish();
@@ -258,12 +253,10 @@ Deno.serve(async req=>{
  }
  const publicCase=await publishedCase(record.issue_id);
  if(record.status!=='accepted'||publicCase?.geo_status!=='reported_unverified')fail('Report is unavailable for sharing.',404);
- if(publicCase.public_details)return send({public_case:publicCase,pending_review:false});
- if(record.details_review_outcome==='withheld')fail('This report’s details were withheld during review.',409);
- const requested=await db.from('submissions').update({details_review_requested_at:new Date().toISOString()})
-   .eq('id',record.id).is('details_review_requested_at',null);
- if(requested.error)fail('Could not request review.',503);
- return send({public_case:publicCase,pending_review:true});
+ if(publicCase.public_details)return send({public_case:publicCase});
+ if(b.photo_use_acknowledged!==true)fail('Confirm that you want to publish your photo and description.');
+ await publishConsentedDetails(record);
+ return send({public_case:await publishedCase(record.issue_id)});
  }
  if(b.action==='claim'){
  const uid=requireUser();if(!uuid(b.id)||!tokenValid(b.token))fail('Invalid receipt.',404);await limited(`claim:${uid}:${Math.floor(Date.now()/3600000)}`,10,3600);const{error}=await db.rpc('claim_submission',{p_id:b.id,p_hash:await hash(b.token),p_user:uid});if(error)fail('Receipt unavailable or already claimed.',409);return send({claimed:true});
