@@ -155,6 +155,10 @@ Deno.serve(async req=>{
   if(!['structured','positive'].includes(mode))fail('Choose a supported observation type.');
   if(mode==='positive'&&[b.cleanliness,b.maintenance,b.access].some(value=>value==='concern'))
     fail('Use a structured assessment when you observed a concern.');
+  const rubric = new Map([['good',100],['minor',75],['moderate',50],['significant',25],['severe',0]]);
+  const earlyScore = b.early_condition == null || b.early_condition === '' ? null : rubric.get(b.early_condition);
+  if(earlyScore===undefined || (earlyScore!==null && (mode!=='structured'||!b.sampling_unit_id)))
+    fail('Choose a supported condition rating for a scheduled assessment.');
   await limited(`assessment:${userId??network}:${Math.floor(Date.now()/3600000)}`,10,3600);
   const token=await receiptToken('assessment:'+b.idempotency_key);
   const receiptHash=await hash(token);
@@ -181,14 +185,14 @@ Deno.serve(async req=>{
   }
   const fields={idempotency_key:b.idempotency_key,user_id:userId,municipality_id:town.id,
     place_name:sampledUnit?.name??b.place_name.trim(),place_type:sampledUnit?.place_type??b.place_type,
-    sampling_unit_id:sampledUnit?.id??null,linked_issue_id:linkedIssue,assessment_mode:mode,cleanliness:b.cleanliness,maintenance:b.maintenance,access:b.access,receipt_hash:receiptHash};
+    sampling_unit_id:sampledUnit?.id??null,linked_issue_id:linkedIssue,assessment_mode:mode,cleanliness:b.cleanliness,maintenance:b.maintenance,access:b.access,early_condition_score:earlyScore,receipt_hash:receiptHash};
   const {data,error}=await db.from('public_space_assessments').insert(fields).select('id').single();
   if(!error)return send({id:data.id,token,state:'pending_review'},201);
   if(error.code==='23505'){
-    const prior=await db.from('public_space_assessments').select('id,user_id,municipality_id,place_name,place_type,cleanliness,maintenance,access,review_state,sampling_unit_id,assessment_mode,linked_issue_id')
+    const prior=await db.from('public_space_assessments').select('id,user_id,municipality_id,place_name,place_type,cleanliness,maintenance,access,review_state,sampling_unit_id,assessment_mode,linked_issue_id,early_condition_score')
       .eq('idempotency_key',b.idempotency_key).eq('receipt_hash',receiptHash).maybeSingle();
     if(prior.error)fail('Could not check the assessment. Please retry.',503);
-    if(prior.data&&(['user_id','municipality_id','place_name','place_type','cleanliness','maintenance','access','sampling_unit_id','assessment_mode','linked_issue_id'] as const)
+    if(prior.data&&(['user_id','municipality_id','place_name','place_type','cleanliness','maintenance','access','sampling_unit_id','assessment_mode','linked_issue_id','early_condition_score'] as const)
       .every(key=>prior.data?.[key]===fields[key]))return send({id:prior.data.id,token,state:prior.data.review_state});
     fail('The assessment has already been submitted with different details.',409);
   }

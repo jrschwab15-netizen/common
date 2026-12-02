@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "./lib";
-import { ConditionRankings, TownCondition } from "./ConditionRankings";
+import { ConditionRankings, TownCondition, TownConditionProgress } from "./ConditionRankings";
 
 type RankedTown = { slug: string; town: string; contributions: number; contributors: number; rank: number };
 type TownActivity = { slug: string; name: string; reports: number; verified_fixed: number };
@@ -151,6 +151,7 @@ export function TownIndexStatus({ slug, reportCount, fixed, lastReport }: { slug
       <div><dt>Participation rank</dt><dd>{town ? `#${town.rank}` : error ? "Unavailable" : rows ? "Not ranked" : "Loading…"}</dd></div>
     </dl>
     <p>Condition scores require reviewed public-space observations and verified follow-up records.</p>
+    <TownConditionProgress key={slug} slug={slug} />
     <p><Link to={`/leaderboard?town=${encodeURIComponent(slug)}`}>View individual points rankings for this town</Link></p>
     <Link to="/methodology">Read the methodology</Link>
   </section>;

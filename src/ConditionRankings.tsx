@@ -86,3 +86,42 @@ export function TownCondition({ slug }: { slug: string }) {
       <p>{town.components.adequate_followups} of {town.components.mature_followups} mature fixes had adequate follow-up.</p>}
   </dd>;
 }
+
+type ConditionProgress = {
+  calculated_at: string; frame_approved: boolean; method_approved: boolean;
+  effective_observations: number; contributors_ready: boolean; areas: number; covered: number; eligible: number;
+  concentration_ready: boolean | null; mature_resolution_ready: boolean | null; recurrence_ready: boolean | null;
+  early_units: number; early_score: number | null;
+};
+
+export function TownConditionProgress({ slug }: { slug: string }) {
+  const [progress, setProgress] = useState<ConditionProgress | null | undefined>();
+  useEffect(() => {
+    const request = new AbortController();
+    void supabase.rpc("town_condition_progress", { p_town: slug }).abortSignal(request.signal).maybeSingle()
+      .then(({ data, error }) => {
+        if (!request.signal.aborted) setProgress(error ? null : data as ConditionProgress | null);
+      });
+    return () => request.abort();
+  }, [slug]);
+  if (progress === undefined) return <p role="status">Loading scoring progress…</p>;
+  if (progress === null) return <p role="status">Scoring progress is unavailable.</p>;
+  const check = (ready: boolean | null) => ready === null ? "Unavailable" : ready ? "Met" : "Pending";
+  return <details>
+    <summary>Progress toward an official condition rank</summary>
+    <p>{progress.early_score === null ? "No eligible rated site visits in the last 90 days." :
+      `Early condition indicator ${progress.early_score.toFixed(1)}/100 from ${progress.early_units} site-day observations. Early evidence — not an official rank.`}</p>
+    <ul>
+      <li>{progress.effective_observations} of 100 effective observations. Preliminary scoring requires at least 30.</li>
+      <li>Contributor threshold of 10 {check(progress.contributors_ready).toLowerCase()}.</li>
+      <li>{progress.areas} of 3 required geographic areas observed.</li>
+      <li>{progress.covered} of {progress.eligible} approved inventory units covered. At least 30% required.</li>
+      <li>Contributor concentration limit of 20% · {check(progress.concentration_ready)}</li>
+      <li>Mature resolution evidence (at least 20 cases) · {check(progress.mature_resolution_ready)}</li>
+      <li>Recurrence evidence (at least 70% follow-up coverage and minimum cases) · {check(progress.recurrence_ready)}</li>
+      <li>Approved sampling frame · {check(progress.frame_approved)}</li>
+      <li>Approved ranking method · {check(progress.method_approved)}</li>
+    </ul>
+    <p>Other component and comparability requirements also apply. Calculated <time dateTime={progress.calculated_at}>{new Date(progress.calculated_at).toLocaleString()}</time>.</p>
+  </details>;
+}

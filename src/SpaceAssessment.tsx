@@ -134,6 +134,10 @@ export default function SpaceAssessment({ signedIn }: { signedIn: boolean }) {
             {mode === "structured" && <option value="concern">Visible {name === "access" ? "barrier" : "concern"}</option>}
           </select></label>)}
       </fieldset>
+      {mode === "structured" && unit && <label>Overall visible condition<select name="early_condition" defaultValue="">
+        <option value="">Not observed</option><option value="good">Good</option><option value="minor">Minor concern</option>
+        <option value="moderate">Moderate concern</option><option value="significant">Significant concern</option><option value="severe">Severe concern</option>
+      </select></label>}
       <button type="submit" disabled={busy}>{busy ? "Saving…" : "Submit assessment"}</button>
     </form>}
   </section>;
