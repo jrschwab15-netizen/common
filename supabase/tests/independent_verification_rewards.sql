@@ -42,7 +42,10 @@ begin
   exception when unique_violation then null;
   end;
   perform public.review_independent_check(confirmation,'accepted','Fixture','https://example.invalid/evidence');
-  fix:=public.submit_independent_check(issue_public,member,true);
+  fix:=public.submit_independent_check_with_photo(issue_public,member,true,'Private evidence fixture',gen_random_uuid());
+  if not public.can_review_verification_photo(fix) or not exists(select from public.verification_review_queue_with_evidence()
+    where id=fix and has_photo) or has_column_privilege('authenticated','public.community_checks','private_photo_id','select')
+  then raise exception 'Private photo should be discoverable only in the moderator queue'; end if;
   perform public.review_independent_check(fix,'accepted','Fixture','https://example.invalid/evidence');
   perform public.review_independent_check(fix,'accepted','Repeated decision','https://example.invalid/evidence');
   if (select sum(amount) from public.verification_points_ledger where beneficiary=member) is distinct from 20::bigint

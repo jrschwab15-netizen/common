@@ -60,11 +60,28 @@ Deno.serve(async req=>{
  if(origin&&!allowed.has(origin))return send({error:'Origin not allowed.'},403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(req.method!=='POST')return send({error:'POST required.'},405);
  try{
- if(Number(req.headers.get('content-length')||0)>20000)fail('Request too large.',413);
- const raw=await req.text();if(raw.length>20000)fail('Request too large.',413);const b=JSON.parse(raw);if(!b||typeof b.action!=='string')fail('Invalid action.');
+ const multipart=req.headers.get('content-type')?.startsWith('multipart/form-data');
+ const limit=multipart ? 10505760 : 20000;
+ const length=Number(req.headers.get('content-length')||0);
+ if(length>limit || (multipart&&length<=0))fail('Request too large.',413);
  const network=await hash(`${service}:${req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()||'unknown'}`);await limited(`network:${network}:${Math.floor(Date.now()/3600000)}`,120,3600);
  let userId:string|null=null;const bearer=req.headers.get('authorization');if(bearer){const{data,error}=await db.auth.getUser(bearer.replace(/^Bearer /i,''));if(error||!data.user)fail('Please sign in again.',401);userId=data.user.id;}
  const requireUser=()=>{if(!userId)fail('Sign in is required.',401);return userId!;};
+ let evidencePhoto: File | null=null;
+ let b;
+ if(multipart){
+  requireUser();
+  const form=await req.formData();
+  if(form.get('action')!=='community-check')fail('Invalid action.');
+  const photo=form.get('photo');
+  if(!(photo instanceof File)||photo.size<1||photo.size>10485760)fail('Choose an image up to 10 MB.');
+  evidencePhoto=photo;
+  const answer=form.get('answer');
+  b={action:'community-check',public_id:form.get('public_id'),answer:answer==='true'?true:answer==='false'?false:null,note:form.get('note')};
+ }else{
+  const raw=await req.text();if(raw.length>limit)fail('Request too large.',413);
+  b=JSON.parse(raw);if(!b||typeof b.action!=='string')fail('Invalid action.');
+ }
  if(b.action==='delete-account'){
   const uid=requireUser();
   if(b.confirmation!=='DELETE')fail('Type DELETE to confirm account deletion.');
@@ -313,11 +330,44 @@ Deno.serve(async req=>{
   const uid=requireUser();
   if(!uuid(b.public_id)||typeof b.answer!=='boolean'||(b.note!=null&&(typeof b.note!=='string'||b.note.length>500)))fail('Invalid check.');
   await limited(`checks:${uid}`,12,86400);
-  const {error}=await db.rpc('submit_independent_check_with_note',{p_public_id:b.public_id,p_user:uid,p_answer:b.answer,p_note:b.note??null});
+  const args={p_public_id:b.public_id,p_user:uid,p_answer:b.answer,p_note:b.note??null};
+  let path: string | null=null;
+  let result;
+  if(evidencePhoto){
+    const bytes=new Uint8Array(await evidencePhoto.arrayBuffer());
+    const mime=evidencePhoto.type;
+    let clean;
+    try {
+      const size=imageSize(bytes);
+      if(size.width<200||size.height<200||size.width>12000||size.height>12000)fail('Photo dimensions are invalid.');
+      clean=publicPhoto(bytes,mime,size.orientation);
+    } catch {fail('Choose a complete JPEG, PNG, or WebP photo of at least 200 by 200 pixels.');}
+    const photoId=crypto.randomUUID();
+    path=`verification/${photoId}`;
+    const saved=await db.storage.from('originals').upload(path,clean,{contentType:mime,upsert:false});
+    if(saved.error)fail('Could not save the private photo. Please retry.',503);
+    result=await db.rpc('submit_independent_check_with_photo',{...args,p_photo_id:photoId});
+    if(result.error?.code && /^[0-9A-Z]{5}$/.test(result.error.code))await db.storage.from('originals').remove([path]);
+  }else result=await db.rpc('submit_independent_check_with_note',args);
+  const {error}=result;
   if(error?.code==='23505')fail('You have already submitted this check for the current case phase.',409);
   if(error?.code==='42501')fail('You cannot verify a report you submitted.',403);
   if(error)fail('Could not save this check.',409);
   return send({pending_review:true});
+ }
+ if(b.action==='verification-review-photo'){
+  requireUser();
+  if(!uuid(b.id))fail('Private evidence unavailable.',404);
+  const reviewer=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{
+    global:{headers:{Authorization:bearer!}},auth:{persistSession:false,autoRefreshToken:false},
+  });
+  const permission=await reviewer.rpc('can_review_verification_photo',{p_id:b.id});
+  if(permission.error||!permission.data)fail('Independent moderator access with MFA is required.',403);
+  const {data}=await db.from('community_checks').select('private_photo_id').eq('id',b.id).single();
+  if(!data?.private_photo_id)fail('Private evidence unavailable.',404);
+  const signed=await db.storage.from('originals').createSignedUrl(`verification/${data.private_photo_id}`,90);
+  if(signed.error||!signed.data)fail('Could not open private evidence.',503);
+  return send({url:signed.data.signedUrl});
  }
  fail('Action not available.',404);
  }catch(e){const error=e as Error&{status?:number};return send({error:error.status?error.message:'The request could not be completed. Please retry.'},error.status||500);}

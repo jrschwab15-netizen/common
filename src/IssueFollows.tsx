@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "./lib";
 
-type Follow = { public_id: string; title: string; maintenance_status: string };
+type Follow = { public_id: string; title: string; maintenance_status: string; last_activity: string; reminders: boolean };
 
 export function IssueFollow({ publicId, signedIn }: { publicId: string; signedIn: boolean }) {
   const [following, setFollowing] = useState<boolean | null>(null);
@@ -50,9 +50,11 @@ export function IssueFollow({ publicId, signedIn }: { publicId: string; signedIn
 export function FollowedIssues() {
   const [issues, setIssues] = useState<Follow[] | null>(null);
   const [error, setError] = useState(false);
+  const [pending, setPending] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
   useEffect(() => {
     let active = true;
-    void supabase.rpc("my_issue_follows").then(({ data, error }) => {
+    void supabase.rpc("my_issue_follow_details").then(({ data, error }) => {
       if (!active) return;
       if (error) setError(true);
       else setIssues(data);
@@ -61,10 +63,23 @@ export function FollowedIssues() {
   }, []);
   return <section className="city-statistics">
     <h2>Followed issues</h2>
+    {message && <p role="status">{message}</p>}
     {error ? <p role="alert">Could not load followed issues.</p> :
       !issues ? <p role="status">Loading followed issues…</p> :
       issues.length === 0 ? <p>You are not following any issues.</p> :
       <ul>{issues.map(issue => <li key={issue.public_id}><Link to={`/issues/${issue.public_id}`}>{issue.title}</Link>
-        {" · "}{issue.maintenance_status.replaceAll("_", " ")}</li>)}</ul>}
+        {" · "}{issue.maintenance_status.replaceAll("_", " ")} · Updated {new Date(issue.last_activity).toLocaleDateString()}
+        <label><input type="checkbox" checked={issue.reminders} disabled={pending !== null} onChange={async event => {
+          const enabled = event.currentTarget.checked;
+          setPending(issue.public_id);
+          setMessage("");
+          try {
+            const { data, error } = await supabase.rpc("set_issue_follow_reminders", { p_public_id: issue.public_id, p_enabled: enabled });
+            if (error) throw error;
+            setIssues(rows => rows?.map(row => row.public_id === issue.public_id ? { ...row, reminders: data } : row) ?? null);
+            setMessage(data ? "Follow-up reminders enabled." : "Follow-up reminders turned off.");
+          } catch { setMessage("Could not update reminders. Please retry."); }
+          finally { setPending(null); }
+        }} /> Remind me to follow up</label></li>)}</ul>}
   </section>;
 }

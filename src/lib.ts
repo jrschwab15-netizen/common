@@ -60,7 +60,7 @@ export type Report = {
 };
 export async function api<T>(
   action: string,
-  body: Record<string, unknown> = {},
+  body: Record<string, unknown> | FormData = {},
 ): Promise<T> {
   const {
     data: { session },
@@ -70,13 +70,13 @@ export async function api<T>(
     {
       method: "POST",
       headers: {
-        "Content-Type": "application/json",
+        ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }),
         apikey:
           import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
           "sb_publishable_iBm8XG4NUrxSSIxv7mq1zw_ox3c4HE8",
         ...(session ? { Authorization: `Bearer ${session.access_token}` } : {}),
       },
-      body: JSON.stringify({ action, ...body }),
+      body: body instanceof FormData ? body : JSON.stringify({ action, ...body }),
     },
   );
   const data = await response.json();

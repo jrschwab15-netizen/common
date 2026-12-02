@@ -97,6 +97,7 @@ export default function MemberCommunity() {
         notice.event_type === "authority_reported_completion" ? "The authority reported completion. Independent verification is recorded separately." :
         notice.event_type === "independent_fix_verified" ? "An independent fix was verified." :
         notice.event_type === "independent_reopen_verified" ? "The issue was verified as reopened." :
+        notice.event_type === "issue_follow_up_reminder" ? "A report you follow is due for a safe follow-up." :
         notice.event_type === "challenge_completed" ? "Weekly challenge complete. 50 Common Points awarded." :
         notice.event_type === "challenge_points_reversed" ? "Weekly challenge reward reversed." :
         notice.event_type === "referral_awarded" ? "Your referral became an active contributor. 25 Common Points awarded." :
