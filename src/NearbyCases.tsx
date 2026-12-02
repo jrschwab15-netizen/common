@@ -1,17 +1,104 @@
-import {useEffect,useState} from 'react';
-import {Link} from 'react-router-dom';
-import {supabase} from './lib';
-import {publicPoint,type MapIssue} from './map-data';
-export function nearbyMatches(rows:MapIssue[],lat:number,lng:number,category:string){
- const rad=(n:number)=>n*Math.PI/180;
- return rows.flatMap(issue=>{const p=publicPoint(issue.public_point);if(!p||issue.category!==category||issue.maintenance_status==='verified_fixed')return[];const a=Math.sin(rad(p[0]-lat)/2)**2+Math.cos(rad(lat))*Math.cos(rad(p[0]))*Math.sin(rad(p[1]-lng)/2)**2;const distance=6371000*2*Math.asin(Math.sqrt(Math.min(1,a)));return distance<=150?[{...issue,distance}]:[];}).sort((a,b)=>a.distance-b.distance);
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { supabase } from "./lib";
+import { publicPoint, type MapIssue } from "./map-data";
+import { usePublicReportPhotos } from "./usePublicReportPhotos";
+
+type NearbyIssue = MapIssue & { public_details?: boolean; media_approved?: boolean };
+
+const commonWords = new Set("about along also and are around been being both from had has have here into just near next only other over report seen some than that the their them then there these they this those very was were what when where which while will with would".split(" "));
+
+function descriptionWords(description: string) {
+  const words = description.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  return new Set(words.filter(word => word.length >= 3 && !commonWords.has(word)).map(word => {
+    if (word.length < 4) return word;
+    if (/[^aeiou]ies$/.test(word)) return word.slice(0, -3) + "y";
+    if (/(?:ches|shes|xes|sses)$/.test(word)) return word.slice(0, -2);
+    return word.replace(/([^s])s$/, "$1");
+  }));
 }
-export default function NearbyCases({lat,lng,category}:{lat:number;lng:number;category:string}){
- const [rows,setRows]=useState<MapIssue[]>([]),[state,setState]=useState<'loading'|'ready'|'error'>('loading'),[partial,setPartial]=useState(false);
- useEffect(()=>{const controller=new AbortController();setState('loading');setRows([]);setPartial(false);void(async()=>{try{const collected:MapIssue[]=[];for(let offset=0;offset<5000;offset+=500){const{data,error}=await supabase.from('issues').select('id,public_id,title,category,public_location,public_point,maintenance_status,first_reported_at').eq('publication_status','published').eq('category',category).neq('maintenance_status','verified_fixed').not('public_point','is',null).order('id').range(offset,offset+499).abortSignal(controller.signal);if(controller.signal.aborted)return;if(error)throw error;collected.push(...(data||[]));if((data||[]).length<500)break;if(offset===4500)setPartial(true);}if(!controller.signal.aborted){setRows(collected);setState('ready');}}catch{if(!controller.signal.aborted)setState('error');}})();return()=>controller.abort();},[category,lat,lng]);
- const matches=nearbyMatches(rows,lat,lng,category);
- if(state==='ready'&&!matches.length&&!partial)return null;
- return <aside className="nearby-cases" aria-label="Nearby existing cases"><h2>Already reported nearby?</h2>
- {state==='loading'?<p role="status">Checking nearby cases…</p>:state==='error'?<p role="status">Nearby cases could not be checked. You can still continue.</p>:<><p>Open cases in the same category, within 150 m of your pin. Check whether one is the same issue before starting another report.</p>{matches.slice(0,5).map(issue=><article key={issue.id}><div><strong>{issue.title}</strong><small>{Math.round(issue.distance)} m away · {issue.public_location}</small></div><Link to={'/issues/'+issue.public_id}>Check existing case →</Link></article>)}{matches.length>5&&<p>{matches.length-5} more nearby matches. The closest five are shown.</p>}{partial&&<p>Some nearby cases may not be shown.</p>}<small>These are possible matches, not automatic merges. Your draft stays saved if you open a case.</small></>}
- </aside>;
+
+function nearbyMatches(rows: NearbyIssue[], lat: number, lng: number, category: string) {
+  const radians = (degrees: number) => degrees * Math.PI / 180;
+  return rows.flatMap(issue => {
+    const point = publicPoint(issue.public_point);
+    if (!point || issue.category !== category || issue.maintenance_status === "verified_fixed") return [];
+    const arc = Math.sin(radians(point[0] - lat) / 2) ** 2
+      + Math.cos(radians(lat)) * Math.cos(radians(point[0])) * Math.sin(radians(point[1] - lng) / 2) ** 2;
+    const distance = 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, arc)));
+    return distance <= 150 ? [{ ...issue, distance }] : [];
+  }).sort((a, b) => a.distance - b.distance);
+}
+
+function matchDescription(candidates: ReturnType<typeof nearbyMatches>, description: string) {
+  const draftWords = descriptionWords(description);
+  if (!draftWords.size) return candidates;
+  return candidates.flatMap(issue => {
+    const words = descriptionWords(issue.public_note ?? "");
+    if (!words.size) return [{ issue, score: 0 }];
+    const shared = [...words].filter(word => draftWords.has(word)).length;
+    const minimum = Math.min(words.size, draftWords.size) >= 4 ? 2 : 1;
+    return shared >= minimum ? [{ issue, score: shared / Math.min(words.size, draftWords.size) }] : [];
+  }).sort((a, b) => b.score - a.score).map(({ issue }) => issue);
+}
+
+export default function NearbyCases({ lat, lng, category, description }: {
+  lat: number; lng: number; category: string; description: string;
+}) {
+  const [rows, setRows] = useState<NearbyIssue[]>([]);
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [partial, setPartial] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setState("loading");
+    setRows([]);
+    setPartial(false);
+    void (async () => {
+      try {
+        const collected: NearbyIssue[] = [];
+        for (let offset = 0; offset < 5000; offset += 500) {
+          const { data, error } = await supabase.from("issues")
+            .select("id,public_id,title,category,public_location,public_point,maintenance_status,first_reported_at,public_note,public_details,media_approved")
+            .eq("publication_status", "published").eq("category", category)
+            .neq("maintenance_status", "verified_fixed").not("public_point", "is", null)
+            .order("id").range(offset, offset + 499).abortSignal(controller.signal);
+          if (controller.signal.aborted) return;
+          if (error) throw error;
+          collected.push(...data);
+          if (data.length < 500) break;
+          if (offset === 4500) setPartial(true);
+        }
+        setRows(collected);
+        setState("ready");
+      } catch {
+        if (!controller.signal.aborted) setState("error");
+      }
+    })();
+    return () => controller.abort();
+  }, [category]);
+
+  const nearby = nearbyMatches(rows, lat, lng, category);
+  const matches = matchDescription(nearby, description);
+  const photos = usePublicReportPhotos(nearby);
+  if (state === "ready" && !matches.length && !partial) return null;
+
+  return <aside className="nearby-cases" aria-label="Nearby existing cases">
+    <h2>Already reported nearby?</h2>
+    {state === "loading" ? <p role="status">Checking nearby reports…</p>
+      : state === "error" ? <p role="status">Nearby reports could not be checked. You can still continue.</p>
+      : <>
+        <p>Browse nearby open reports in this category, or continue with your own report.</p>
+        {matches.map(issue => <article key={issue.id}>
+          {photos[issue.public_id] && <img src={photos[issue.public_id]} alt={`Report photo for ${issue.title}`} loading="lazy" />}
+          <div>
+            <strong>{issue.title}</strong>
+            <small>About {Math.round(issue.distance)} m away · {issue.public_location}</small>
+            {issue.public_note?.trim() && <p className="nearby-case-description">{issue.public_note}</p>}
+            <Link to={`/issues/${issue.public_id}`}>Check existing case →</Link>
+          </div>
+        </article>)}
+        {partial && <p>Some nearby reports may be missing.</p>}
+      </>}
+  </aside>;
 }

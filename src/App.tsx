@@ -11,6 +11,7 @@ import IndividualLeaderboard from "./IndividualLeaderboard";
 import SpaceAssessment from "./SpaceAssessment";
 import ReportPoints from "./ReportPoints";
 import NearbyCases from "./NearbyCases";
+import { usePublicReportPhotos } from "./usePublicReportPhotos";
 import AccountEntry from "./AccountEntry";
 import ApprovedHome from "./ApprovedHome";
 import CityMap from "./CityMap";
@@ -465,26 +466,7 @@ function PlacePage() {
   );
 }
 function IssueList({ issues }: { issues: Issue[] }) {
-  const photoIds = issues.filter(issue => issue.public_details || issue.media_approved).map(issue => issue.public_id).join(",");
-  const [photos, setPhotos] = useState<Record<string, string>>({});
-  useEffect(() => {
-    if (!photoIds) return;
-    let current = true;
-    const ids = photoIds.split(",");
-    void (async () => {
-      for (let offset = 0; current && offset < ids.length; offset += 40) {
-        try {
-          const urls = await api<Record<string, string>>("issue-list-photos", {
-            public_ids: ids.slice(offset, offset + 40),
-          });
-          if (current) setPhotos(previous => ({ ...previous, ...urls }));
-        } catch {
-          // The text and case links remain usable if preview photos fail.
-        }
-      }
-    })();
-    return () => { current = false; };
-  }, [photoIds]);
+  const photos = usePublicReportPhotos(issues);
   return <div className="public-issue-list">
     {issues.map(issue => <IssueCard key={issue.id} issue={issue} photo={photos[issue.public_id]} />)}
   </div>;
@@ -1072,7 +1054,7 @@ function ReportPage({ session }: { session: Session | null }) {
           {emergencyText(draft.note) && (
             <p className="notice error" role="alert">This may be an emergency. Stay clear of the hazard and contact emergency services.</p>
           )}
-          <NearbyCases lat={Number(draft.lat)} lng={Number(draft.lng)} category={draft.category} />
+          <NearbyCases lat={Number(draft.lat)} lng={Number(draft.lng)} category={draft.category} description={draft.note} />
         </>
       )}
       {step === 3 && (

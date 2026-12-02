@@ -1,13 +1,57 @@
 import {test,expect} from '@playwright/test';
-test('step two suggests matching nearby open cases and preserves the draft',async({page,context})=>{
- await context.grantPermissions(['geolocation']);await context.setGeolocation({latitude:42.365,longitude:-71.105});
- const issue=(id:string,lat:number,category='Litter / public bins',status='open')=>({id,public_id:id,title:id,category,public_point:{type:'Point',coordinates:[-71.105,lat]},maintenance_status:status,public_location:'Public sidewalk',first_reported_at:'2026-11-01'});
- await page.route('**/rest/v1/issues?*',r=>r.fulfill({json:[issue('Nearby bin',42.3654),issue('Far away',42.4),issue('Fixed bin',42.365,'Litter / public bins','verified_fixed'),issue('Different category',42.365,'Public graffiti')]}));
- await page.goto('/#/report');await page.getByRole('button',{name:'Continue as guest'}).click();await page.getByRole('button',{name:'No immediate emergency'}).click();
- await page.getByRole('button',{name:'Continue to photo'}).click();
- const matches=page.getByRole('complementary',{name:'Nearby existing cases'});await expect(matches).toContainText('Nearby bin');await expect(matches).not.toContainText('Far away');await expect(matches).not.toContainText('Fixed bin');await expect(matches).not.toContainText('Different category');
- await matches.getByRole('link',{name:'Check existing case'}).click();await expect(page).toHaveURL(/issues\/Nearby/);
+test("nearby reports show photos and use the draft description without requiring a choice", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 42.365, longitude: -71.105 });
+  const issue = (id: string, description: string, lat = 42.3654, category = "Litter / public bins", status = "open") => ({
+    id, public_id: id, title: id, category,
+    public_point: { type: "Point", coordinates: [-71.105, lat] },
+    maintenance_status: status, public_location: "Public sidewalk", first_reported_at: "2026-11-01",
+    public_note: description, public_details: true,
+  });
+  const cases = [
+    issue("Nearby bin", "Bottles beside the playground."),
+    issue("Unrelated report", "Loose newspapers on the steps."),
+    issue("No description", ""),
+    issue("Cardboard", "Flattened cardboard."),
+    issue("Pizza boxes", "Pizza boxes stacked on the curb."),
+    issue("Food wrappers", "Food wrappers under a bench."),
+    issue("Far away", "Bottles.", 42.4),
+    issue("Fixed bin", "Bottles.", 42.365, "Litter / public bins", "verified_fixed"),
+    issue("Different category", "Bottles.", 42.365, "Public graffiti"),
+  ];
+  await page.route("**/rest/v1/issues?*", route => route.fulfill({ json: cases }));
+  await page.route("**/functions/v1/common-api", route => {
+    const request = route.request().postDataJSON();
+    if (request.action === "issue-list-photos") {
+      return route.fulfill({ json: Object.fromEntries(request.public_ids.map((id: string) => [id, "/brand/common-mark.png"])) });
+    }
+    return route.continue();
+  });
+  await page.goto("/#/report");
+  await page.getByRole("button", { name: "Continue as guest" }).click();
+  await page.getByRole("button", { name: "No immediate emergency" }).click();
+  await page.getByRole("button", { name: "Continue to photo" }).click();
+
+  const nearby = page.getByRole("complementary", { name: "Nearby existing cases" });
+  await expect(nearby.getByRole("article")).toHaveCount(6);
+  await expect(nearby.getByText("Bottles beside the playground.")).toBeVisible();
+  await expect(nearby.getByRole("img", { name: "Report photo for Nearby bin" })).toBeVisible();
+  await expect(nearby.getByRole("img", { name: "Report photo for No description" })).toBeVisible();
+
+  await page.getByText("Add a public note").click();
+  const description = page.getByRole("textbox", { name: "Note", exact: true });
+  await description.fill("Bottle beside the playground.");
+  await expect(nearby.getByRole("article")).toHaveCount(2);
+  await expect(nearby.getByRole("article").first()).toContainText("Nearby bin");
+  await expect(nearby).toContainText("No description");
+  await description.clear();
+  await expect(nearby.getByRole("article")).toHaveCount(6);
+  await description.fill("Bottle beside the playground.");
+  await page.locator("input[type=file]").first().setInputFiles("public/brand/common-mark.png");
+  await page.getByRole("button", { name: "Continue to publish" }).click();
+  await expect(page.getByRole("heading", { name: "Publish your report" })).toBeVisible();
 });
+
 test('home search opens a Town Commons profile with coverage below the map',async({page})=>{
  await page.goto('/');const nav=page.getByRole('navigation',{name:'Main navigation'});
  await expect(nav.getByRole('link',{name:'Town Commons'})).toHaveAttribute('href','#/town-commons');
