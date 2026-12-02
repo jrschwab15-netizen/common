@@ -4,7 +4,9 @@ import { supabase } from "./lib";
 import { ConditionRankings, TownCondition, TownConditionProgress } from "./ConditionRankings";
 
 type RankedTown = { slug: string; town: string; contributions: number; contributors: number; rank: number };
-type TownActivity = { slug: string; name: string; reports: number; verified_fixed: number };
+type TownActivity = { slug: string; name: string; reports: number; verified_fixed: number; population: number | null; land_square_meters: number | null };
+const squareMile = 2589988.110336;
+const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
 function useParticipation(enabled: boolean) {
   const [rows, setRows] = useState<RankedTown[] | null>(null);
@@ -58,8 +60,10 @@ export default function CommonIndex() {
     const published = town.reports;
     const fixed = town.verified_fixed;
     const open = published - fixed;
-    const value = sort === "rate" ? (published >= 5 ? fixed / published : -1) : sort === "open" ? open : published;
-    return { ...town, published, fixed, open, value, rank: 0 };
+    const perThousand = town.population ? 1000 * published / town.population : null;
+    const value = sort === "rate" ? (published >= 5 ? fixed / published : -1)
+      : sort === "per-capita" ? perThousand ?? -1 : sort === "open" ? open : published;
+    return { ...town, published, fixed, open, value, perThousand, rank: 0 };
   }).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name) || a.slug.localeCompare(b.slug));
   ranked?.forEach((town, index) => {
     town.rank = index > 0 && ranked[index - 1].value === town.value ? ranked[index - 1].rank : index + 1;
@@ -97,6 +101,7 @@ export default function CommonIndex() {
         <label>Find a town <input type="search" value={query} onChange={event => { setQuery(event.target.value); setShown(25); }} /></label>
         <label>Rank by <select value={sort} onChange={event => { setSort(event.target.value); setShown(25); }}>
           <option value="reports">Published reports</option><option value="open">Open cases</option><option value="rate">Verified-fix rate</option>
+          <option value="per-capita">Reports per 1,000 residents</option>
         </select></label>
       </div>
       {towns === null ? <p role="status">Town report statistics are unavailable.</p>
@@ -109,6 +114,8 @@ export default function CommonIndex() {
               <Link to={`/town-commons/${town.slug}`}>{town.value >= 0 && `#${town.rank} `}{town.name}</Link>
               <span>{town.published} published · {town.open} open · {town.fixed} verified fixed
                 {town.published > 0 && ` (${(100 * town.fixed / town.published).toFixed(1)}% of ${town.published})`}</span>
+              {town.population != null && <span>{town.population.toLocaleString()} residents{town.land_square_meters ? ` · ${decimal.format(town.population * squareMile / town.land_square_meters)} residents/mi²` : ""}
+                {town.perThousand !== null && ` · ${decimal.format(town.perThousand)} reports per 1,000 residents`}</span>}
             </li>)}
           </ul>
           {matches.length > shown && <button type="button" className="secondary" onClick={() => setShown(count => count + 25)}>Show more towns</button>}
@@ -135,6 +142,64 @@ export default function CommonIndex() {
     <p><Link to="/leaderboard">View individual points rankings</Link>{" · "}<Link to="/challenges">Weekly challenge</Link></p>
     <Link to="/methodology">Read the methodology</Link>
   </section>;
+}
+
+type Demography = {
+  vintage: number; population: number; land_square_meters: number;
+  population_data: { url: string } | null; area_data: { url: string } | null;
+};
+type Finance = { fiscal_year: number; status: "actual" | "adopted" | "recommended"; scope: string; spending_dollars: number; source: { url: string } | null };
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+export function TownDemographics({ id, reportCount }: { id: string; reportCount: number | null }) {
+  const [data, setData] = useState<Demography | null | undefined>();
+  const [finance, setFinance] = useState<Finance[] | null | undefined>();
+  useEffect(() => {
+    const request = new AbortController();
+    void supabase.from("municipal_demographics").select(`vintage,population,land_square_meters,
+      population_data:data_sources!municipal_demographics_population_source_fkey(url),
+      area_data:data_sources!municipal_demographics_area_source_fkey(url)`)
+      .eq("municipality_id", id).order("vintage", { ascending: false }).limit(1).abortSignal(request.signal).maybeSingle()
+      .then(({ data, error }) => {
+        if (!request.signal.aborted) setData(error ? null : data as unknown as Demography | null);
+      });
+    void supabase.from("municipal_public_works_finance").select("fiscal_year,status,scope,spending_dollars,source:data_sources(url)")
+      .eq("municipality_id", id).order("fiscal_year", { ascending: false }).abortSignal(request.signal)
+      .then(({ data, error }) => {
+        if (!request.signal.aborted) setFinance(error ? null : data as unknown as Finance[]);
+      });
+    return () => request.abort();
+  }, [id]);
+
+  const miles = data ? data.land_square_meters / squareMile : null;
+  const actual = finance?.find(row => row.status === "actual");
+  const prior = actual && finance?.find(row => row.status === "actual" && row.fiscal_year === actual.fiscal_year - 1 && row.scope === actual.scope);
+  return <><section className="city-statistics" aria-labelledby="town-population-title">
+    <h2 id="town-population-title">Population and land area</h2>
+    {data === undefined ? <p role="status">Loading Census statistics…</p> : !data || !miles ? <p>Verified Census statistics are unavailable.</p> : <>
+      <dl className="city-statistics-totals">
+        <div><dt>Population estimate</dt><dd>{data.population.toLocaleString()} {data.population_data && <a href={data.population_data.url}>{data.vintage} ACS</a>}</dd></div>
+        <div><dt>Land area</dt><dd>{decimal.format(miles)} mi² {data.area_data && <a href={data.area_data.url}>{data.vintage} Census Gazetteer</a>}</dd></div>
+        <div><dt>Population density</dt><dd>{decimal.format(data.population / miles)} residents/mi²</dd></div>
+        <div><dt>Reports per 1,000 residents</dt><dd>{reportCount === null || !data.population ? "Unavailable" : decimal.format(1000 * reportCount / data.population)}</dd></div>
+        <div><dt>Reports per square mile</dt><dd>{reportCount === null ? "Unavailable" : decimal.format(reportCount / miles)}</dd></div>
+      </dl>
+      <p>Report rates use all-time published Common reports and {data.vintage - 4}–{data.vintage} resident estimates.</p>
+    </>}
+  </section>
+  <section className="city-statistics" aria-labelledby="town-finance-title">
+    <h2 id="town-finance-title">Public works finances</h2>
+    {finance === undefined ? <p role="status">Loading public works finances…</p> : <>
+      {!finance?.some(row => row.status === "adopted") && <p>Verified adopted operating budget unavailable.</p>}
+      {!actual && <p>Verified actual expenditures unavailable.</p>}
+      {finance && finance.length > 0 && <ul className="town-city-directory">{finance.map(row => <li key={`${row.fiscal_year}-${row.status}-${row.scope}`}>
+        <strong>FY{row.fiscal_year} {row.status} · {dollars.format(row.spending_dollars)}</strong>
+        <span>{row.scope}{row.source && <> · <a href={row.source.url}>Municipal source</a></>}</span>
+      </li>)}</ul>}
+      {actual && data && data.population > 0 && <p>FY{actual.fiscal_year} actual per {data.vintage} estimated resident · {dollars.format(actual.spending_dollars / data.population)}</p>}
+      {actual && prior && prior.spending_dollars > 0 && <p>FY{actual.fiscal_year} actual change from FY{prior.fiscal_year} · {decimal.format(100 * (actual.spending_dollars / prior.spending_dollars - 1))}%</p>}
+    </>}
+  </section></>;
 }
 
 export function TownIndexStatus({ slug, reportCount, fixed, lastReport }: { slug: string; reportCount: number | null; fixed: number; lastReport?: string }) {

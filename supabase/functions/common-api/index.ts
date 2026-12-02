@@ -297,9 +297,9 @@ Deno.serve(async req=>{
  }
  if(b.action==='community-check'){
   const uid=requireUser();
-  if(!uuid(b.public_id)||typeof b.answer!=='boolean')fail('Invalid check.');
+  if(!uuid(b.public_id)||typeof b.answer!=='boolean'||(b.note!=null&&(typeof b.note!=='string'||b.note.length>500)))fail('Invalid check.');
   await limited(`checks:${uid}`,12,86400);
-  const {error}=await db.rpc('submit_independent_check',{p_public_id:b.public_id,p_user:uid,p_answer:b.answer});
+  const {error}=await db.rpc('submit_independent_check_with_note',{p_public_id:b.public_id,p_user:uid,p_answer:b.answer,p_note:b.note??null});
   if(error?.code==='23505')fail('You have already submitted this check for the current case phase.',409);
   if(error?.code==='42501')fail('You cannot verify a report you submitted.',403);
   if(error)fail('Could not save this check.',409);

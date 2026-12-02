@@ -18,7 +18,7 @@ import ApprovedHome from "./ApprovedHome";
 import CityMap from "./CityMap";
 import CitySnapshot from "./CitySnapshot";
 import CityStatistics from "./CityStatistics";
-import CommonIndex, { TownIndexStatus } from "./CommonIndex";
+import CommonIndex, { TownDemographics, TownIndexStatus } from "./CommonIndex";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Link,
@@ -405,6 +405,7 @@ function PlacePage() {
       <CityMap name={p.name} state={placeStateName(p.slug)} boundary={p.boundary} issues={filteredIssues}
         summary={<CitySnapshot name={p.name} state={placeStateName(p.slug)} reports={issues.length} fixed={fixed} profile />} />
       <TownIndexStatus slug={p.slug} reportCount={reportsComplete ? issues.length : null} fixed={fixed} lastReport={issues[0]?.first_reported_at} />
+      <TownDemographics key={p.id} id={p.id} reportCount={reportsComplete ? issues.length : null} />
       <TownOutcomeMetrics key={p.slug} town={p.slug} />
       <TownVerifiedPlaces key={p.slug} slug={p.slug} />
       <Link className="secondary" to={`/town-commons/${p.slug}/assess?town=${encodeURIComponent(p.name)}`}>Assess a public space</Link>
@@ -1452,6 +1453,7 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
   const [params] = useSearchParams();
   const action = params.get("action");
   const [checkBusy, setCheckBusy] = useState(false);
+  const [checkNote, setCheckNote] = useState("");
   const [data, D] = useState<{
       issue: Issue & { town?: { slug: string; name: string } | null };
       events: {
@@ -1538,7 +1540,9 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
           <p>
             Common reviews independent checks before it updates the report’s maintenance status.
           </p>
-          {!signedIn ? <p><Link to={`/auth/member?${new URLSearchParams({ return: `/issues/${publicId}${action === "fixed" || action === "still-there" ? `?action=${action}` : ""}` })}`}>Sign in to submit a check</Link></p> : <div className="actions">
+          {!signedIn ? <p><Link to={`/auth/member?${new URLSearchParams({ return: `/issues/${publicId}${action === "fixed" || action === "still-there" ? `?action=${action}` : ""}` })}`}>Sign in to submit a check</Link></p> : <>
+          <label>Observation note for the reviewer (optional)<textarea value={checkNote} onChange={event => setCheckNote(event.target.value)} maxLength={500} disabled={checkBusy || Boolean(notice)} /></label>
+          <div className="actions">
             {[true, false].map((answer) => (
               <button
                 className="secondary"
@@ -1552,6 +1556,7 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
                     await api("community-check", {
                       public_id: publicId,
                       answer,
+                      note: checkNote.trim(),
                     });
                     N(
                       "Your check is pending evidence review. The case status has not changed.",
@@ -1564,7 +1569,7 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
                 {answer ? "Mark as fixed" : "Still there"}
               </button>
             ))}
-          </div>}
+          </div></>}
           <p role="status">{notice}</p>
           <p className="notice">
             Stay safe. Do not enter roads or approach electrical hazards to
