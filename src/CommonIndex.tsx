@@ -148,7 +148,7 @@ type Demography = {
   vintage: number; population: number; land_square_meters: number;
   population_data: { url: string } | null; area_data: { url: string } | null;
 };
-type Finance = { fiscal_year: number; status: "actual" | "adopted" | "recommended"; scope: string; spending_dollars: number; source: { url: string } | null };
+type Finance = { fiscal_year: number; status: "actual" | "adopted" | "recommended"; scope: string; spending_dollars: number; total_operating_dollars: number | null; source: { url: string } | null };
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 
 export function TownDemographics({ id, reportCount }: { id: string; reportCount: number | null }) {
@@ -163,7 +163,7 @@ export function TownDemographics({ id, reportCount }: { id: string; reportCount:
       .then(({ data, error }) => {
         if (!request.signal.aborted) setData(error ? null : data as unknown as Demography | null);
       });
-    void supabase.from("municipal_public_works_finance").select("fiscal_year,status,scope,spending_dollars,source:data_sources(url)")
+    void supabase.from("municipal_public_works_finance").select("fiscal_year,status,scope,spending_dollars,total_operating_dollars,source:data_sources(url)")
       .eq("municipality_id", id).order("fiscal_year", { ascending: false }).abortSignal(request.signal)
       .then(({ data, error }) => {
         if (!request.signal.aborted) setFinance(error ? null : data as unknown as Finance[]);
@@ -195,6 +195,7 @@ export function TownDemographics({ id, reportCount }: { id: string; reportCount:
       {finance && finance.length > 0 && <ul className="town-city-directory">{finance.map(row => <li key={`${row.fiscal_year}-${row.status}-${row.scope}`}>
         <strong>FY{row.fiscal_year} {row.status} · {dollars.format(row.spending_dollars)}</strong>
         <span>{row.scope}{row.source && <> · <a href={row.source.url}>Municipal source</a></>}</span>
+        {row.total_operating_dollars && <span>{decimal.format(100 * row.spending_dollars / row.total_operating_dollars)}% of the {dollars.format(row.total_operating_dollars)} operating appropriation in the same source</span>}
       </li>)}</ul>}
       {actual && data && data.population > 0 && <p>FY{actual.fiscal_year} actual per {data.vintage} estimated resident · {dollars.format(actual.spending_dollars / data.population)}</p>}
       {actual && prior && prior.spending_dollars > 0 && <p>FY{actual.fiscal_year} actual change from FY{prior.fiscal_year} · {decimal.format(100 * (actual.spending_dollars / prior.spending_dollars - 1))}%</p>}
