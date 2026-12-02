@@ -1463,6 +1463,8 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
         evidence_type: string;
       }[];
       photos: string[];
+      warning?: { observed_at: string } | null;
+      needs_followup?: boolean;
     } | null>(null),
     [error, E] = useState(""),
     [notice, N] = useState("");
@@ -1486,6 +1488,8 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
           <div className="eyebrow">THE PUBLIC RECORD</div>
           <h1>{data.issue.title}</h1>
           <p>{data.issue.public_location}</p>
+          {data.warning && <p className="notice"><strong>Reviewed safety concern.</strong> Last documented {new Date(data.warning.observed_at).toLocaleDateString()}. Stay clear of the hazard. Call 911 if there is immediate danger.</p>}
+          {data.needs_followup && <p className="notice"><strong>Needs follow-up.</strong> If you are nearby and can check from a safe public spot, submit an independent observation below.</p>}
           {data.photos.map((url, i) => (
             <img
               className="photo-preview"

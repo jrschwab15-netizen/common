@@ -9,11 +9,13 @@ declare
   issue_public uuid;
   confirmation uuid;
   fix uuid;
+  recurrence uuid;
+  follower uuid := gen_random_uuid();
 begin
   select id into strict town from public.municipalities order by id limit 1;
   insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data)
   values(reviewer,'check-reviewer@example.invalid',now(),'{"report_reward_moderator":true}');
-  insert into auth.users(id) values(reporter),(member);
+  insert into auth.users(id) values(reporter),(member),(follower);
   perform set_config('request.jwt.claim.sub',reviewer::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',reviewer,'aal','aal2',
     'session_id','bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb','amr',jsonb_build_array(
@@ -47,6 +49,19 @@ begin
     or not exists(select 1 from public.issues where id=issue and maintenance_status='verified_fixed')
     or (select count(*) from public.index_issue_events where issue_id=issue and kind='verified_fixed')<>1
   then raise exception 'Accepted confirmation and fix must award 5 and 15 points and record the fix once'; end if;
+
+  insert into public.member_issue_follows(member_id,issue_id) values(follower,issue);
+  recurrence:=public.submit_independent_check_with_note(issue_public,member,false,'The issue is present again.');
+  if not exists(select from public.verification_review_queue_with_notes()
+    where id=recurrence and reopening and note='The issue is present again.') then
+    raise exception 'Private reopening note missing from moderator queue';
+  end if;
+  perform public.review_independent_check(recurrence,'accepted','Fixture','https://example.invalid/evidence');
+  perform public.review_independent_check(recurrence,'accepted','Replay','https://example.invalid/evidence');
+  if not exists(select from public.issues where id=issue and maintenance_status='reopened' and reopened_at is not null)
+    or (select count(*) from public.member_notifications where user_id=follower and event_type='independent_reopen_verified')<>1
+  then raise exception 'Reviewed recurrence must reopen and notify each follower once'; end if;
+  perform public.review_independent_check(recurrence,'rejected','Fixture reversal');
 
   perform public.review_independent_check(fix,'rejected','Fixture reversal');
   perform public.review_independent_check(fix,'rejected','Repeated decision');

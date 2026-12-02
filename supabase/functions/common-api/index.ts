@@ -293,7 +293,21 @@ Deno.serve(async req=>{
  }
  if(b.action==='issue'){
  if(!uuid(b.public_id))fail('Issue not found.',404);const{data:issue}=await db.from('issues').select('id,public_id,title,category,public_location,public_note,first_reported_at,verified_fixed_at,maintenance_status,agency_status,verification_status,routing_delivery_status,reopened_at,town:municipalities(slug,name)').eq('public_id',b.public_id).eq('publication_status','published').or('geo_status.eq.reported_unverified,and(geo_status.eq.eligible_verified,media_approved.eq.true)').maybeSingle();if(!issue)fail('Issue not found or not public.',404);
- const{data:events}=await db.from('issue_events').select('id,created_at,public_summary,evidence_type').eq('issue_id',issue.id).eq('public_visible',true).order('created_at');const{data:media}=await db.from('media').select('derivative_path').eq('issue_id',issue.id).eq('privacy_status','approved').not('derivative_path','is',null);const photos:string[]=[];for(const m of media||[]){const{data}=await db.storage.from('approved').createSignedUrl(m.derivative_path,300);if(data)photos.push(data.signedUrl);}return send({issue,events:events||[],photos});
+ const [history,media,observation,check] = await Promise.all([
+   db.from('issue_events').select('id,created_at,public_summary,evidence_type').eq('issue_id',issue.id).eq('public_visible',true).order('created_at'),
+   db.from('media').select('derivative_path').eq('issue_id',issue.id).eq('privacy_status','approved').not('derivative_path','is',null),
+   db.from('index_issue_events').select('occurred_at,severity').eq('issue_id',issue.id).in('kind',['verified_open','verified_reopened']).is('invalidated_at',null).order('occurred_at',{ascending:false}).limit(1).maybeSingle(),
+   db.from('community_checks').select('created_at').eq('issue_id',issue.id).eq('review_status','accepted').order('created_at',{ascending:false}).limit(1).maybeSingle(),
+ ]);
+ const photos:string[]=[];
+ for(const m of media.data||[]){const{data}=await db.storage.from('approved').createSignedUrl(m.derivative_path,300);if(data)photos.push(data.signedUrl);}
+ const recent=observation.error||check.error ? null : Math.max(Date.parse(issue.first_reported_at),
+   observation.data ? Date.parse(observation.data.occurred_at) : 0,check.data ? Date.parse(check.data.created_at) : 0);
+ const unresolved=issue.maintenance_status!=='verified_fixed';
+ const warning=unresolved&&observation.data&&['high','critical_non_emergency'].includes(observation.data.severity)
+   ? { observed_at:observation.data.occurred_at } : null;
+ return send({issue,events:history.data||[],photos,warning,
+   needs_followup:unresolved&&recent!==null&&Date.now()-recent>7*86400000});
  }
  if(b.action==='community-check'){
   const uid=requireUser();
