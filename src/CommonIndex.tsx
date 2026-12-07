@@ -1,146 +1,109 @@
+import {useUsageEvent} from "./usage-event";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { placeState, supabase } from "./lib";
-import { ConditionRankings, TownCondition, TownConditionProgress } from "./ConditionRankings";
+import { supabase } from "./lib";
 
-type RankedTown = { slug: string; town: string; contributions: number; contributors: number; rank: number };
-type TownActivity = { slug: string; name: string; reports: number; verified_fixed: number; population: number | null; land_square_meters: number | null };
 const squareMile = 2589988.110336;
 const decimal = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
 
-function useParticipation(enabled: boolean) {
-  const [rows, setRows] = useState<RankedTown[] | null>(null);
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    void supabase.rpc("reviewed_report_participation").then(({ data, error }) => {
-      if (!active) return;
-      setError(Boolean(error));
-      if (!error) setRows(data);
-    });
-    return () => { active = false; };
-  }, [enabled]);
-  return { rows, error };
-}
+type IndexRow = {
+  slug: string; name: string; score: number | null; grade: string | null; rank: number | null;
+  reports: number; fixed: number; all_time_reports: number; all_time_fixed: number;
+  as_of: string; confidence: string; population: number | null; density: number | null;
+  spending_per_resident: number | null; statewide_median: number | null; incomplete_dates: number;
+  resolution: number; backlog: number; burden: number; resources: number;
+};
 
-const indexViews = [
-  ["reports", "Reported activity"],
-  ["condition", "Condition"],
-  ["participation", "Participation"],
-] as const;
-
-export default function CommonIndex() {
-  const [view, setView] = useState<(typeof indexViews)[number][0]>("reports");
-  const [query, setQuery] = useState("");
-  const [sort, setSort] = useState("reports");
-  const [shown, setShown] = useState(25);
-  const [towns, setTowns] = useState<TownActivity[] | null>();
-  const participation = useParticipation(view === "participation");
-  const regionalParticipation = participation.rows?.filter(town => placeState(town.slug) === "MA");
-  const participationRanks = new Map<number, number>();
-  regionalParticipation?.forEach((town, index) => {
-    if (!participationRanks.has(town.rank)) participationRanks.set(town.rank, index + 1);
-  });
+function useIndex(slug?: string) {
+  const [state, setState] = useState<{ rows?: IndexRow[]; error?: boolean }>({});
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const request = new AbortController();
-    void (async () => {
-      const towns: TownActivity[] = [];
-      const pageSize = 200;
-      for (let offset = 0; ; offset += pageSize) {
-        const { data, error } = await supabase.rpc("town_activity_rankings", { p_state: "MA" })
-          .order("slug").range(offset, offset + pageSize - 1).abortSignal(request.signal);
-        if (request.signal.aborted) return;
-        if (error) { setTowns(null); return; }
-        towns.push(...data);
-        if (data.length < pageSize) break;
-      }
-      setTowns(towns);
-    })();
+    const query = supabase.from("latest_report_index").select("*");
+    if (slug) query.eq("slug", slug);
+    void query.order("rank", { nullsFirst: false }).order("name").abortSignal(request.signal)
+      .then(({data,error}) => {
+        if (!request.signal.aborted) setState(previous => error ? {...previous,error:true} : {rows:data});
+      });
     return () => request.abort();
-  }, []);
-  const ranked = towns?.map(town => {
-    const published = town.reports;
-    const fixed = town.verified_fixed;
-    const open = published - fixed;
-    const perThousand = town.population ? 1000 * published / town.population : null;
-    const value = sort === "rate" ? (published >= 5 ? fixed / published : -1)
-      : sort === "per-capita" ? perThousand ?? -1 : sort === "open" ? open : published;
-    return { ...town, published, fixed, open, value, perThousand, rank: 0 };
-  }).sort((a, b) => b.value - a.value || a.name.localeCompare(b.name) || a.slug.localeCompare(b.slug));
-  ranked?.forEach((town, index) => {
-    town.rank = index > 0 && ranked[index - 1].value === town.value ? ranked[index - 1].rank : index + 1;
-  });
-  const matches = ranked?.filter(town => town.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  }, [slug,attempt]);
+  return {...state,retry: () => setAttempt(count => count + 1)};
+}
 
+function Grade({ row }: { row: IndexRow }) {
+  return row.score === null ? <>Not yet rated — {row.all_time_reports ? "no published reports in the Index window" : "no published reports"}</>
+    : <><strong>{row.grade} · {row.score.toFixed(1)}/100</strong> <small>{row.confidence}</small></>;
+}
+
+function IndexError({ retry }: { retry: () => void }) {
+  return <p role="status">The latest Index could not be loaded. <button type="button" onClick={retry}>Retry</button></p>;
+}
+
+export default function CommonIndex() {
+  useUsageEvent("index_view");
+  const {rows,error,retry} = useIndex();
+  const [query,setQuery] = useState("");
+  const [population,setPopulation] = useState("");
+  const [density,setDensity] = useState("");
+  const [shown,setShown] = useState(25);
+  const matches = rows?.filter(row =>
+    row.name.toLowerCase().includes(query.trim().toLowerCase()) &&
+    (!population || (row.population != null && (row.population >= 50000) === (population === "large"))) &&
+    (!density || (row.density != null && (row.density >= 500) === (density === "dense"))),
+  );
   return <section className="city-statistics" aria-labelledby="common-index-title">
-    <div className="city-statistics-heading">
-      <div>
-        <h2 id="common-index-title">Common Index</h2>
-        <p>Compare published reports, public-space conditions, and participation in Massachusetts.</p>
-      </div>
-      <div role="tablist" aria-label="Common Index views">
-        {indexViews.map(([name, label], i) =>
-          <button key={name} type="button" role="tab" id={`index-tab-${name}`}
-            aria-selected={view===name} aria-controls="index-view-panel" tabIndex={view===name ? 0 : -1}
-            onClick={() => setView(name)} onKeyDown={event => {
-              if (!["ArrowLeft","ArrowRight","Home","End"].includes(event.key)) return;
-              event.preventDefault();
-              const direction = event.key === "ArrowLeft" ? -1 : 1;
-              const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? indexViews.length - 1
-                : (i + direction + indexViews.length) % indexViews.length;
-              const [next] = indexViews[nextIndex];
-              setView(next);
-              document.getElementById(`index-tab-${next}`)?.focus();
-            }}>{label}</button>)}
-      </div>
+    <h2 id="common-index-title">Common Index</h2>
+    <p>Observed-report ranking for Massachusetts. Coverage depends on where people report issues.</p>
+    <div className="actions">
+      <label>Find a town <input type="search" value={query} onChange={event => {setQuery(event.target.value); setShown(25);}} /></label>
+      <label>Population <select value={population} onChange={event => setPopulation(event.target.value)}>
+        <option value="">All</option><option value="small">Under 50,000</option><option value="large">50,000 or more</option>
+      </select></label>
+      <label>Density <select value={density} onChange={event => setDensity(event.target.value)}>
+        <option value="">All</option><option value="low">Under 500 residents/km²</option><option value="dense">500 or more residents/km²</option>
+      </select></label>
     </div>
-    <div id="index-view-panel" role="tabpanel" tabIndex={0} aria-labelledby={`index-tab-${view}`}>
-    {view === "reports" && <>
-      <div className="actions">
-        <label>Find a town <input type="search" value={query} onChange={event => { setQuery(event.target.value); setShown(25); }} /></label>
-        <label>Rank by <select value={sort} onChange={event => { setSort(event.target.value); setShown(25); }}>
-          <option value="reports">Published reports</option><option value="open">Open cases</option><option value="rate">Verified-fix rate</option>
-          <option value="per-capita">Reports per 1,000 residents</option>
-        </select></label>
-      </div>
-      {towns === null ? <p role="status">Town report statistics are unavailable.</p>
-        : matches === undefined ? <p role="status">Loading town report statistics…</p>
-        : matches.length === 0 ? <p role="status">No towns match your search.</p>
-        : <>
-          <p>All-time published activity. Low or zero reporting can reflect limited participation. Verified-fix rate ranks require at least five published cases.</p>
-          <ul className="town-city-directory">
-            {matches.slice(0, shown).map(town => <li key={town.slug}>
-              <Link to={`/town-commons/${town.slug}`}>{town.value >= 0 && `#${town.rank} `}{town.name}</Link>
-              <span>{town.published} published · {town.open} open · {town.fixed} verified fixed
-                {town.published > 0 && ` (${(100 * town.fixed / town.published).toFixed(1)}% of ${town.published})`}</span>
-              {town.population != null && <span>{town.population.toLocaleString()} residents{town.land_square_meters ? ` · ${decimal.format(town.population * squareMile / town.land_square_meters)} residents/mi²` : ""}
-                {town.perThousand !== null && ` · ${decimal.format(town.perThousand)} reports per 1,000 residents`}</span>}
-            </li>)}
-          </ul>
-          {matches.length > shown && <button type="button" className="secondary" onClick={() => setShown(count => count + 25)}>Show more towns</button>}
-        </>}
-    </>}
-    {view === "condition" && <ConditionRankings state="MA" />}
-    {view === "participation" && <div role="status">
-      {participation.error
-          ? <p>Participation rankings are unavailable. Try switching views to reload.</p>
-          : !regionalParticipation
-            ? <p>Loading participation rankings…</p>
-            : regionalParticipation.length === 0
-              ? <p>Participation rankings are unavailable. A town needs at least 10 eligible contributors over the last 90 days.</p>
-              : <p>Ranked by distinct accepted contributions over the last 90 days.</p>}
-    </div>}
-    {view === "participation" && regionalParticipation && regionalParticipation.length > 0 &&
-      <ul className="town-city-directory">
-        {regionalParticipation.map(town => <li key={town.slug}>
-          <Link to={`/town-commons/${town.slug}`}>#{participationRanks.get(town.rank)} {town.town}</Link>
-          <span>{town.contributions} accepted contributions · {town.contributors} contributors</span>
-        </li>)}
-      </ul>}
-    </div>
-    <p><Link to="/leaderboard">View individual points rankings</Link>{" · "}<Link to="/challenges">Weekly challenge</Link></p>
+    {error && <IndexError retry={retry} />}
+    {!rows && !error && <p role="status">Loading Common Index…</p>}
+    {matches?.length === 0 && <p>No towns match your search.</p>}
+    <ul className="town-city-directory">{matches?.slice(0,shown).map(row => <li key={row.slug}>
+      <Link to={'/town-commons/' + row.slug}>{row.rank ? '#' + row.rank + ' ' : ''}{row.name}</Link>
+      <span><Grade row={row} /></span>
+      <span>{row.reports} reports in the Index cohort · Updated {new Date(row.as_of).toLocaleDateString()}</span>
+    </li>)}</ul>
+    {matches && matches.length > shown && <button type="button" onClick={() => setShown(shown + 25)}>Show more towns</button>}
     <Link to="/methodology">Read the methodology</Link>
+  </section>;
+}
+
+export function TownIndexStatus({ slug, compact = false }: { slug: string; compact?: boolean }) {
+  const {rows,error,retry} = useIndex(slug);
+  const row = rows?.find(item => item.slug === slug);
+  return <section className={compact ? "city-snapshot-index" : "city-statistics"} aria-label="Common Index">
+    {compact ? <b>Common Index</b> : <h2>Common Index</h2>}
+    {error && <IndexError retry={retry} />}
+    {row ? <>
+      <p><Grade row={row} /></p>
+      <p><small>Updated {new Date(row.as_of).toLocaleString()}{Date.now() - Date.parse(row.as_of) > 36 * 3600 * 1000 && " · Update overdue"}</small></p>
+      {!compact && <>
+        <p>{row.all_time_reports} published · {row.all_time_reports - row.all_time_fixed} open · {row.all_time_reports
+          ? (100 * row.all_time_fixed / row.all_time_reports).toFixed(1) + "% fixed" : "— fixed"} (all time)</p>
+        {row.score !== null && <>
+          <p>{row.reports} issues · {row.fixed} fixed · {row.reports - row.fixed} open in the 365-day-plus-backlog cohort.</p>
+          <dl className="city-statistics-totals">
+            {([["Issues fixed",row.resolution],["Open issue age",row.backlog],["Reported issue burden",row.burden],["Spending context",row.resources]] as const)
+              .map(([label,value]) => <div key={label}><dt>{label}</dt><dd>{value.toFixed(1)}/100</dd></div>)}
+          </dl>
+          {(!row.population || !row.density || row.spending_per_resident === null || !row.statewide_median || row.incomplete_dates > 0) &&
+            <p>Limited inputs: {[
+              !row.population && "population unavailable", !row.density && "density unavailable",
+              (row.spending_per_resident === null || !row.statewide_median) && "comparable spending unavailable",
+              row.incomplete_dates > 0 && "some dates incomplete",
+            ].filter(Boolean).join(", ")}.</p>}
+        </>}
+        <Link to="/methodology">Read the methodology</Link>
+      </>}
+    </> : !error && <p role="status">{rows ? "Common Index data is unavailable." : "Loading Common Index…"}</p>}
   </section>;
 }
 
@@ -148,12 +111,14 @@ type Demography = {
   vintage: number; population: number; land_square_meters: number;
   population_data: { url: string } | null; area_data: { url: string } | null;
 };
-type Finance = { fiscal_year: number; status: "actual" | "adopted" | "recommended"; scope: string; spending_dollars: number; total_operating_dollars: number | null; program_amounts: Record<string, number> | null; source: { url: string } | null };
+type Finance = { fiscal_year: number; status: "actual" | "adopted" | "recommended"; scope: string; spending_dollars: number; total_operating_dollars: number | null; program_amounts: Record<string, number> | null; source: { url: string; metadata: { retrieved?: string } | null } | null };
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const scheduleAScope = "MA DLS Schedule A · General Fund Public Works";
 
 export function TownDemographics({ id, reportCount }: { id: string; reportCount: number | null }) {
   const [data, setData] = useState<Demography | null | undefined>();
+  const [measure,setMeasure] = useState<"actual" | "adopted">("actual");
+  const [allYears,setAllYears] = useState(false);
   const [finance, setFinance] = useState<Finance[] | null | undefined>();
   useEffect(() => {
     const request = new AbortController();
@@ -164,7 +129,7 @@ export function TownDemographics({ id, reportCount }: { id: string; reportCount:
       .then(({ data, error }) => {
         if (!request.signal.aborted) setData(error ? null : data as unknown as Demography | null);
       });
-    void supabase.from("municipal_public_works_finance").select("fiscal_year,status,scope,spending_dollars,total_operating_dollars,program_amounts,source:data_sources(url)")
+    void supabase.from("municipal_public_works_finance").select("fiscal_year,status,scope,spending_dollars,total_operating_dollars,program_amounts,source:data_sources(url,metadata)")
       .eq("municipality_id", id).order("fiscal_year", { ascending: false }).abortSignal(request.signal)
       .then(({ data, error }) => {
         if (!request.signal.aborted) setFinance(error ? null : data as unknown as Finance[]);
@@ -191,49 +156,43 @@ export function TownDemographics({ id, reportCount }: { id: string; reportCount:
     </>}
   </section>
   <section className="city-statistics" aria-labelledby="town-finance-title">
-    <h2 id="town-finance-title">Public works finances</h2>
-    {finance === undefined ? <p role="status">Loading public works finances…</p> : <>
-      {!finance?.some(row => row.status === "adopted") && <p>Verified adopted operating budget unavailable.</p>}
-      {!actual && <p>Verified actual expenditures unavailable.</p>}
-      {scheduleA && scheduleA.length > 0 && <>
-        <h3>Massachusetts Schedule A spending history</h3>
-        <p>Reported General Fund actuals. Public Works can include water and sewer, and its scope varies by municipality. Years without a reported total are omitted.</p>
-        <ul className="town-city-directory">{scheduleA.map(row => <li key={row.fiscal_year}>
-          <strong>FY{row.fiscal_year} actual · {dollars.format(row.spending_dollars)}</strong>
-          {row.total_operating_dollars && <span>{decimal.format(100 * row.spending_dollars / row.total_operating_dollars)}% of {dollars.format(row.total_operating_dollars)} in reported General Fund expenditures</span>}
-          {row.source && <a href={row.source.url}>MA DLS Schedule A source</a>}
-        </li>)}</ul>
+    <h2 id="town-finance-title">Public works spending over time</h2>
+    <label>Measure <select value={measure} onChange={event=>setMeasure(event.target.value as typeof measure)}>
+      <option value="actual">Actual expenditure</option><option value="adopted">Adopted budget</option>
+    </select></label>
+    <label><input type="checkbox" checked={allYears} onChange={event=>setAllYears(event.target.checked)} /> Show all fiscal years</label>
+    {finance === undefined ? <p role="status">Loading public works spending…</p>
+      : finance === null ? <p role="status">Public works spending could not be loaded.</p>
+      : !finance.some(row=>row.status===measure) ? <p>No verified {measure === "actual" ? "actual expenditures" : "adopted budgets"} are available.</p>
+      : <>
+        <p>Nominal USD. Each accounting scope is shown separately. Missing years have no reported amount.</p>
+        {measure === "actual" && actual && <p>Latest reported actual in {actual.scope} · FY{actual.fiscal_year} · {dollars.format(actual.spending_dollars)}
+          {prior && prior.spending_dollars>0 && <> · {decimal.format(100*(actual.spending_dollars/prior.spending_dollars-1))}% from FY{prior.fiscal_year}</>}</p>}
+        {[...new Set(finance.filter(row=>row.status===measure).map(row=>row.scope))].map(scope=>{
+          const rows=finance.filter(row=>row.status===measure&&row.scope===scope);
+          const latest=rows[0].fiscal_year;
+          const earliest=rows[rows.length-1].fiscal_year;
+          const start=allYears?earliest:Math.max(earliest,latest-9);
+          const years=Array.from({length:latest-start+1},(_,i)=>{
+            const year=start+i;
+            return {year,row:rows.find(row=>row.fiscal_year===year)};
+          });
+          const max=Math.max(1,...rows.map(row=>row.spending_dollars));
+          return <section key={scope}>
+            <h3>{scope}</h3>
+            <div className="spending-chart" aria-hidden="true">{years.map(({year,row})=>
+              <div key={year}><span>{year}</span>{row&&<meter min={0} max={max} value={row.spending_dollars}/>}</div>)}</div>
+            <div className="spending-table"><table>
+              <caption>{measure==="actual"?"Actual expenditure":"Adopted budget"} in nominal USD</caption>
+              <thead><tr><th scope="col">Fiscal year</th><th scope="col">Amount</th><th scope="col">Per resident</th><th scope="col">Source</th></tr></thead>
+              <tbody>{years.map(({year,row})=><tr key={year}><th scope="row">{year}</th>
+                <td>{row ? dollars.format(row.spending_dollars) : "—"}</td>
+                <td>{row&&data?.vintage===year&&data.population>0 ? dollars.format(row.spending_dollars/data.population) : "—"}</td>
+                <td>{row?.source ? <><a href={row.source.url}>Source</a>{row.source.metadata?.retrieved && <> · retrieved {row.source.metadata.retrieved}</>}</> : "—"}</td>
+              </tr>)}</tbody>
+            </table></div>
+          </section>;
+        })}
       </>}
-      {localFinance && localFinance.length > 0 && <ul className="town-city-directory">{localFinance.map(row => <li key={`${row.fiscal_year}-${row.status}-${row.scope}`}>
-        <strong>FY{row.fiscal_year} {row.status} · {dollars.format(row.spending_dollars)}</strong>
-        <span>{row.scope}{row.source && <> · <a href={row.source.url}>Municipal source</a></>}</span>
-        {row.total_operating_dollars && <span>{decimal.format(100 * row.spending_dollars / row.total_operating_dollars)}% of the {dollars.format(row.total_operating_dollars)} operating appropriation in the same source</span>}
-        {row.program_amounts && <details><summary>Selected public works programs</summary>
-          <dl>{Object.entries(row.program_amounts).map(([program, amount]) => <div key={program}><dt>{program}</dt><dd>{dollars.format(amount)}</dd></div>)}</dl>
-        </details>}
-      </li>)}</ul>}
-      {actual && data && data.population > 0 && <p>FY{actual.fiscal_year} {actual.scope === scheduleAScope ? "Schedule A " : ""}actual per {data.vintage} estimated resident · {dollars.format(actual.spending_dollars / data.population)}</p>}
-      {actual && prior && prior.spending_dollars > 0 && <p>FY{actual.fiscal_year} {actual.scope === scheduleAScope ? "Schedule A " : ""}actual change from FY{prior.fiscal_year} · {decimal.format(100 * (actual.spending_dollars / prior.spending_dollars - 1))}%</p>}
-    </>}
   </section></>;
-}
-
-export function TownIndexStatus({ slug, reportCount, fixed, lastReport }: { slug: string; reportCount: number | null; fixed: number; lastReport?: string }) {
-  const { rows, error } = useParticipation(true);
-  const town = rows?.find(row => row.slug === slug);
-  return <section className="city-statistics" aria-labelledby="town-index-title">
-    <h2 id="town-index-title">Common Index</h2>
-    <dl className="city-statistics-totals">
-      <div><dt>Published reports (all time)</dt><dd>{reportCount ?? "Unavailable"}</dd></div>
-      <div><dt>Open cases</dt><dd>{reportCount === null ? "Unavailable" : reportCount - fixed}</dd></div>
-      <div><dt>Verified fixed</dt><dd>{reportCount === null ? "Unavailable" : `${fixed} of ${reportCount}${reportCount ? ` (${(100 * fixed / reportCount).toFixed(1)}%)` : ""}`}</dd></div>
-      <div><dt>Latest report</dt><dd>{reportCount === null ? "Unavailable" : lastReport ? new Date(lastReport).toLocaleDateString() : "No published reports"}</dd></div>
-      <div><dt>Condition</dt><TownCondition slug={slug} /></div>
-      <div><dt>Participation rank</dt><dd>{town ? `#${town.rank}` : error ? "Unavailable" : rows ? "Not ranked" : "Loading…"}</dd></div>
-    </dl>
-    <p>Condition scores require reviewed public-space observations and verified follow-up records.</p>
-    <TownConditionProgress key={slug} slug={slug} />
-    <p><Link to={`/leaderboard?town=${encodeURIComponent(slug)}`}>View individual points rankings for this town</Link></p>
-    <Link to="/methodology">Read the methodology</Link>
-  </section>;
 }

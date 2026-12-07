@@ -17,7 +17,7 @@ for (const [width, height] of [[1440,900],[768,1024],[390,844],[320,700]]) {
    await Promise.all(images.map(image => image.decode().catch(() => undefined)));
   });
   await page.screenshot({path:testInfo.outputPath(`viewport-${width}.png`)});
-  await page.screenshot({path:testInfo.outputPath(`approved-${width}.png`),fullPage:true});
+  await page.screenshot({path:testInfo.outputPath(`approved-${width}.png`),fullPage:true,scale:"css"});
   await expect(page.locator('.approved-home-host script')).toHaveCount(0);
   await page.locator('[data-filter="acknowledged"]').click();
   await expect(page.locator('.approved-home-host .issue')).toHaveCount(1);

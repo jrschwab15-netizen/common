@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { ageLabel, emergencyText, validPoint, reportPlaceLabel, categories } from "./lib";
 import serverSource from "../supabase/functions/common-api/index.ts?raw";
+import {legacyTypes,reportType,reportTypeIds,taxonomy} from "../supabase/functions/_shared/report-taxonomy";
 describe("issue history clocks", () => {
   it("keeps the first report clock", () => {
     expect(
@@ -48,8 +49,13 @@ describe("public-place report intake", () => {
     expect(reportPlaceLabel("Park entrance")).toBe("Park entrance");
   });
   it("keeps frontend and server category validation aligned", () => {
-    const server = serverSource.match(/const categories=(\[[^;]+\]);/)![1];
-    expect(JSON.parse(server.replaceAll("'", '"'))).toEqual(categories);
+    expect(serverSource).toContain('import { legacyTypes, reportTypeIds } from "../_shared/report-taxonomy.ts"');
+    expect(taxonomy).toHaveLength(12);
+    expect(taxonomy.flatMap(group=>group.types)).toHaveLength(76);
+    expect(reportTypeIds.size).toBe(76);
+    expect(Object.keys(legacyTypes)).toEqual(categories);
+    for (const id of Object.values(legacyTypes)) expect(reportTypeIds.has(id)).toBe(true);
+    expect(reportType("Unmapped historic category").id).toBe("other_public_issue");
   });
   it("enforces the same emergency gate on the server", () => {
     const pattern = serverSource.match(/if\(\/(downed[^\n]+)\/i\.test\(b\.note\)\)/)![1];

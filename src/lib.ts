@@ -1,18 +1,7 @@
+import {legacyTypes} from "../supabase/functions/_shared/report-taxonomy";
 import { createCommonClient } from "./auth-client";
 export const supabase = createCommonClient({ detectSessionInUrl: false });
-export const categories = [
-  "Litter / public bins",
-  "Illegal dumping",
-  "Pothole / road damage",
-  "Sidewalk obstruction",
-  "Public graffiti",
-  "Park / trail maintenance",
-  "Signs / drains / lighting",
-  "Roadkill",
-  "Stinging insects / nests",
-  "Other non-emergency safety hazard",
-  "Other public infrastructure",
-];
+export const categories = Object.keys(legacyTypes);
 export const publicPlaceTypes = [
   "Street / sidewalk", "Park / trail / playground", "Airport / public terminal",
   "Train / subway / bus station", "Public building / plaza", "Public waterfront / beach",

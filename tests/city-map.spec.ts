@@ -1,16 +1,11 @@
 import {test,expect} from '@playwright/test';
 
-test('homepage opens regional rankings and cities can be compared by three measures',async({page})=>{
- await page.route('**/rest/v1/rpc/town_activity_rankings?*', route => {
-  expect(route.request().postDataJSON()).toEqual({ p_state: 'MA' });
-  return route.fulfill({ json: [
-  { name: 'Cambridge', slug: 'cambridge-test', reports: 5, verified_fixed: 4 },
-  { name: 'Boston', slug: 'boston-test', reports: 10, verified_fixed: 2 },
-  { name: 'Lexington', slug: 'lexington-test', reports: 0, verified_fixed: 0 },
-  ] });
- });
- await page.route('**/rest/v1/rpc/public_index_condition_rankings', route => route.fulfill({ json: [{ slug: 'newark-nj-3401351000' }] }));
- await page.route('**/rest/v1/rpc/reviewed_report_participation', route => route.fulfill({ json: [{ slug: 'newark-nj-3401351000' }] }));
+test('homepage opens the observed-report Common Index and city statistics',async({page})=>{
+ await page.route('**/rest/v1/latest_report_index?*', route => route.fulfill({json:[
+  {name:'Cambridge',slug:'cambridge-test',reports:5,score:82.4,grade:'B',rank:1,confidence:'Early',as_of:'2026-12-07T12:00:00Z',population:100000,density:2000},
+  {name:'Boston',slug:'boston-test',reports:10,score:75,grade:'C',rank:2,confidence:'Preliminary',as_of:'2026-12-07T12:00:00Z',population:700000,density:3000},
+  {name:'Lexington',slug:'lexington-test',reports:0,all_time_reports:0,score:null,grade:null,rank:null,as_of:'2026-12-07T12:00:00Z',population:35000,density:400},
+ ]}));
  await page.route('**/rest/v1/rpc/town_commons_city_summaries',route=>route.fulfill({json:[
   {name:'Cambridge',slug:'cambridge-test',point:null,reports:5,verified_fixed:4},
   {name:'Boston',slug:'boston-test',point:null,reports:10,verified_fixed:2},
@@ -27,26 +22,15 @@ test('homepage opens regional rankings and cities can be compared by three measu
  await expect(rankings.getByRole('link',{name:'Cambridge'})).toHaveAttribute('href','#/town-commons/cambridge-test');
  await expect(rankings.getByRole('row').filter({hasText:'Cambridge'})).toContainText('80%');
  const index = page.getByRole('region', { name: 'Common Index' });
- await expect(index.getByText(/participation in Massachusetts/)).toBeVisible();
- const reports = index.getByRole('tabpanel', { name: 'Reported activity' });
- await expect(reports.getByRole('listitem').filter({hasText:'Cambridge'})).toContainText('5 published');
- await expect(reports.getByRole('listitem').first()).toContainText('Boston');
- await reports.getByRole('searchbox', { name: 'Find a town' }).fill('Lexington');
- await expect(reports.getByRole('listitem')).toContainText('0 published');
- await reports.getByRole('searchbox', { name: 'Find a town' }).clear();
- await reports.getByRole('combobox', { name: 'Rank by' }).selectOption('rate');
- await expect(reports.getByRole('listitem').first()).toContainText('#1 Cambridge');
- await index.getByRole('tab',{name:'Reported activity'}).focus();
- await page.keyboard.press('ArrowRight');
- await expect(index.getByRole('tab',{name:'Condition',selected:true})).toBeFocused();
- await expect(index.getByRole('status')).toContainText('Not enough verified observations');
+ await expect(index.getByRole('listitem').filter({hasText:'Cambridge'})).toContainText('B · 82.4/100');
+ await index.getByRole('searchbox',{name:'Find a town'}).fill('Lexington');
+ await expect(index.getByRole('listitem')).toContainText('Not yet rated — no published reports');
+ await index.getByRole('searchbox',{name:'Find a town'}).clear();
+ await index.getByRole('combobox',{name:'Population'}).selectOption('small');
+ await expect(index.getByRole('listitem')).toHaveCount(1);
+ await index.getByRole('combobox',{name:'Population'}).selectOption('');
  await page.setViewportSize({width:320,height:720});
- await index.getByRole('tab',{name:'Condition'}).focus();
- await page.keyboard.press('ArrowRight');
- await expect(index.getByRole('tab',{name:'Participation',selected:true})).toBeFocused();
- await expect(index.getByRole('tabpanel',{name:'Participation'})).toBeVisible();
  expect(await index.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
- await expect(index.getByRole('status')).toContainText('Participation rankings are unavailable');
  await expect(index.getByRole('link', { name: 'Read the methodology' })).toHaveAttribute('href', '#/methodology');
  await rankings.getByRole('combobox',{name:'Rank by'}).selectOption('reports');
  await expect(rankings.getByRole('rowheader').first()).toHaveText('Boston');
@@ -82,6 +66,15 @@ test('city map shows published locations, synchronized filters, and concentratio
  await page.route('**/rest/v1/rpc/search_places',route=>route.fulfill({json:[{id:'city',name:'Cambridge',slug:'cambridge-test',county:'Middlesex'}]}));
  await page.route('**/rest/v1/rpc/town_commons_city_summaries',route=>route.fulfill({json:[
   {name:'Cambridge',slug:'cambridge-test',point:point(-71.11,42.37),reports:4,verified_fixed:1},
+  {name:'Boston',slug:'boston-test',point:point(-71.06,42.36),reports:1,verified_fixed:0},
+ ]}));
+ await page.route('**/rest/v1/latest_report_index?*',route=>route.fulfill({json:[
+  {slug:'cambridge-test',name:'Cambridge',score:72.9,grade:'C',reports:4,fixed:1,all_time_reports:4,
+   all_time_fixed:1,confidence:'Early',as_of:'2026-12-07T12:00:00Z',resolution:50,backlog:95,burden:93,resources:50},
+ ]}));
+ await page.route('**/rest/v1/municipal_public_works_finance?*',route=>route.fulfill({json:[
+  {fiscal_year:2025,status:'actual',scope:'Fixture public works',spending_dollars:100000,source:{url:'https://example.invalid/finance'}},
+  {fiscal_year:2023,status:'actual',scope:'Fixture public works',spending_dollars:80000,source:{url:'https://example.invalid/finance'}},
  ]}));
  await page.context().grantPermissions(['geolocation']);
  await page.context().setGeolocation({latitude:42.37,longitude:-71.11});
@@ -89,25 +82,48 @@ test('city map shows published locations, synchronized filters, and concentratio
  await expect(page.getByRole('heading',{name:'Published reports map'})).toBeVisible();
  await expect(page.getByText('Map centered on your location.')).toBeVisible();
  await expect(page.locator('.city-issue-pin')).toHaveCount(0);
- await expect(page.locator('.town-summary-pin')).toHaveCount(1);
+ await expect(page.locator('.town-summary-pin')).toHaveCount(2);
  await page.getByRole('button',{name:'Fit cities'}).click();
- await expect(page.getByText('1 city with published reports · 1 in this view')).toBeVisible();
+ await expect(page.getByText('2 cities with published reports · 2 in this view')).toBeVisible();
  await page.getByText('Browse published reports',{exact:true}).click();
  await expect(page.locator('.public-issue-list')).toContainText('Raised concrete at the crosswalk.');
  await expect(page.getByRole('img',{name:'Report photo for Broken sidewalk'})).toBeVisible();
- await page.getByRole('button',{name:/Cambridge 4 reports.*25% fixed/}).click();
- await expect(page.getByLabel('25% verified-fix rate',{exact:true})).toBeVisible();
- await page.getByRole('link',{name:'Open city'}).click();
+ const cambridgeMarker=page.getByRole('button',{name:'Cambridge',exact:true});
+ await expect(cambridgeMarker).toHaveText('');
+ await expect(cambridgeMarker.locator('img')).toHaveAttribute('src',/common-map-pin\.png$/);
+ await cambridgeMarker.click();
+ const popup=page.getByRole('dialog',{name:'Cambridge'});
+ await expect(popup).toContainText('4 reports · 25% fixed');
+ const bostonMarker=page.getByRole('button',{name:'Boston',exact:true});
+ await expect(bostonMarker).not.toHaveCSS('left', '150px');
+ await bostonMarker.click();
+ await expect(popup).toHaveCount(0);
+ await expect(page.getByRole('dialog',{name:'Boston'})).toContainText('1 report · 0% fixed');
+ await cambridgeMarker.click();
+ await page.keyboard.press('Escape');
+ await expect(popup).toHaveCount(0);
+ await expect(cambridgeMarker).toBeFocused();
+ await cambridgeMarker.click();
+ await popup.getByRole('button',{name:'Close city popup'}).click();
+ await expect(popup).toHaveCount(0);
+ await cambridgeMarker.click();
+ await page.locator('.city-map-frame').screenshot({path:info.outputPath('regional-city-popup.png')});
+ await popup.getByRole('link',{name:'Open city'}).click();
  await expect(page).toHaveURL(/#\/town-commons\/cambridge-test$/);
  const summary = page.getByRole('complementary',{name:'Cambridge report summary'});
  await expect(summary.getByRole('heading',{name:'Cambridge, Massachusetts'})).toBeVisible();
  await expect(summary.getByText('Total reports')).toBeVisible();
  await expect(summary.getByLabel('25% verified-fix rate',{exact:true})).toBeVisible();
+ await expect(summary.getByText('C · 72.9/100')).toBeVisible();
+ const spending=page.getByRole('region',{name:'Public works spending over time'});
+ await expect(spending.getByRole('row',{name:/2025/})).toContainText('$100,000');
+ await expect(spending.getByRole('row',{name:/2024/})).toContainText('—');
+ await spending.screenshot({path:info.outputPath('spending-history.png')});
  await expect(page.getByRole('heading',{name:'Cambridge issue map'})).toBeVisible();
  await expect(page.locator('.public-issue-list')).toContainText('Raised concrete at the crosswalk.');
  await expect(page.getByRole('img',{name:'Report photo for Broken sidewalk'})).toBeVisible();
  await expect(page.locator('.city-issue-pin')).toHaveCount(3);
- await expect(page.locator('.common-city-pin > img').first()).toHaveAttribute('src', /common-map-pin\.png$/);
+ await expect(page.locator('.common-city-pin > img').first()).toHaveAttribute('src', /report-icons\/[^/]+\.svg$/);
  await expect(page.getByText('3 mapped cases · 1 without a public location · 3 in this view')).toBeVisible();
  await expect(page.locator('.map-area').first()).toContainText('2 open');
  await page.locator('.map-area').first().click();
@@ -118,9 +134,9 @@ test('city map shows published locations, synchronized filters, and concentratio
  await expect(page.getByRole('button',{name:'Report concentrations'})).toHaveAttribute('aria-pressed','true');
  await expect(page.locator('.city-issue-pin')).toHaveCount(0);
  await page.getByRole('button',{name:'Report concentrations',exact:true}).click();
- await page.getByRole('combobox',{name:'Category',exact:true}).selectOption('Sidewalk obstruction');
+ await page.getByRole('combobox',{name:'Category',exact:true}).selectOption('obstruction');
  await expect(page.locator('.city-issue-pin')).toHaveCount(1);
- await expect(page.locator('.category-counts')).toContainText('Sidewalk obstruction');
+ await expect(page.locator('.category-counts')).toContainText('Obstruction');
  await expect(page.locator('.category-counts')).not.toContainText('Litter');
  await page.locator('.city-issue-pin').click();
  await expect(page.locator('.city-selected-case')).toContainText('Broken sidewalk');
@@ -132,4 +148,3 @@ test('city map shows published locations, synchronized filters, and concentratio
  await page.locator('.city-selected-case').getByRole('link',{name:'View report'}).click();
  await expect(page).toHaveURL(/issues\/case-1/);
 });
-

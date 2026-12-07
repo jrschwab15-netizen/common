@@ -8,7 +8,7 @@ describe('public map summaries',()=>{
  });
  it('counts categories and ranks geographic cells by open cases',()=>{
  const rows=[issue('a',42.37,-71.11),issue('b',42.37001,-71.11001),issue('c',42.4,-71.15,'verified_fixed')];
- expect(categoryCounts(rows)).toEqual([['Pothole / road damage',3]]);
+ expect(categoryCounts(rows)).toEqual([['Pothole',3]]);
  const areas=reportAreas(rows);expect(areas).toHaveLength(2);expect(areas[0].open).toBe(2);expect(areas[0].count).toBe(2);expect(areas[1].open).toBe(0);
  });
 });

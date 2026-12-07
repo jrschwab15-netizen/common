@@ -1,3 +1,8 @@
+import { useUsageEvent } from "./usage-event";
+import PersonalFootprint from "./PersonalFootprint";
+import Support from "./Support";
+import ReportTypePicker, { ReportIcon } from "./ReportTypePicker";
+import { legacyTypes, reportType, reportTypeIds } from "../supabase/functions/_shared/report-taxonomy";
 import IssueAuthorityContacts from "./IssueAuthorityContacts";
 import AssessmentReceipt from "./AssessmentReceipt";
 import TownOutcomeMetrics from "./TownOutcomeMetrics";
@@ -6,11 +11,8 @@ import PublicPlaceProfile, { TownVerifiedPlaces, FollowedPlaces } from "./Verifi
 import { IssueFollow, FollowedIssues } from "./IssueFollows";
 import { ReportActions } from "./ReportActions";
 import MemberReferral from "./MemberReferral";
-import CommunityChallenge from "./CommunityChallenge";
 import { AccountMenu, MemberAccount, MemberOverview } from "./MemberAccount";
-import IndividualLeaderboard from "./IndividualLeaderboard";
 import SpaceAssessment from "./SpaceAssessment";
-import ReportPoints from "./ReportPoints";
 import NearbyCases from "./NearbyCases";
 import { usePublicReportPhotos } from "./usePublicReportPhotos";
 import AccountEntry from "./AccountEntry";
@@ -188,11 +190,10 @@ function Home({ session }: { session: Session | null }) {
         <Link className="secondary" to="/town-commons">Explore Town Commons</Link>
       </div>
     </section>
-    <section className="home-town-bar" aria-label="Earn points and help your town">
+    <section className="home-town-bar" aria-label="Help your town">
       <div className="home-town-inner">
-        <div><h2>Earn Common Points</h2><p>Earn points for eligible reports and independent checks after review.</p><Link to={session ? "/my-reports" : "/auth/member?return=%2Fmy-reports"}>My Impact</Link></div>
-        <div><h2>This week’s challenge</h2><Link to="/challenges">View weekly challenge</Link></div>
-        <div><Link to="/town-commons">See how your town ranks</Link><br /><Link to="/town-commons?reports=1">Help verify nearby reports</Link></div>
+        <div><h2>My footprint</h2><p>See the verified improvements you helped make.</p><Link to={session ? "/my-reports" : "/auth/member?return=%2Fmy-reports"}>My footprint</Link></div>
+        <div><Link to="/town-commons">See how your town ranks</Link><br /><Link to="/town-commons?reports=1">Help verify nearby reports</Link><br /><Link to="/support">Contact Common</Link></div>
       </div>
     </section>
     <ApprovedHome />
@@ -296,7 +297,7 @@ function TownCommonsPage() {
   for (const issue of issues ?? []) {
     const slug = issue.town?.slug;
     if (slug && issue.maintenance_status !== "verified_fixed" &&
-      (issue.category === "Litter / public bins" || issue.category === "Illegal dumping")) {
+      ["litter","illegal_dumping","overflowing_public_bin"].includes(reportType(issue.category).id)) {
       openLitterByCity.set(slug, (openLitterByCity.get(slug) || 0) + 1);
     }
   }
@@ -330,6 +331,7 @@ function TownCommonsPage() {
   </section>;
 }
 function PlacePage() {
+  useUsageEvent("town_view");
   const { slug } = useParams();
   const [params] = useSearchParams();
   const [p, P] = useState<Place | null>(null),
@@ -389,7 +391,7 @@ function PlacePage() {
     );
   const filteredIssues = issues.filter(i =>
     (status === "all" || (status === "open" ? i.maintenance_status !== "verified_fixed" : i.maintenance_status === status)) &&
-    (cat === "all" || i.category === cat)
+    (cat === "all" || reportType(i.category).id === cat)
   );
   const fixed = issues.filter(i => i.maintenance_status === "verified_fixed").length;
   return (
@@ -403,8 +405,8 @@ function PlacePage() {
       </div>
       <ErrorNotice error={error} />
       <CityMap name={p.name} state={placeStateName(p.slug)} boundary={p.boundary} issues={filteredIssues}
-        summary={<CitySnapshot name={p.name} state={placeStateName(p.slug)} reports={issues.length} fixed={fixed} profile />} />
-      <TownIndexStatus slug={p.slug} reportCount={reportsComplete ? issues.length : null} fixed={fixed} lastReport={issues[0]?.first_reported_at} />
+        summary={<CitySnapshot name={p.name} state={placeStateName(p.slug)} reports={issues.length} fixed={fixed} profile><TownIndexStatus key={p.slug} slug={p.slug} compact /></CitySnapshot>} />
+      <TownIndexStatus key={p.slug} slug={p.slug} />
       <TownDemographics key={p.id} id={p.id} reportCount={reportsComplete ? issues.length : null} />
       <TownOutcomeMetrics key={p.slug} town={p.slug} />
       <TownVerifiedPlaces key={p.slug} slug={p.slug} />
@@ -428,8 +430,8 @@ function PlacePage() {
           Category
           <select value={cat} onChange={(e) => C(e.target.value)}>
             <option value="all">All categories</option>
-            {categories.map((c) => (
-              <option key={c} value={c}>{c === "Other public infrastructure" ? "Other" : c}</option>
+            {[...new Set(issues.map(issue=>reportType(issue.category).id))].map((c) => (
+              <option key={c} value={c}>{reportType(c).label}</option>
             ))}
           </select>
         </label>
@@ -490,7 +492,7 @@ function IssueCard({ issue: i, photo }: { issue: Issue; photo?: string }) {
       <div className="public-issue-content">
         {photo && <img className="public-issue-thumbnail" src={photo} alt={`Report photo for ${i.title}`} loading="lazy" decoding="async" />}
         <div>
-          <span className="eyebrow">{i.category}</span>
+          <span className="eyebrow"><ReportIcon id={i.category} />{reportType(i.category).label}</span>
           <h3><Link to={`/issues/${i.public_id}`}>{i.title}</Link></h3>
           <p>{i.public_location}</p>
           {i.public_note && <p className="public-issue-note">{i.public_note}</p>}
@@ -536,6 +538,7 @@ const newDraft = (): Draft => ({
   idempotency_key: crypto.randomUUID(),
 });
 function ReportPage({ session }: { session: Session | null }) {
+  useUsageEvent("report_started");
   const [reportParams] = useSearchParams();
   const presetCategory = reportParams.get("category") || "";
   const presetPlaceType = reportParams.get("place_type") || "";
@@ -545,7 +548,7 @@ function ReportPage({ session }: { session: Session | null }) {
     [error, E] = useState(""),
     [busy, B] = useState(false),
     [emergency, H] = useState<boolean | null>(null),
-    [receipt, R] = useState<{ id: string; token: string } | null>(null),
+    [receipt, R] = useState<{ id: string; token: string; published: boolean } | null>(null),
     [preview, P] = useState(""),
     [address, A] = useState(""),
     [found, F] = useState<{ label: string; lat: number; lng: number }[]>([]);
@@ -573,7 +576,7 @@ function ReportPage({ session }: { session: Session | null }) {
     get<Draft>("common-draft").then((d) => {
       setNoteOpen(Boolean(d?.note));
       D({ ...(d || newDraft()),
-        ...(categories.includes(presetCategory) ? { category: presetCategory } : {}),
+        ...((Object.hasOwn(legacyTypes,presetCategory) || reportTypeIds.has(presetCategory)) ? { category: presetCategory } : {}),
         ...(publicPlaceTypes.includes(presetPlaceType) ? { place_type: presetPlaceType } : {}),
       });
       V(true);
@@ -738,8 +741,8 @@ function ReportPage({ session }: { session: Session | null }) {
       } else if (response.status === "under_review") {
         status = (await publish()).status;
       }
-      if (status !== "accepted") throw Error("Your report has not been published. Please retry.");
-      R({ id: response.id, token: response.token });
+      if (status !== "accepted" && status !== "under_review") throw Error("Your report could not be submitted. Please retry.");
+      R({ id: response.id, token: response.token, published: status === "accepted" });
       await del("common-draft");
       await del("common-pending-receipt");
       S(4);
@@ -780,7 +783,7 @@ function ReportPage({ session }: { session: Session | null }) {
           <h1 ref={reportHeading} tabIndex={-1}>Thanks for looking out for your community.</h1>
           <p>You helped bring a local issue to light.</p>
         </div>
-        <p className="receipt-next">Your report, photo, and any notes are on the public map.</p>
+        <p className="receipt-next">{receipt.published ? "Your report is on the public map." : "Your report is awaiting review. Use your private tracking link for updates."}</p>
         {session ? (
           <Link className="button wide report-next" to="/my-reports">
             View in My reports →
@@ -1037,16 +1040,9 @@ function ReportPage({ session }: { session: Session | null }) {
             </div>
             <small>Required · JPEG, PNG or WebP · up to 10 MB</small>
           </div>
-          <label className="report-category-field">
-            Category
-            <select value={draft.category} onChange={(e) => update({ category: e.target.value })}>
-              {categories.map((category) => (
-                <option key={category} value={category}>
-                  {category === "Other public infrastructure" ? "Other" : category}
-                </option>
-              ))}
-            </select>
-          </label>
+          <ReportTypePicker value={draft.category} onChange={category=>update({category})} />
+          {["sinkhole","fallen_tree","exposed_utility_equipment","flooding","suspected_public_water_leak","broken_traffic_signal"].includes(reportType(draft.category).id) &&
+            <p className="notice">Common is not monitored for emergencies. Call 911 for immediate danger. For other urgent hazards, contact the responsible utility or public agency.</p>}
           <details className="report-disclosure" open={noteOpen} onToggle={(event) => setNoteOpen(event.currentTarget.open)}>
             <summary>Add a public note <span>(optional)</span></summary>
             <p>Describe the issue. Leave out names, contact details, and other personal information.</p>
@@ -1074,7 +1070,7 @@ function ReportPage({ session }: { session: Session | null }) {
       {step === 3 && (
         <>
           <h1 ref={reportHeading} tabIndex={-1}>Publish your report</h1>
-          <p>Check your details before publishing. Your photo and any description will appear on the public report and town page.</p>
+          <p>Check your details before submitting for review. Approved details can appear on the public report and town page.</p>
           <div className="report-review-card">
             <h2>On the public map</h2>
             <dl>
@@ -1085,7 +1081,7 @@ function ReportPage({ session }: { session: Session | null }) {
               </div>
               <div>
                 <dt>Category</dt>
-                <dd>{draft.category}</dd>
+                <dd>{reportType(draft.category).label}</dd>
                 <dd><button className="inline-button" disabled={busy} onClick={() => editReport(2)} aria-label="Edit category">Edit</button></dd>
               </div>
               <div>
@@ -1308,7 +1304,7 @@ function MyReports({ session }: { session: Session | null }) {
     <section className="page">
       <div className="eyebrow">YOUR PRIVATE VIEW</div>
       <h1>My reports.</h1>
-      <ReportPoints key={session.user.id} />
+      <PersonalFootprint key={session.user.id} />
       <div className="filters">
         <label>
           Search your reports
@@ -1344,7 +1340,7 @@ function MyReports({ session }: { session: Session | null }) {
           .map((r) => (
             <div className="issue-card" key={r.id}>
               <div>
-                <h3>{r.category}</h3>
+                <h3><ReportIcon id={r.category} /> {reportType(r.category).label}</h3>
                 <p>{r.place_label}</p>
                 <small>{new Date(r.created_at).toLocaleString()}</small>
               </div>
@@ -1358,7 +1354,6 @@ function MyReports({ session }: { session: Session | null }) {
       )}
       <details className="city-coverage-details">
         <summary>Community activity</summary>
-        <CommunityChallenge key={session.user.id} signedIn />
         <MemberReferral key={session.user.id} />
         <FollowedIssues key={session.user.id} />
         <FollowedPlaces key={session.user.id} />
@@ -1372,6 +1367,7 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
     [error, E] = useState(""),
     [loading, B] = useState(true);
   const [sharing, setSharing] = useState(false);
+  const [shareRequested, setShareRequested] = useState(false);
   useEffect(() => {
     api<Report>(owner ? "owner-receipt" : "track", { id, token })
       .then(R)
@@ -1382,8 +1378,9 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
     setSharing(true);
     E("");
     try {
-      const { public_case } = await api<Pick<Report, "public_case">>("share-details", { id, token, photo_use_acknowledged: true });
+      const { public_case, review_requested } = await api<Pick<Report, "public_case"> & {review_requested?:boolean}>("share-details", { id, token, photo_use_acknowledged: true });
       R(current => current && { ...current, public_case });
+      if(review_requested)setShareRequested(true);
     } catch (error) {
       E((error as Error).message);
     } finally {
@@ -1401,7 +1398,7 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
         report && (
           <>
             <span className="badge">{report.status === "accepted" ? "Published" : report.status.replaceAll("_", " ")}</span>
-            <h3>{report.category}</h3>
+            <h3><ReportIcon id={report.category} /> {reportType(report.category).label}</h3>
             <p>{report.place_label}</p>
             <p>Received {new Date(report.created_at).toLocaleString()}</p>
             <div className="notice">
@@ -1411,12 +1408,13 @@ function TrackPage({ owner = false }: { owner?: boolean }) {
             {report.public_case && (
               <Link className="secondary wide" to={`/issues/${report.public_case.public_id}`}>View public report</Link>
             )}
-            {report.public_case?.geo_status === "reported_unverified" && !report.public_case.public_details && (
+            {shareRequested&&<p role="status">Your photo and description are awaiting review.</p>}
+            {report.public_case?.geo_status === "reported_unverified" && !report.public_case.public_details && !shareRequested && (
               <details className="notice">
-                <summary>Publish this report’s photo and description</summary>
-                <p>Your photo and any description will appear publicly as soon as you publish. Check that they contain no identifying information.</p>
+                <summary>Share this report’s photo and description</summary>
+                <p>Common reviews your photo and description before publishing them. Check that they contain no identifying information.</p>
                 <button className="button" type="button" disabled={sharing} onClick={shareDetails}>
-                  {sharing ? "Publishing…" : "Publish photo and description"}
+                  {sharing ? "Submitting…" : "Request photo and description review"}
                 </button>
               </details>
             )}
@@ -1545,7 +1543,7 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
           <p>
             Common reviews independent checks before it updates the report’s maintenance status.
           </p>
-          {!signedIn ? <p><Link to={`/auth/member?${new URLSearchParams({ return: `/issues/${publicId}${action === "fixed" || action === "still-there" ? `?action=${action}` : ""}` })}`}>Sign in to submit a check</Link></p> : <>
+          {!signedIn ? <p><Link to={`/auth/member?${new URLSearchParams({ return: `/issues/${publicId}${action === "fixed" || action === "still-there" ? `?action=${action}` : ""}` })}`}>Sign in to submit a check</Link> or submit your observation as a guest below.</p> : null}
           <label>Observation note for the reviewer (optional)<textarea value={checkNote} onChange={event => setCheckNote(event.target.value)} maxLength={500} disabled={checkBusy || Boolean(notice)} /></label>
           <label>Recent photo for the reviewer (optional)<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => setCheckPhoto(event.target.files?.[0] ?? null)} disabled={checkBusy || Boolean(notice)} /></label>
           <p>Only add a photo if you can take it safely. Avoid faces, license plates, and private property.</p>
@@ -1582,7 +1580,7 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
                 {answer ? "Mark as fixed" : "Still there"}
               </button>
             ))}
-          </div></>}
+          </div>
           <p role="status">{notice}</p>
           <p className="notice">
             Stay safe. Do not enter roads or approach electrical hazards to
@@ -1600,18 +1598,17 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
     title: "Evidence before conclusions.",
     paragraphs: [
       "Common maps reports about shared public infrastructure. Directory boundaries establish a municipality. Maintenance responsibility requires separate verification.",
-      "New reports can publish an approximate issue location and a category. With your consent, Common publishes your photo and any description when you submit. Account details stay private.",
+      "New reports can publish an approximate issue location and a category. With your consent, Common can publish your photo and description after review. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
-      "Common Index condition scores use a 90-day window and five components: observed condition (40%), verified resolution (25%), severity and age (15%), recurrence prevention (10%), and observed accessibility (10%). Publication requires approved methods and sampling frames, geographic coverage, and independent evidence.",
-      "Common Index v2 weights observed condition at 30%, verified resolution at 20%, severity and age at 10%, recurrence at 5%, and accessibility at 10%. A relative verified-open burden measure contributes 15% and a comparable actual maintenance spending measure contributes 10%. The two measures require at least ten like-for-like peers each and approved v1 evidence. Population and density limit the peer comparison. The spending component measures direct performance relative to the peer median with an adjustment for relative spending. These weights and adjustments are initial product hypotheses.",
-      "Participation rankings use distinct accepted contribution events over the same 90-day window and require at least 10 eligible contributors per town. Published report counts and verified-fix rates describe cases on Common.",
+      "The Common Index uses published issues from the past 365 days and older open issues. It weights issues fixed (45%), open issue age (25%), reported issue burden (20%), and spending context (10%). Missing population or comparable spending uses a neutral score of 50 for the affected component.",
+      "Early means 1–9 reports, preliminary means 10–29, and developing coverage means 30 or more. These labels describe reporting coverage. The Index grades observed maintenance and cannot assess safety or overall government performance.",
       "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. New Jersey and North Carolina boundaries come from the U.S. Census Bureau’s TIGERweb service. Alias results appear only after a source-supported import.",
     ],
   },
   privacy: {
     title: "What Common makes public.",
     paragraphs: [
-      "Common can publish the approximate issue location and category. With your consent, Common publishes your photo and any description when you submit. Common removes embedded personal metadata from public photo copies. Leave identifying information out of photos and descriptions. Your account details and private tracking link stay private.",
+      "Common can publish the approximate issue location and category. With your consent, Common can publish your photo and description after review. Common removes embedded personal metadata from public photo copies. Leave identifying information out of photos and descriptions. Your account details and private tracking link stay private.",
       "With your acknowledgement, Common may use a copy of the photo in a report to the town about its cleanliness or in a public forum. Public use must protect the identity of the submitter and anyone else. Leave out faces, license plates, names, and other identifying details.",
       "Photos and notes from reports submitted under the previous privacy notice become public only if the submitter chooses to share them.",
       "Unsent drafts, including photos, are stored on your device using IndexedDB so sign-in does not lose your work. Use Discard draft on the report page to remove them. Shared devices may retain drafts until discarded.",
@@ -1744,9 +1741,10 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home session={session} />} />
             <Route path="/search" element={<SearchPage />} />
+            <Route path="/support" element={<Support />} />
             <Route path="/town-commons" element={<TownCommonsPage />} />
-            <Route path="/leaderboard" element={<IndividualLeaderboard key={route.search} />} />
-            <Route path="/challenges" element={<CommunityChallenge key={session?.user.id} signedIn={!!session} />} />
+            <Route path="/leaderboard" element={<Navigate to="/town-commons" replace />} />
+            <Route path="/challenges" element={<Navigate to="/my-reports" replace />} />
             <Route path="/town-commons/:slug" element={<PlacePage />} />
             <Route path="/town-commons/:slug/assess" element={<SpaceAssessment key={route.pathname} signedIn={!!session} />} />
             <Route path="/places/:slug" element={<PlacePage />} />
@@ -1810,7 +1808,7 @@ export default function App() {
           <span>© {new Date().getFullYear()} Common · openbeta.net</span>
           <div>
             <Link to="/town-commons">Town Commons</Link>
-            {["methodology", "privacy", "terms", "accessibility", "safety"].map(
+            {["methodology", "privacy", "terms", "accessibility", "safety", "support"].map(
               (k) => (
                 <Link key={k} to={`/${k}`}>
                   {k[0].toUpperCase() + k.slice(1)}

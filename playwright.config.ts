@@ -11,7 +11,11 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     {
       name: "mobile",
-      use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" },
+      use: {
+        ...devices["iPhone 13"],
+        defaultBrowserType: process.env.COMMON_E2E_WEBKIT === "1" ? "webkit" : "chromium",
+        ...(process.env.COMMON_E2E_WEBKIT === "1" ? {channel:undefined} : {}),
+      },
     },
   ],
   webServer: process.env.COMMON_E2E_SERVER

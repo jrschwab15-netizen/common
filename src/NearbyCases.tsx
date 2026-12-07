@@ -1,3 +1,4 @@
+import {legacyTypes,reportType} from "../supabase/functions/_shared/report-taxonomy";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "./lib";
@@ -22,11 +23,11 @@ function nearbyMatches(rows: NearbyIssue[], lat: number, lng: number, category: 
   const radians = (degrees: number) => degrees * Math.PI / 180;
   return rows.flatMap(issue => {
     const point = publicPoint(issue.public_point);
-    if (!point || issue.category !== category || issue.maintenance_status === "verified_fixed") return [];
+    if (!point || reportType(issue.category).id !== reportType(category).id || issue.maintenance_status === "verified_fixed") return [];
     const arc = Math.sin(radians(point[0] - lat) / 2) ** 2
       + Math.cos(radians(lat)) * Math.cos(radians(point[0])) * Math.sin(radians(point[1] - lng) / 2) ** 2;
     const distance = 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, arc)));
-    return distance <= 150 ? [{ ...issue, distance }] : [];
+    return distance <= 30 ? [{ ...issue, distance }] : [];
   }).sort((a, b) => a.distance - b.distance);
 }
 
@@ -60,7 +61,7 @@ export default function NearbyCases({ lat, lng, category, description }: {
         for (let offset = 0; offset < 5000; offset += 500) {
           const { data, error } = await supabase.from("issues")
             .select("id,public_id,title,category,public_location,public_point,maintenance_status,first_reported_at,public_note,public_details,media_approved")
-            .eq("publication_status", "published").eq("category", category)
+            .eq("publication_status", "published").in("category", [reportType(category).id,...Object.keys(legacyTypes).filter(value=>legacyTypes[value]===reportType(category).id)])
             .neq("maintenance_status", "verified_fixed").not("public_point", "is", null)
             .order("id").range(offset, offset + 499).abortSignal(controller.signal);
           if (controller.signal.aborted) return;
@@ -96,6 +97,7 @@ export default function NearbyCases({ lat, lng, category, description }: {
             <small>About {Math.round(issue.distance)} m away · {issue.public_location}</small>
             {issue.public_note?.trim() && <p className="nearby-case-description">{issue.public_note}</p>}
             <Link to={`/issues/${issue.public_id}`}>Check existing case →</Link>
+            <Link to={`/issues/${issue.public_id}?action=still-there`}>Confirm it is still there</Link>
           </div>
         </article>)}
         {partial && <p>Some nearby reports may be missing.</p>}

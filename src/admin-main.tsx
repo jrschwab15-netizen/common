@@ -9,25 +9,25 @@ import AdminPlaces from "./AdminPlaces";
 import AdminCommunityMetrics from "./AdminCommunityMetrics";
 import AdminAuthorityUpdates from "./AdminAuthorityUpdates";
 import AdminVerifications from "./AdminVerifications";
-import AdminSampling from "./AdminSampling";
-import AdminIndexPublication from "./AdminIndexPublication";
-import AdminChallenges from "./AdminChallenges";
+import AdminReportIndex from "./AdminReportIndex";
+import AdminSupport from "./AdminSupport";
 import AdminAssessments from "./AdminAssessments";
 import ReportModeration from "./ReportModeration";
+import PendingReportReview from "./PendingReportReview";
 import { adminSupabase } from "./admin-auth";
 import "./style.css";
 
 const adminViews = [
   { label: "Report rewards", View: ReportModeration },
+  { label: "Private intake", View: PendingReportReview },
   { label: "Assessments", View: AdminAssessments },
   { label: "Verifications", View: AdminVerifications },
   { label: "Cleanups", View: AdminCleanups },
   { label: "Corrections", View: AdminCorrections },
   { label: "Authority updates", View: AdminAuthorityUpdates },
   { label: "Public places", View: AdminPlaces },
-  { label: "Index sampling", View: AdminSampling },
-  { label: "Index publication", View: AdminIndexPublication },
-  { label: "Challenges", View: AdminChallenges },
+  { label: "Common Index", View: AdminReportIndex },
+  { label: "Support", View: AdminSupport },
   { label: "Community metrics", View: AdminCommunityMetrics },
   { label: "Audit log", View: AdminAudit },
 ];
