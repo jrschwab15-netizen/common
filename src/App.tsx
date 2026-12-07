@@ -1064,7 +1064,7 @@ function ReportPage({ session }: { session: Session | null }) {
           {emergencyText(draft.note) && (
             <p className="notice error" role="alert">This may be an emergency. Stay clear of the hazard and contact emergency services.</p>
           )}
-          <NearbyCases lat={Number(draft.lat)} lng={Number(draft.lng)} category={draft.category} description={draft.note} />
+          <NearbyCases key={draft.category} lat={Number(draft.lat)} lng={Number(draft.lng)} category={draft.category} description={draft.note} />
         </>
       )}
       {step === 3 && (
