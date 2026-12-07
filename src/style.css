@@ -2209,7 +2209,14 @@ footer > small {
   min-height: 44px;
 }
 .city-snapshot-index p {
-  margin: 4px 0;
+  margin: 5px 0 0;
+}
+.city-snapshot-index p:first-of-type strong {
+  display: block;
+  color: #184fbe;
+  font-size: clamp(1.15rem, 3vw, 1.65rem);
+  font-weight: 750;
+  line-height: 1.15;
 }
 .spending-chart {
   display: grid;

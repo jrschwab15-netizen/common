@@ -80,7 +80,7 @@ export function TownIndexStatus({ slug, compact = false }: { slug: string; compa
   const {rows,error,retry} = useIndex(slug);
   const row = rows?.find(item => item.slug === slug);
   return <section className={compact ? "city-snapshot-index" : "city-statistics"} aria-label="Common Index">
-    {compact ? <b>Common Index</b> : <h2>Common Index</h2>}
+    {!compact && <h2>Common Index</h2>}
     {error && <IndexError retry={retry} />}
     {row ? <>
       <p><Grade row={row} /></p>
