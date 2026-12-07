@@ -1,5 +1,6 @@
 import {useState} from "react";
 import {reportType,taxonomy} from "../supabase/functions/_shared/report-taxonomy";
+import { useScreenTransition } from "./useScreenTransition";
 
 export function ReportIcon({id}: {id: string}) {
   return <img className="report-type-icon" src={reportIconUrl(id)} alt="" />;
@@ -10,8 +11,9 @@ export function reportIconUrl(id:string) {
 }
 
 export default function ReportTypePicker({value,onChange}: {value:string;onChange:(value:string)=>void}) {
-  const [group,setGroup]=useState<string|null>(null);
+  const [group,setGroup]=useState<string|null>();
   const [query,setQuery]=useState("");
+  const tiles = useScreenTransition<HTMLDivElement>(group ?? "categories", group !== undefined);
   const selected=reportType(value);
   const search=query.trim().toLowerCase();
   const current=taxonomy.find(candidate=>candidate.id===group);
@@ -22,7 +24,7 @@ export default function ReportTypePicker({value,onChange}: {value:string;onChang
     <label>Search issue types <input type="search" value={query} onChange={event=>setQuery(event.target.value)} /></label>
     {current&&<button className="secondary" type="button" onClick={()=>{setGroup(null);setQuery("");}}>Back to categories</button>}
     <p aria-live="polite">{value ? "Selected: "+selected.label : "Choose an issue type."}</p>
-    <div className="report-type-grid">
+    <div ref={tiles} className="report-type-grid">
       {choices ? choices.map(type=><button key={type.id} type="button" aria-pressed={selected.id===type.id && !!value} onClick={()=>onChange(type.id)}>
         <ReportIcon id={type.id}/><span>{type.label}</span>
       </button>) : taxonomy.map(parent=><button key={parent.id} type="button" onClick={()=>setGroup(parent.id)}>
