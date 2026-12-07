@@ -82,25 +82,23 @@ export default function NearbyCases({ lat, lng, category, description }: {
   const nearby = nearbyMatches(rows, lat, lng, category);
   const matches = matchDescription(nearby, description);
   const photos = usePublicReportPhotos(nearby);
-  if (state === "ready" && !matches.length && !partial) return null;
+  if (state === "loading") return null;
+  if (state === "error") return <p role="status">Nearby reports could not be checked. You can still continue.</p>;
+  if (!matches.length) return partial ? <p role="status">Some nearby reports may be missing.</p> : null;
 
   return <aside className="nearby-cases" aria-label="Nearby existing cases">
     <h2>Already reported nearby?</h2>
-    {state === "loading" ? <p role="status">Checking nearby reports…</p>
-      : state === "error" ? <p role="status">Nearby reports could not be checked. You can still continue.</p>
-      : <>
-        <p>Browse nearby open reports in this category, or continue with your own report.</p>
-        {matches.map(issue => <article key={issue.id}>
-          {photos[issue.public_id] && <img src={photos[issue.public_id]} alt={`Report photo for ${issue.title}`} loading="lazy" />}
-          <div>
-            <strong>{issue.title}</strong>
-            <small>About {Math.round(issue.distance)} m away · {issue.public_location}</small>
-            {issue.public_note?.trim() && <p className="nearby-case-description">{issue.public_note}</p>}
-            <Link to={`/issues/${issue.public_id}`}>Check existing case →</Link>
-            <Link to={`/issues/${issue.public_id}?action=still-there`}>Confirm it is still there</Link>
-          </div>
-        </article>)}
-        {partial && <p>Some nearby reports may be missing.</p>}
-      </>}
+    <p>Browse nearby open reports in this category, or continue with your own report.</p>
+    {matches.map(issue => <article key={issue.id}>
+      {photos[issue.public_id] && <img src={photos[issue.public_id]} alt={`Report photo for ${issue.title}`} loading="lazy" />}
+      <div>
+        <strong>{issue.title}</strong>
+        <small>About {Math.round(issue.distance)} m away · {issue.public_location}</small>
+        {issue.public_note?.trim() && <p className="nearby-case-description">{issue.public_note}</p>}
+        <Link to={`/issues/${issue.public_id}`}>Check existing case →</Link>
+        <Link to={`/issues/${issue.public_id}?action=still-there`}>Confirm it is still there</Link>
+      </div>
+    </article>)}
+    {partial && <p>Some nearby reports may be missing.</p>}
   </aside>;
 }

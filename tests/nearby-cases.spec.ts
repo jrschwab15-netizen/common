@@ -19,7 +19,15 @@ test("nearby reports show photos and use the draft description without requiring
     issue("Fixed bin", "Bottles.", 42.365, "Litter / public bins", "verified_fixed"),
     issue("Different category", "Bottles.", 42.365, "Public graffiti"),
   ];
-  await page.route("**/rest/v1/issues?*", route => route.fulfill({ json: cases }));
+  let finishPotholeLookup!: () => void;
+  const potholeLookup = new Promise<void>(resolve => { finishPotholeLookup = resolve; });
+  await page.route("**/rest/v1/issues?*", async route => {
+    if (new URL(route.request().url()).searchParams.get("category")?.includes("pothole")) {
+      await potholeLookup;
+      return route.fulfill({ json: [] });
+    }
+    return route.fulfill({ json: cases });
+  });
   await page.route("**/functions/v1/common-api", route => {
     const request = route.request().postDataJSON();
     if (request.action === "issue-list-photos") {
@@ -37,6 +45,19 @@ test("nearby reports show photos and use the draft description without requiring
   await expect(nearby.getByText("Bottles beside the playground.")).toBeVisible();
   await expect(nearby.getByRole("img", { name: "Report photo for Nearby bin" })).toBeVisible();
   await expect(nearby.getByRole("img", { name: "Report photo for No description" })).toBeVisible();
+
+  const search = page.getByRole("searchbox", { name: "Search issue types" });
+  await search.fill("Pothole");
+  await page.getByRole("button", { name: "Pothole", exact: true }).click();
+  try {
+    await expect(nearby).toHaveCount(0);
+  } finally {
+    finishPotholeLookup();
+  }
+  await expect(nearby).toHaveCount(0);
+  await search.fill("Litter");
+  await page.getByRole("button", { name: "Litter", exact: true }).click();
+  await expect(nearby.getByRole("article")).toHaveCount(6);
 
   await page.getByText("Add a public note").click();
   const description = page.getByRole("textbox", { name: "Note", exact: true });
