@@ -16,18 +16,19 @@ export default function CitySnapshot({ name, state = "Massachusetts", reports, f
         <img src={`${import.meta.env.BASE_URL}brand/common-map-pin.png`} alt="" />
       </div>
       <div className="city-snapshot-details">
-        <p className="city-snapshot-label">City snapshot</p>
+        <p className="city-snapshot-label">{profile ? "Common Index" : "City snapshot"}</p>
         <Heading>{name}, {state}</Heading>
         <dl className="city-snapshot-totals">
           <div><dt>Total reports</dt><dd>{reports}</dd></div>
           <div><dt>Open cases</dt><dd>{reports - fixed}</dd></div>
         </dl>
+        {profile && children}
       </div>
       <div className="city-snapshot-rating" aria-label={reports ? `${rating} verified-fix rate` : "No published cases to rate yet"}>
         <strong>{rating}</strong>
         <span>Verified-fix rate</span>
       </div>
-      {children && <div className="city-snapshot-actions">{children}</div>}
+      {!profile && children && <div className="city-snapshot-actions">{children}</div>}
     </aside>
   );
 }
