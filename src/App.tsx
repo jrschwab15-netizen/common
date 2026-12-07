@@ -1,4 +1,5 @@
 import { useUsageEvent } from "./usage-event";
+import { useScreenTransition } from "./useScreenTransition";
 import PersonalFootprint from "./PersonalFootprint";
 import Support from "./Support";
 import ReportTypePicker, { ReportIcon } from "./ReportTypePicker";
@@ -560,6 +561,7 @@ function ReportPage({ session }: { session: Session | null }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState("");
   const reportHeading = useRef<HTMLHeadingElement>(null);
+  const reportScreen = useScreenTransition<HTMLElement>(step === 1 ? `location-${emergency === false}` : String(step), ready);
   const locationRequest = useRef(0);
   const locationAsked = useRef(false);
   useEffect(() => () => { ++locationRequest.current; }, []);
@@ -756,7 +758,7 @@ function ReportPage({ session }: { session: Session | null }) {
     return <section className="page narrow report-flow">Loading saved draft…</section>;
   if (step === 0)
     return (
-      <section className="page narrow report-flow report-entry">
+      <section ref={reportScreen} className="page narrow report-flow report-entry">
         <div className="eyebrow">QUICK REPORT</div>
         <h1>Report a local issue</h1>
         <p>
@@ -776,7 +778,7 @@ function ReportPage({ session }: { session: Session | null }) {
   if (step === 4 && receipt) {
     const url = `${location.origin}${location.pathname}#/track/${receipt.id}/${receipt.token}`;
     return (
-      <section className="page narrow report-flow report-receipt">
+      <section ref={reportScreen} className="page narrow report-flow report-receipt">
         <div className="receipt-success">
           <span className="receipt-check" aria-hidden="true">✓</span>
           <div className="eyebrow">REPORT SUBMITTED</div>
@@ -842,7 +844,7 @@ function ReportPage({ session }: { session: Session | null }) {
     );
   }
   return (
-    <section className="page narrow report-flow report-wizard">
+    <section ref={reportScreen} className="page narrow report-flow report-wizard">
       <ol className="report-steps" aria-label={`Step ${step} of 3`}>
         {["Location", "Details", "Publish"].map((label, index) =>
           <li key={label} aria-current={step === index + 1 ? "step" : undefined}>
@@ -1666,6 +1668,7 @@ export default function App() {
     [authReady, A] = useState(false),
     [authError, E] = useState("");
   const route = useLocation();
+  const pageScreen = useScreenTransition<HTMLElement>(route.pathname, authReady && route.pathname !== "/report");
   const navigate = useNavigate();
   useEffect(() => {
     let live = true;
@@ -1735,7 +1738,7 @@ export default function App() {
         {session ? <AccountMenu key={session.user.id + route.pathname} user={session.user} /> :
           authReady && <Link className="header-account header-login" to="/auth">Log in</Link>}
       </header>
-      <main id="main">
+      <main id="main" ref={pageScreen}>
         <ErrorNotice error={authError} />
         {authReady ? (
           <Routes>
