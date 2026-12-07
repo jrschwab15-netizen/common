@@ -2176,3 +2176,96 @@ footer > small {
   padding-block: .25rem;
   text-decoration: underline;
 }
+
+.town-summary-pin {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.town-summary-pin img {
+  width: 32px;
+  height: 36px;
+}
+.regional-city-popup {
+  position: absolute;
+  z-index: 5;
+  padding: 12px;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 3px 12px #17223533;
+}
+.regional-city-popup h3 {
+  margin: 0 44px 0 0;
+}
+.city-popup-close {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.city-snapshot-index p {
+  margin: 4px 0;
+}
+.spending-chart {
+  display: grid;
+  gap: 6px;
+}
+.spending-chart > div {
+  display: grid;
+  grid-template-columns: 4em 1fr;
+  align-items: center;
+}
+.spending-chart meter {
+  width: 100%;
+  height: 20px;
+}
+.spending-table {
+  overflow-x: auto;
+}
+.spending-table th,
+.spending-table td {
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.report-type-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.report-type-grid button {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 4px;
+  background: white;
+  color: var(--ink);
+  border: 1px solid #b6c5d7;
+  overflow-wrap: anywhere;
+}
+.report-type-grid button[aria-pressed="true"] {
+  outline: 2px solid var(--blue);
+}
+.report-type-icon {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  vertical-align: middle;
+}
+@media (max-width: 340px) {
+  .report-type-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.city-snapshot-layer .city-snapshot {
+  pointer-events: none;
+}
+.city-snapshot-layer .city-snapshot button {
+  pointer-events: auto;
+}

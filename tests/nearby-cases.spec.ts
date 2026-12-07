@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 test("nearby reports show photos and use the draft description without requiring a choice", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 42.365, longitude: -71.105 });
-  const issue = (id: string, description: string, lat = 42.3654, category = "Litter / public bins", status = "open") => ({
+  const issue = (id: string, description: string, lat = 42.3652, category = "Litter / public bins", status = "open") => ({
     id, public_id: id, title: id, category,
     public_point: { type: "Point", coordinates: [-71.105, lat] },
     maintenance_status: status, public_location: "Public sidewalk", first_reported_at: "2026-11-01",
@@ -59,6 +59,5 @@ test('home search opens a Town Commons profile with coverage below the map',asyn
  await expect(page).toHaveURL(/#\/town-commons\/boston/);
  await expect(page.getByRole('complementary',{name:'Boston report summary'})).toBeVisible();
  await expect(page.getByText('Public spaces. A shared history.',{exact:false})).toHaveCount(0);
- await expect(page.getByRole('option',{name:'Other',exact:true})).toHaveAttribute('value','Other public infrastructure');
  expect(await page.locator('.city-coverage-details').evaluate(n=>!!(document.querySelector('.city-explorer')!.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
 });

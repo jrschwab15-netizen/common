@@ -48,7 +48,7 @@ test('signed-in members can see their stats, update their name, and sign out', a
      { id: 'two', created_at: '2026-11-28T12:00:00Z', category: 'Park / trail maintenance', place_label: 'Public park', status: 'under_review', issue_id: null },
    ] });
  });
- await page.route('**/rest/v1/rpc/my_report_points', route => route.fulfill({ json: { lifetime: 25, monthly: 25 } }));
+ await page.route('**/rest/v1/rpc/my_footprint', route => route.fulfill({ json: { reports: 1, improvements: 1, towns: 1, milestones: ["First Spot"] } }));
  await page.route('**/rest/v1/member_community_preferences?**', route => route.fulfill({ json: [] }));
  await page.route('**/rest/v1/member_notifications?**', route => route.fulfill({ json: [] }));
 
@@ -58,7 +58,7 @@ test('signed-in members can see their stats, update their name, and sign out', a
  await page.getByLabel('Password', { exact: true }).fill('test-password');
  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
  const overview = page.getByRole('region', { name: 'Welcome, ' + name });
- await expect(overview.locator('dd')).toHaveText(['2', '1', '25']);
+ await expect(overview.locator('dd')).toHaveText(['2', '1', '1']);
  await expect(overview.getByRole('link', { name: 'Start a report' })).toHaveAttribute('href', '#/report');
  expect((await overview.boundingBox())!.y).toBeLessThan(125);
  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
@@ -75,12 +75,12 @@ test('signed-in members can see their stats, update their name, and sign out', a
  await trigger.click();
  await page.screenshot({ path: info.outputPath('signed-in-home.png') });
  await page.getByRole('link', { name: 'My Reports', exact: true }).click();
- const impact = page.getByRole('region', { name: 'My Impact', exact: true });
+ const impact = page.getByRole('region', { name: 'My footprint', exact: true });
  await expect(impact).toBeVisible();
- await expect(impact.getByText('Lifetime points')).toBeVisible();
+ await expect(impact.getByText('First Spot')).toBeVisible();
  const reportSearch = page.getByLabel('Search your reports');
  expect((await impact.boundingBox())!.y).toBeLessThan((await reportSearch.boundingBox())!.y);
- await expect(page.getByRole('heading', { name: 'Public graffiti' })).toBeVisible();
+ await expect(page.getByRole('heading', { name: 'Graffiti' })).toBeVisible();
  await trigger.click();
  await page.getByRole('link', { name: 'My Account', exact: true }).click();
  await page.getByLabel('Display name').fill('Alex Rivera');

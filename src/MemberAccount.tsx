@@ -69,7 +69,7 @@ export function AccountMenu({ user }: { user: User }) {
 
 export function MemberOverview({ user }: { user: User }) {
   const [reports, setReports] = useState<Report[]>();
-  const [points, setPoints] = useState<number>();
+  const [improvements, setImprovements] = useState<number>();
   const [loading, setLoading] = useState(true);
   const name = memberName(user);
 
@@ -77,12 +77,12 @@ export function MemberOverview({ user }: { user: User }) {
     let active = true;
     void Promise.allSettled([
       api<Report[]>("my-reports"),
-      supabase.rpc("my_report_points").single<{ lifetime: number }>(),
-    ]).then(([reportResult, pointResult]) => {
+      supabase.rpc("my_footprint"),
+    ]).then(([reportResult, footprintResult]) => {
       if (!active) return;
       if (reportResult.status === "fulfilled") setReports(reportResult.value);
-      if (pointResult.status === "fulfilled" && !pointResult.value.error && pointResult.value.data) {
-        setPoints(pointResult.value.data.lifetime);
+      if (footprintResult.status === "fulfilled" && !footprintResult.value.error && footprintResult.value.data) {
+        setImprovements(footprintResult.value.data.improvements);
       }
       setLoading(false);
     });
@@ -92,7 +92,7 @@ export function MemberOverview({ user }: { user: User }) {
   const stats = [
     { label: reports?.length === 200 ? "Recent reports" : "Saved reports", value: reports?.length },
     { label: reports?.length === 200 ? "Recently published" : "Published reports", value: reports?.filter(report => report.status === "accepted").length },
-    { label: "Common Points", value: points },
+    { label: "Verified improvements", value: improvements },
   ];
   return <section className="member-overview" aria-labelledby="member-overview-title">
     <div className="member-overview-inner">

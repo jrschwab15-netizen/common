@@ -12,8 +12,7 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
     page.getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByRole("link", { name: "See how your town ranks" })).toHaveAttribute("href", "#/town-commons");
-  await expect(page.getByRole("link", { name: "View weekly challenge" })).toHaveAttribute("href", "#/challenges");
-  await expect(page.getByRole("link", { name: "My Impact", exact: true })).toHaveAttribute("href", "#/auth/member?return=%2Fmy-reports");
+  await expect(page.getByRole("link", { name: "My footprint", exact: true })).toHaveAttribute("href", "#/auth/member?return=%2Fmy-reports");
   await page.getByRole("link", { name: "Quick Report", exact: true }).first().click();
   await expect(
     page.getByRole("button", { name: "Continue as guest" }),
@@ -36,6 +35,13 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
     .getByRole("textbox", { name: "Location description" })
     .fill("Public sidewalk near the library");
   await page.getByRole("button", { name: "Continue to photo" }).click();
+  await page.getByRole("button",{name:"Trash & cleanliness"}).click();
+  await page.getByRole("button",{name:"Litter",exact:true}).click();
+  await page.getByRole("button",{name:"Back to categories"}).click();
+  await expect(page.getByText("Selected: Litter")).toBeVisible();
+  await page.getByRole("searchbox",{name:"Search issue types"}).fill("pothole");
+  await expect(page.getByRole("button",{name:"Pothole"})).toBeVisible();
+  await page.getByRole("searchbox",{name:"Search issue types"}).clear();
   await expect(
     page.getByRole("heading", { name: "Add a photo and category" }),
   ).toBeVisible();
@@ -49,7 +55,7 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
     }
     if (request?.action === "finalize") {
       expect(request).toMatchObject({ id: "test-report", token: "test-token", publish: true, public_details: true, accepted_terms: true, photo_use_acknowledged: true });
-      return route.fulfill({ json: { id: "test-report", status: "accepted" } });
+      return route.fulfill({ json: { id: "test-report", status: "under_review" } });
     }
     return route.continue();
   });
@@ -66,7 +72,7 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await acknowledgement.check();
   await page.getByRole("button", { name: "Publish report" }).click();
   await expect(page.getByRole("heading", { name: "Thanks for looking out for your community." })).toBeVisible();
-  await expect(page.getByText(/Your report, photo, and any notes are on the public map/)).toBeVisible();
+  await expect(page.getByText(/Your report is awaiting review/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Track my report" })).toHaveAttribute("href", "#/track/test-report/test-token");
   await expect(page.getByRole("link", { name: "Save this report to an account" })).toHaveAttribute("href", "#/auth?claim=test-report");
   await page.getByRole("link", { name: "Quick Report", exact: true }).click();
@@ -101,7 +107,7 @@ test("an older report shares photo and notes only after receipt opt-in", async (
     if (request.action === "share-details") {
       expect(request).toMatchObject({ id: "older-test", token: "private-test-token", photo_use_acknowledged: true });
       shared = true;
-      return route.fulfill({ json: { public_case: { ...publicCase, public_details: true } } });
+      return route.fulfill({ json: { public_case: publicCase, review_requested: true } });
     }
     if (request.action === "issue") {
       return route.fulfill({ json: {
@@ -116,11 +122,13 @@ test("an older report shares photo and notes only after receipt opt-in", async (
     return route.continue();
   });
   await page.goto("/#/track/older-test/private-test-token");
-  await page.getByText("Publish this report’s photo and description", { exact: true }).click();
+  await page.getByText("Share this report’s photo and description", { exact: true }).click();
   expect(shared).toBe(false);
-  await page.getByRole("button", { name: "Publish photo and description" }).click();
-  await expect(page.getByRole("button", { name: "Publish photo and description" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Request photo and description review" }).click();
+  await expect(page.getByRole("button", { name: "Request photo and description review" })).toHaveCount(0);
   expect(shared).toBe(true);
+  await expect(page.getByText("Your photo and description are awaiting review.")).toBeVisible();
+  publicCase.public_details = true;
   await page.getByRole("link", { name: "View public report" }).click();
   await expect(page.getByText("Paint on the public wall.")).toBeVisible();
   await expect(page.getByRole("img", { name: "Report photo 1" })).toBeVisible();
@@ -141,5 +149,3 @@ test("directory search uses official live records and keyboard selection", async
   ).toBeVisible();
   await expect(page.getByText("Reporting coverage & data sources", {exact:true})).toBeVisible();
 });
-
-

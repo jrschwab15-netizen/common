@@ -1,3 +1,4 @@
+import {reportType} from "../supabase/functions/_shared/report-taxonomy";
 import { validPoint } from './lib';
 export type MapIssue = {
  id: string; public_id: string; title: string; category: string; public_location: string;
@@ -24,7 +25,10 @@ export function publicPoint(value: unknown): [number, number] | null {
 }
 export function categoryCounts(issues: MapIssue[]) {
  const counts = new Map<string,number>();
- for(const issue of issues) counts.set(issue.category,(counts.get(issue.category)||0)+1);
+ for(const issue of issues) {
+  const label=reportType(issue.category).label;
+  counts.set(label,(counts.get(label)||0)+1);
+ }
  return [...counts].sort((a,b)=>b[1]-a[1] || a[0].localeCompare(b[0]));
 }
 // Fixed 500 m Web Mercator cells: about 370 m on the ground in Massachusetts.
