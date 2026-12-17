@@ -4,7 +4,7 @@
 - [x] 1 Information architecture and naming
 - [x] 2 Test group and source discovery
 - [x] 3 Meeting records and archive
-- [ ] 4 Town numbers
+- [x] 4 Town numbers
 - [ ] 5 Civic core
 - [ ] 6 Follow-through score
 - [ ] 7 AI drafting with citations
@@ -20,3 +20,5 @@ Continue with fixtures only. Never ingest pending links.
 Phase 0 passed. Phase 1 passed 29 unit and 52 preview browser tests, TypeScript and build. Discovery completed for 41 towns. Local checks passed (31 unit, 54 browser, TypeScript and build). See DISCOVERY.md. Confirm GitHub CI and deployed release before resuming. Source approvals remain owner-controlled. Owner requested live site and backend after verification.
 
 Phase 3 · Added a private PDF archive, staging runner, coverage and fixture checks. Real backfill, vendor pagination and staging validation remain outstanding. No production deployment.
+
+Phase 4 · Local export importer covers 351 towns. DLS exports and actual staging import remain pending.

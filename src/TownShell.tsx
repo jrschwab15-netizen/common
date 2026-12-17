@@ -1,3 +1,4 @@
+import Numbers from "./Numbers";
 import Coverage from "./Coverage";
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
@@ -31,7 +32,7 @@ export function TownShell({id,slug,name,view,count}:{id:string;slug:string;name:
   const threads = <p>{active ? t("emptyThreads") : t("future")}</p>;
   if(view==="threads") return <><h1>{name} · {t("threads")}</h1>{threads}</>;
   if(view==="numbers") return <><h1>{name} · {t("numbers")}</h1>
-    <TownDemographics id={id} reportCount={count}/><TownIndexStatus slug={slug}/></>;
+    <Numbers id={id}/><TownDemographics id={id} reportCount={count}/><TownIndexStatus slug={slug}/></>;
   return <div className="town-intro">
     <h1>{name}</h1><Coverage town={id}/>
     <div className="town-panels">
