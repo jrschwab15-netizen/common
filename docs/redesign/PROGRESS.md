@@ -5,7 +5,7 @@
 - [x] 2 Test group and source discovery
 - [x] 3 Meeting records and archive
 - [x] 4 Town numbers
-- [ ] 5 Civic core
+- [x] 5 Civic core
 - [ ] 6 Follow-through score
 - [ ] 7 AI drafting with citations
 - [ ] 8 Screens
@@ -22,3 +22,5 @@ Phase 0 passed. Phase 1 passed 29 unit and 52 preview browser tests, TypeScript 
 Phase 3 · Added a private PDF archive, staging runner, coverage and fixture checks. Real backfill, vendor pagination and staging validation remain outstanding. No production deployment.
 
 Phase 4 · Local export importer covers 351 towns. DLS exports and actual staging import remain pending.
+
+Phase 5 · Added versioned rules, official verification, event creation, merging, holds and corrections. Neutral capital example stays in test fixtures.

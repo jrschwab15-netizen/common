@@ -74,13 +74,29 @@ Deno.serve(async req=>{
   const raw=await req.text();if(raw.length>limit)fail('Request too large.',413);
   b=JSON.parse(raw);if(!b||typeof b.action!=='string')fail('Invalid action.');
  }
- if(['change-civic-flag','pending-sources','review-source'].includes(b.action)){
+ if(b.action==='civic-response'){
+  const actor=requireUser();
+  const {data,error}=await db.rpc('civic_response',{actor_id:actor,payload:b.payload});
+  if(error)fail('Verified official required.',403);
+  return send(data);
+ }
+ if(['civic-edit','civic-library','change-civic-flag','pending-sources','review-source'].includes(b.action)){
   const actor=requireUser();
   const sessionClient=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{
    global:{headers:{Authorization:bearer!}},auth:{persistSession:false,autoRefreshToken:false}
   });
   const permission=await sessionClient.rpc('can_review_report_rewards');
   if(permission.error||permission.data!==true)fail('Moderator access with MFA required.',403);
+  if(b.action==='civic-library'){
+   const {data,error}=await db.from('civic_documents').select('id,url,text_extracted').order('last_seen_at',{ascending:false}).limit(30);
+   if(error)fail('Archive unavailable.',503);
+   return send(data);
+  }
+  if(b.action==='civic-edit'){
+   const {data,error}=await db.rpc('civic_edit',{actor_id:actor,payload:b.payload});
+   if(error)fail('Invalid civic record.');
+   return send(data);
+  }
   if(b.action==='pending-sources'){
    const {data,error}=await db.from('municipal_sources')
     .select('id,url,kind,label,body,platform,municipalities(name),last_http_status,robots_allowed')

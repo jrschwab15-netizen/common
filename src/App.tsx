@@ -1,3 +1,4 @@
+import CivicRecord,{Corrections} from "./CivicRecord";
 import {TownNav,TownShell,CivicAlerts} from "./TownShell";
 import {t} from "./i18n";
 import { useUsageEvent } from "./usage-event";
@@ -1755,6 +1756,9 @@ export default function App() {
             <Route path="/bot" element={<section className="page narrow"><h1>{t("bot")}</h1>
               <p>CommonBot/0.1 (+https://ourcommon.co/bot)</p><p>{t("botRules")}</p><p>{t("botPrivacy")}</p>
               <Link to="/support">{t("botContact")}</Link></section>}/>
+            <Route path="/civic/items/:id" element={<CivicRecord/>}/>
+            <Route path="/civic/threads/:slug" element={<CivicRecord/>}/>
+            <Route path="/corrections" element={<Corrections/>}/>
             <Route path="/support" element={<Support />} />
             <Route path="/town-commons" element={<TownCommonsPage />} />
             <Route path="/leaderboard" element={<Navigate to="/town-commons" replace />} />

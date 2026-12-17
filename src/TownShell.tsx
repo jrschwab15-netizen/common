@@ -1,3 +1,4 @@
+import {Threads} from "./CivicRecord";
 import Numbers from "./Numbers";
 import Coverage from "./Coverage";
 import { useEffect, useState } from "react";
@@ -29,7 +30,7 @@ export function TownShell({id,slug,name,view,count}:{id:string;slug:string;name:
   },[id]);
   const active = enabled(rows,id,"civic_enabled");
   const home = "/town-commons/"+slug;
-  const threads = <p>{active ? t("emptyThreads") : t("future")}</p>;
+  const threads = active ? <Threads town={id}/> : <p>{t("future")}</p>;
   if(view==="threads") return <><h1>{name} · {t("threads")}</h1>{threads}</>;
   if(view==="numbers") return <><h1>{name} · {t("numbers")}</h1>
     <Numbers id={id}/><TownDemographics id={id} reportCount={count}/><TownIndexStatus slug={slug}/></>;
