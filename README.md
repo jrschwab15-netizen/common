@@ -1,5 +1,7 @@
 # Common
 
+The redesign integration branch includes fixture-tested civic work through the Phase 13 review. The last authorized production release was Phase 2. See [launch gates](docs/redesign/LAUNCH-CHECKLIST.md), [owner tasks](docs/redesign/OWNER-TODO.md) and [DLS imports](docs/data-sources/dls.md). No live data or vendor setup is required to run the offline checks.
+
 Public spaces. Public record.
 
 Common is an independently managed Vite / React / TypeScript application for **GitHub Pages**, with **Supabase** Auth, Postgres/PostGIS, private Storage and Edge Functions. GoDaddy remains the DNS provider for `ourcommon.co`. No ChatGPT Sites project or hosting is used.

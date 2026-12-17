@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {Link,useParams} from "react-router-dom";
-import {useRows} from "./CivicRecord";
+import {useRows} from "./useRows";
 import {msg} from "./i18n";
 type Publication={id:string;kind:string;body_name:string;minutes_approved_at:string|null;scheduled_at:string;sentences:{section:string;text:string;refs:{url:string;page:number}[]}[]};
 const date=(row:Publication)=>new Date(row.scheduled_at).toLocaleDateString("en-US",{timeZone:"America/New_York",month:"long",day:"numeric",year:"numeric"});

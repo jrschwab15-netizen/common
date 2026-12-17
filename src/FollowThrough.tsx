@@ -1,5 +1,5 @@
 import {Link,useParams} from "react-router-dom";
-import {useRows} from "./CivicRecord";
+import {useRows} from "./useRows";
 import {msg,t} from "./i18n";
 import {GOVERNANCE_WEIGHTS} from "./governance-index-scoring";
 type Score={name:string;status:string;score:number|null;overall:number|null;peer_rank:number|null;as_of:string;components:Record<string,number|null>};
@@ -16,6 +16,6 @@ export default function FollowThrough({town}:{town?:string}){
  {s?.peer_rank&&<p>{msg("Peer rank")} {s.peer_rank}</p>}
  {s&&<p>{s.as_of}</p>}
  {Object.entries(labels).map(([key,label])=><article key={key}><h2>{msg(label)} · {GOVERNANCE_WEIGHTS[key as keyof typeof labels]}%</h2>
- <meter min={0} max={100} aria-label={msg(label)} value={s?.components[key]??0}/> {value(s?.components[key])}</article>)}
+ {s?.components[key]!=null&&<meter min={0} max={100} aria-label={msg(label)} value={s.components[key]!}/>} {value(s?.components[key])}</article>)}
  <Link to="/methodology">{msg("How scores work")}</Link></section>;
 }

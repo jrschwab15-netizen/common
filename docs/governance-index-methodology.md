@@ -34,7 +34,7 @@ Every item needs a primary source (minutes, warrant, vote record, budget or offi
 
 ### Follow-through (30%)
 
-Only mature items count: decided, or first raised at least 365 days ago.
+Mature items are decided or at least 365 days old for councils, 548 for Town Meeting.
 
 - **Decision rate (60%)** = weighted decided ÷ (weighted decided + weighted stalled). Decided means completed, rejected by vote or withdrawn on the record. **A "no" vote counts as a decision.** The index measures whether government decides, not whether it agrees with anyone.
 - **Delivery rate (40%)** = weighted completed ÷ (weighted completed + weighted adopted or funded items that are stalled or past their due date).
@@ -43,16 +43,16 @@ If there are no approved items yet, follow-through = decision rate.
 
 ### Timeliness (20%)
 
-- **Speed (50%):** median days from first raised to decision. 100 points at 90 days or less, 0 at 730 days or more, straight line between. Needs at least 10 decisions.
+- **Speed (50%):** median days from first raised to decision. 100 points at 90 days or less for councils and 365 for Town Meeting, 0 at 730 or 1,095 days respectively, straight line between. Needs at least 10 decisions.
 - **Not stuck (50%):** 100 × (1 − weighted stalled open items ÷ weighted open items).
 
-**Stalled** = an open item with no recorded action for 180 days or more. Thresholds can differ by item type.
+**Stalled** = an open item with no recorded action for 180 days or more.
 
 ### Transparency (20%)
 
-Average of whichever of these have enough data (at least two required):
+Average at least two measures with enough evidence. Unknown dates are excluded from each denominator.
 
-- **Minutes on time:** share of meetings whose minutes were approved within the next three meetings or 30 days, whichever is later. This is the Attorney General's standard for "timely" under 940 CMR 29.11. Needs 12+ meetings.
+- **Minutes on time:** share of meetings whose minutes were approved within the next three meetings or 30 days, whichever is later. This is a proposed benchmark, not a finding of legal compliance. Needs 12+ meetings.
 - **Agendas posted:** share of meetings with notice posted at least 48 hours ahead, excluding weekends and holidays. Needs 12+ meetings.
 - **Records requests:** share of logged requests answered within 10 business days (G.L. c. 66, § 10). Needs 10+ logged requests.
 

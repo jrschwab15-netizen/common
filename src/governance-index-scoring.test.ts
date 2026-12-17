@@ -79,3 +79,7 @@ describe("Governance index draft", () => {
 });
 
 it("allows a longer decision cycle for town meeting",()=>{const pool=[item({raisedOn:"2025-10-01",lastActionOn:"2025-10-01"})];expect(followThroughScore(pool,asOf,true)).toBeNull();expect(followThroughScore(pool,asOf,false)).toBe(0)});
+
+it("excludes missing posting and approval dates from denominators",()=>{
+ expect(transparencyScore({meetingsTracked:30,knownAgendaDates:12,knownApprovalDates:15,minutesApprovedOnTime:15,agendasPosted48h:12,recordsRequestsLogged:0,recordsAnsweredIn10Days:0})).toBe(100);
+});

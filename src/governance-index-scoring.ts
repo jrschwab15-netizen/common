@@ -101,6 +101,8 @@ export function timelinessScore(items: CivicItem[], asOf: string,townMeeting=fal
 
 export type TransparencyInputs = {
   meetingsTracked: number;
+  knownAgendaDates?: number;
+  knownApprovalDates?: number;
   minutesApprovedOnTime: number;   // within the next 3 meetings or 30 days, whichever is later (940 CMR 29.11)
   agendasPosted48h: number;        // notice posted at least 48 hours ahead, excluding weekends and holidays
   recordsRequestsLogged: number;
@@ -110,10 +112,10 @@ export type TransparencyInputs = {
 /** Transparency, 0-100: average of the measures with enough data. Needs at least two. */
 export function transparencyScore(t: TransparencyInputs) {
   const parts: number[] = [];
-  if (t.meetingsTracked >= 12) {
-    parts.push(100 * t.minutesApprovedOnTime / t.meetingsTracked);
-    parts.push(100 * t.agendasPosted48h / t.meetingsTracked);
-  }
+  const approvals=t.knownApprovalDates??t.meetingsTracked;
+  const agendas=t.knownAgendaDates??t.meetingsTracked;
+  if(approvals>=12) parts.push(100*t.minutesApprovedOnTime/approvals);
+  if(agendas>=12) parts.push(100*t.agendasPosted48h/agendas);
   if (t.recordsRequestsLogged >= 10) parts.push(100 * t.recordsAnsweredIn10Days / t.recordsRequestsLogged);
   return parts.length >= 2 ? parts.reduce((a, b) => a + b, 0) / parts.length : null;
 }

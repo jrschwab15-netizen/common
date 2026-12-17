@@ -34,3 +34,6 @@
 .landed summary,.onTrack summary {background:#dbf4e6;color:#135c3f}
 .delayed summary {background:#fff1ca;color:#784000}
 @media(max-width:540px){.paired{grid-template-columns:1fr;grid-auto-rows:1fr}.civic-record article{padding:14px}.town-panels{grid-template-columns:1fr}}
+
+.filters a { display:inline-flex; align-items:center; min-height:44px; padding:6px 4px; }
+.town-intro .city-snapshot-index { min-height:80px; }
