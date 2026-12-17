@@ -38,8 +38,8 @@ export function isStalled(item: CivicItem, asOf: string, stallDays = STALL_DAYS)
   return OPEN.includes(item.status) && days(item.lastActionOn, asOf) >= stallDays;
 }
 
-export function isMature(item: CivicItem, asOf: string) {
-  return DECIDED.includes(item.status) || days(item.raisedOn, asOf) >= MATURE_DAYS;
+export function isMature(item: CivicItem, asOf: string, townMeeting=false) {
+  return DECIDED.includes(item.status) || days(item.raisedOn, asOf) >= (townMeeting?548:MATURE_DAYS);
 }
 
 /** Recent years count more: last 12 months 1.0, prior year 0.75, the year before 0.5, older 0. */
@@ -55,8 +55,8 @@ const weight = (item: CivicItem, asOf: string) => item.significance * recencyWei
  * Decision rate (60%): of mature items, how many reached a decision (a "no" vote counts) instead of stalling.
  * Delivery rate (40%): of adopted or funded items, how many were actually completed instead of stalling.
  */
-export function followThroughScore(items: CivicItem[], asOf: string) {
-  const mature = items.filter(item => countable(item) && isMature(item, asOf));
+export function followThroughScore(items: CivicItem[], asOf: string, townMeeting=false) {
+  const mature = items.filter(item => countable(item) && isMature(item, asOf,townMeeting));
   let decided = 0, notDecided = 0, delivered = 0, notDelivered = 0;
   for (const item of mature) {
     const w = weight(item, asOf);
@@ -85,7 +85,7 @@ const median = (values: number[]) => {
  * Speed (50%): median days from raised to decision; 100 at 90 days or less, 0 at 730 or more.
  * Not stuck (50%): share of open items that are not stalled.
  */
-export function timelinessScore(items: CivicItem[], asOf: string) {
+export function timelinessScore(items: CivicItem[], asOf: string,townMeeting=false) {
   const pool = items.filter(countable);
   const decisionDays = pool.filter(item => item.decidedOn).map(item => days(item.raisedOn, item.decidedOn!));
   const med = median(decisionDays);
@@ -96,11 +96,13 @@ export function timelinessScore(items: CivicItem[], asOf: string) {
     if (isStalled(item, asOf)) stalled += w;
   }
   if (med === null || decisionDays.length < 10 || open === 0) return null;
-  return 0.5 * linear(med, 90, 730) + 0.5 * clamp(100 * (1 - stalled / open));
+  return 0.5 * linear(med, townMeeting?365:90, townMeeting?1095:730) + 0.5 * clamp(100 * (1 - stalled / open));
 }
 
 export type TransparencyInputs = {
   meetingsTracked: number;
+  knownAgendaDates?: number;
+  knownApprovalDates?: number;
   minutesApprovedOnTime: number;   // within the next 3 meetings or 30 days, whichever is later (940 CMR 29.11)
   agendasPosted48h: number;        // notice posted at least 48 hours ahead, excluding weekends and holidays
   recordsRequestsLogged: number;
@@ -110,10 +112,10 @@ export type TransparencyInputs = {
 /** Transparency, 0-100: average of the measures with enough data. Needs at least two. */
 export function transparencyScore(t: TransparencyInputs) {
   const parts: number[] = [];
-  if (t.meetingsTracked >= 12) {
-    parts.push(100 * t.minutesApprovedOnTime / t.meetingsTracked);
-    parts.push(100 * t.agendasPosted48h / t.meetingsTracked);
-  }
+  const approvals=t.knownApprovalDates??t.meetingsTracked;
+  const agendas=t.knownAgendaDates??t.meetingsTracked;
+  if(approvals>=12) parts.push(100*t.minutesApprovedOnTime/approvals);
+  if(agendas>=12) parts.push(100*t.agendasPosted48h/agendas);
   if (t.recordsRequestsLogged >= 10) parts.push(100 * t.recordsAnsweredIn10Days / t.recordsRequestsLogged);
   return parts.length >= 2 ? parts.reduce((a, b) => a + b, 0) / parts.length : null;
 }
@@ -195,7 +197,7 @@ export type GovernanceEvidence = {
 };
 
 export function evaluateGovernanceSnapshot(c: GovernanceComponents, e: GovernanceEvidence) {
-  if (e.matureItems < 30 || e.bodiesCovered < 3 || e.monthsOfSources < 12 || e.meetingCoverageShare < 0.7) {
+  if (![e.matureItems,e.bodiesCovered,e.monthsOfSources,e.meetingCoverageShare].every(Number.isFinite) || e.meetingCoverageShare>1 || e.matureItems < 30 || e.bodiesCovered < 3 || e.monthsOfSources < 12 || e.meetingCoverageShare < 0.7) {
     return { status: "INSUFFICIENT_DATA", score: null } as const;
   }
   const score = weightedGovernanceScore(c);

@@ -40,3 +40,6 @@ Phase 11 · Rendered 351 directory pages offline. Civic content is opt-in at rel
 Phase 12 · Added trust pages and an unsent clerk outreach template. Founder disclosure remains an explicit placeholder.
 
 Phase 13 · Reviewed accessibility, fixture performance, security and external gates. Keep all new services off until staging passes and owner approval is recorded.
+
+## Second pass · redesign/all
+Phase 0. Imported all supplied files, restored the later scoring rules and tests from the released branch. Baseline 50 tests and 64 browser cases, TypeScript and build passed via pnpm (npm unavailable). Use a disposable local database in place of hosted staging.
