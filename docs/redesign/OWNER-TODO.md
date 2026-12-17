@@ -20,3 +20,5 @@
 - [ ] Configure budget alerts and caps before enabling external services. Run the isolated staging load test and rollback exercise in LAUNCH-CHECKLIST.md.
 
 - [ ] **Blocking the beta**. Provision isolated staging with the cohort, apply scripts/staging-sources.sql there only. Set STAGING_SUPABASE_URL and STAGING_SUPABASE_SERVICE_ROLE_KEY. Run node scripts/discover-municipal-sources.mjs --replay --stage from the archive, then node scripts/ingest-meetings/run.mjs. Verify forms of government, all four beta feeds and DLS snapshots. Production review stays manual.
+
+- [ ] Configure RESEND_WEBHOOK_SECRET server-side for signed open and click events after consent review. Run the authenticated alert worker daily, including Sunday. Test provider retry behavior and referrals with sandbox accounts. Keep year_enabled off until a year is reviewed.

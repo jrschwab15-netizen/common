@@ -81,3 +81,5 @@ body:has(.town-intro,.welcome) .footer-bottom{margin-top:0;padding-top:10px}
 .town-intro .town-panels article a{font-size:16px}
 .town-intro .town-panels article p,.town-intro .figures p{display:none}
 }
+
+.night{border:1px solid #cad9ff;background:#e7efff;padding:20px;border-radius:18px;margin:16px 0}.night h3{text-transform:capitalize}.night>b{color:#93290c}

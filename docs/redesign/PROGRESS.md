@@ -63,3 +63,5 @@ Phase 8. Test seeded first visits, screenshots, accessibility and town height. U
 Phase 9. Offer a town follow only after a successful poll response. Unit, type, build and focused browser checks passed.
 
 Phase 10. Offer follows on recaps and link guests to sign-in. Unit, type, build and focused browser checks passed.
+
+Phase 10.5. Added live meeting moderation, town visits, board filters, private yearly follow counts, daily dispatch slots, Sunday summaries, referral links, rotating subjects and signed mail events. Metrics count signed-in activity, share days, referred followers and recent alert topics for opt-outs. They cannot determine which topic caused an unsubscribe. 63 unit and 68 browser checks passed. Four duplicate mobile-project cases skip explicit device runs. TypeScript, Deno, build and 38 disposable SQL scenarios passed. Local town ready at 1245 ms with 4x CPU slowdown, fixture API and 60 ms simulated latency. Card rendering connects to public reads in Phase 11. No hosted services contacted for delivery.

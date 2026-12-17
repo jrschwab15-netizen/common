@@ -1,4 +1,4 @@
-export const flags = ["civic_enabled","recaps_enabled","polls_enabled","plus_enabled","pro_enabled"] as const;
+export const flags = ["civic_enabled","recaps_enabled","polls_enabled","plus_enabled","pro_enabled","year_enabled"] as const;
 export type Setting = { municipality_id: string | null; flag: typeof flags[number]; enabled: boolean };
 export function enabled(rows: Setting[], town: string, flag: Setting["flag"]) {
   const local = rows.find(r => r.flag === flag && r.municipality_id === town);

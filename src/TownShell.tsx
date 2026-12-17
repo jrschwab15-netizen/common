@@ -1,3 +1,4 @@
+import {Frequency,LiveVotes,Visit,Year,Stalled} from "./ReturnVisits";
 import {msg} from "./i18n";
 import {Watch,Offers} from "./Watch";
 import {Latest} from "./Publications";
@@ -35,11 +36,13 @@ export function TownShell({id,slug,name,view,count,fixed,government}:{fixed:numb
   const active = enabled(rows,id,"civic_enabled");
   const home = "/town-commons/"+slug;
   const threads = active ? <Threads town={id} compact={!view}/> : <p>{t("future")}</p>;
+  if(view==="stalled")return active?<Stalled town={id} name={name}/>:<p>{t("future")}</p>;
+  if(view==="year")return active&&enabled(rows,id,"year_enabled")?<Year town={id} name={name}/>:<p>{t("future")}</p>;
   if(view==="threads") return <><h1>{name} · {t("threads")}</h1><Link to={home+"/stalled"}>{msg("Stalled items")} →</Link>{threads}</>;
   if(view==="numbers") return <><h1>{name} · {t("numbers")}</h1>
     <Numbers id={id}/><TownDemographics id={id} reportCount={count}/></>;
   return <div className="town-intro">
-    <h1>{name}</h1>{government&&<p className="form-name">{msg(government.replaceAll("_"," ").replace("rep ","representative "))}</p>}{active?<Coverage town={id}/>:<p>{msg("We’re still collecting meeting records for")} {name}. {msg("Follow this town for updates.")}</p>}<Watch target={id} kind="town"/><Offers town={id} plus={enabled(rows,id,"plus_enabled")} pro={enabled(rows,id,"pro_enabled")}/>
+    <h1>{name}</h1>{active&&<><Visit town={id}/><LiveVotes town={id}/>{enabled(rows,id,"year_enabled")&&<Link to={home+"/year"}>{msg("Year in review")} →</Link>}</>}{government&&<p className="form-name">{msg(government.replaceAll("_"," ").replace("rep ","representative "))}</p>}{active?<Coverage town={id}/>:<p>{msg("We’re still collecting meeting records for")} {name}. {msg("Follow this town for updates.")}</p>}<Watch target={id} kind="town"/><Offers town={id} plus={enabled(rows,id,"plus_enabled")} pro={enabled(rows,id,"pro_enabled")}/>
     <div className="town-panels">
       <section><Link to="/methodology">{t("index")} ↗</Link>
         <h2>{t("streets")}</h2><TownIndexStatus slug={slug} compact/>
@@ -66,5 +69,5 @@ export function CivicAlerts({uid}:{uid:string}) {
       fail(!!error);
       if(!error) set(next);
       wait(false);
-    }}/> {t("alerts")}</label>{error && <p role="alert">{t(value===undefined?"unavailable":"error")}</p>}</>;
+    }}/> {t("alerts")}</label>{value&&<Frequency uid={uid}/>}{error && <p role="alert">{t(value===undefined?"unavailable":"error")}</p>}</>;
 }

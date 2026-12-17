@@ -39,7 +39,7 @@ export default function CivicRecord(){
  <Chip item={item}/><h1>{item.title}</h1><p>{item.summary}</p>
  {!id&&<Link to={"/civic/items/"+item.id}>{msg("View item")} →</Link>}
  <div className="filters"><Watch kind="item" target={item.id}/>{item.thread_id&&<Watch kind="thread" target={item.thread_id}/>}{item.body_id&&<Watch kind="board" target={item.body_id}/>}</div>
- <Share title={item.title} note={msg(rules[status(item)][0])}/>
+ <Share town={item.municipality_id} title={item.title} note={msg(rules[status(item)][0])}/>
  <h2>{msg("Public actions")}</h2>
  {[...item.civic_events as Event[]].sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on)).map((e,i)=><article key={i}><time>{e.occurred_on}</time><p>{e.summary}</p><a href={e.source_url+"#page="+e.page}>{msg("Source page")} {e.page} ↗</a></article>)}
  {item.civic_responses.map(r=><blockquote key={r.id}><strong>{msg("Official response")} · {r.name}</strong><p style={{whiteSpace:"pre-wrap"}}>{r.body}</p></blockquote>)}

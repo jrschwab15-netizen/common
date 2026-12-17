@@ -1,4 +1,4 @@
-import {membership,deliver,webhook} from "./services.ts";
+import {membership,deliver,webhook,mailEvent} from "./services.ts";
 import {editorial} from "./drafts.ts";
 import {createClient} from 'npm:@supabase/supabase-js@2.118.0';
 import {imageSize} from 'npm:image-size@2.0.2';
@@ -55,6 +55,7 @@ Deno.serve(async req=>{
  if(origin&&!allowed.has(origin))return send({error:'Origin not allowed.'},403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(req.method!=='POST')return send({error:'POST required.'},405);
  try{
+ if(req.headers.has('svix-signature')){await mailEvent(req,db);return send({ok:true})}
  if(req.headers.has('stripe-signature')){await webhook(req,db);return send({ok:true})}
  const multipart=req.headers.get('content-type')?.startsWith('multipart/form-data');
  const limit=multipart ? 10505760 : 20000;
@@ -106,13 +107,28 @@ Deno.serve(async req=>{
   if(error)fail('Verified official required.',403);
   return send(data);
  }
- if(['postal-queue','postal-mail','draft-review','draft-queue','draft-create','civic-edit','civic-library','change-civic-flag','pending-sources','review-source'].includes(b.action)){
+ if(['vote-night','return-dashboard','postal-queue','postal-mail','draft-review','draft-queue','draft-create','civic-edit','civic-library','change-civic-flag','pending-sources','review-source'].includes(b.action)){
   const actor=requireUser();
   const sessionClient=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{
    global:{headers:{Authorization:bearer!}},auth:{persistSession:false,autoRefreshToken:false}
   });
   const permission=await sessionClient.rpc('can_review_report_rewards');
   if(permission.error||permission.data!==true)fail('Moderator access with MFA required.',403);
+  if(b.action==='vote-night'){
+   if(!uuid(b.meeting)||typeof b.active!=='boolean'||!Array.isArray(b.articles))fail('Invalid meeting.');
+   const {error}=await db.rpc('update_vote_night',{actor_id:actor,meeting:b.meeting,is_live:b.active,entries:b.articles});
+   if(error)fail('Check the approved meeting and articles.');
+   return send({saved:true});
+  }
+  if(b.action==='return-dashboard'){
+   if(!uuid(b.town))fail('Choose a town.');
+   const [meetings,metrics]=await Promise.all([
+    db.from('civic_meetings').select('id,scheduled_at,civic_bodies!inner(name,municipality_id),civic_live(active,articles)').eq('civic_bodies.municipality_id',b.town).order('scheduled_at',{ascending:false}).limit(100),
+    db.from('civic_metrics').select('*').eq('municipality_id',b.town).maybeSingle()
+   ]);
+   if(meetings.error||metrics.error)fail('Could not load town.',503);
+   return send({meetings:meetings.data,metrics:metrics.data});
+  }
   if(b.action==='postal-queue'){
    const {data,error}=await db.from('civic_addresses').select('id,address,municipalities(name)').not('address','is',null);
    if(error)fail('Unavailable.');return send(data);

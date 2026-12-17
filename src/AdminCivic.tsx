@@ -1,3 +1,4 @@
+import {AdminMeetings} from "./AdminMeetings";
 import {useEffect,useState} from "react";
 import {adminSupabase as db} from "./admin-auth";
 import {flags,type Setting} from "./civic";
@@ -40,6 +41,6 @@ export default function AdminCivic(){
       <select disabled={busy} value={rows.find(r=>r.flag===flag)?.enabled.toString()??""} onChange={e=>void save(flag,e.target.value)}>
         <option value="">{t("inherit")}</option><option value="true">{t("on")}</option><option value="false">{t("off")}</option>
       </select></label>)}
-    <p role="status">{status}</p>
+    <p role="status">{status}</p>{town&&<AdminMeetings key={town} town={town}/>}
   </section>;
 }
