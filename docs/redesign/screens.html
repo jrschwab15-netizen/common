@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Common: target screens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>
+body{margin:0;background:#f4f6f9}
+*{box-sizing:border-box}
+a{color:#254fff;text-decoration:none}
+h1,h2,h3,h4{font-family:Manrope,Arial,sans-serif;margin:0;color:#142033}
+p{margin:0}
+.ph{width:390px;background:#f4f6f9;font-family:'DM Sans',Arial,sans-serif;color:#142033;display:flex;flex-direction:column}
+.dk{width:1440px;background:#f4f6f9;font-family:'DM Sans',Arial,sans-serif;color:#142033;display:flex;flex-direction:column}
+.mtop{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 6px}
+.logo{font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:22px;letter-spacing:-0.6px;color:#142033;display:flex;align-items:center;gap:6px}
+.logo i{width:10px;height:10px;border-radius:5px;background:#254fff;display:inline-block}
+.pill{height:40px;padding:0 14px;border-radius:20px;border:1px solid #dce1e8;background:#fff;font:500 14px 'DM Sans',Arial,sans-serif;color:#142033;display:inline-flex;align-items:center;gap:6px}
+.iconbtn{width:40px;height:40px;border-radius:20px;border:1px solid #dce1e8;background:#fff;display:inline-flex;align-items:center;justify-content:center;position:relative}
+.dot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:4px;background:#f5753e;border:2px solid #fff}
+.sec{padding:22px 16px 0}
+.sech{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.sech h2{font-size:18px}
+.sech a{font-size:14px;font-weight:700}
+.card{background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px}
+.cardlink{display:block;color:#142033}
+.dark{background:#142033;color:#fff;border-radius:16px;padding:16px}
+.dark h2,.dark h3,.dark h4{color:#fff}
+.muted{color:#606c7d}
+.sm{font-size:13px}
+.xs{font-size:12px}
+.b{font-weight:700}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.stack{display:flex;flex-direction:column}
+.g4{gap:4px}.g6{gap:6px}.g8{gap:8px}.g10{gap:10px}.g12{gap:12px}.g16{gap:16px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;letter-spacing:0.3px;padding:4px 8px;border-radius:8px;white-space:nowrap;flex:none}
+.chip:before{content:"";width:6px;height:6px;border-radius:3px;background:currentColor}
+.st{background:#fde0d6;color:#9a2f0c}.cn{background:#e6e8ec;color:#3d4655}.bd{background:#ece4ff;color:#4b2aa8}
+.ld{background:#dfe6ff;color:#1a3bc2}.dl{background:#fdecc8;color:#7a4a00}.ot{background:#dff5e6;color:#14532d}
+.btn{height:46px;padding:0 18px;border-radius:12px;border:0;background:#254fff;color:#fff;font:700 15px 'DM Sans',Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn2{height:46px;padding:0 18px;border-radius:12px;border:1px solid #dce1e8;background:#fff;color:#142033;font:700 15px 'DM Sans',Arial,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.num{font-family:Manrope,Arial,sans-serif;font-weight:800;letter-spacing:-0.5px}
+.bar{height:8px;background:#eef1f5;border-radius:4px;overflow:hidden}.bar i{display:block;height:8px;background:#254fff;border-radius:4px}
+.tabs{margin-top:auto;position:sticky;bottom:0;background:#fff;border-top:1px solid #dce1e8;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px 18px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:500;color:#606c7d;min-height:44px;justify-content:center}
+.tab.on{color:#254fff;font-weight:700}
+.list>*+*{border-top:1px solid #eef1f5}
+.filters{display:flex;gap:8px;overflow:hidden}
+.f{height:36px;padding:0 12px;border-radius:18px;border:1px solid #dce1e8;background:#fff;font:500 13px 'DM Sans',Arial,sans-serif;color:#142033;display:inline-flex;align-items:center;gap:6px;flex:none}
+.f.on{background:#142033;color:#fff;border-color:#142033}
+.note{font-size:12px;color:#606c7d;line-height:1.45}
+.toggle{width:44px;height:26px;border-radius:13px;background:#254fff;position:relative;flex:none}
+.toggle:after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:10px;background:#fff}
+.toggle.off{background:#c9d0da}.toggle.off:after{right:auto;left:3px}
+</style><style>
+body{margin:0;background:#f4f6f9}
+a{color:#254fff;text-decoration:none}a:hover{color:#1a3bc2}
+h1,h2,h3{font-family:Manrope,Arial,sans-serif;margin:0}
+</style>
+<style>
+html{scroll-behavior:smooth}
+.index{position:sticky;top:0;z-index:50;background:#142033;color:#fff;font-family:'DM Sans',Arial,sans-serif;padding:14px 24px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.index b{font-family:Manrope,Arial,sans-serif;margin-right:8px}
+.index a{color:#c9d2e3;font-size:13px}
+.intro{font-family:'DM Sans',Arial,sans-serif;color:#142033;padding:24px;max-width:900px;line-height:1.5}
+.screens{display:flex;flex-wrap:wrap;gap:48px;padding:24px;align-items:flex-start;background:#e9edf3}
+.screen{display:flex;flex-direction:column;gap:10px;scroll-margin-top:90px}
+.screen>.label{font-family:'DM Sans',Arial,sans-serif;display:flex;gap:10px;align-items:baseline;color:#142033}
+.screen>.label span{font-weight:700;font-size:16px}
+.screen>.label code{font-size:12px;color:#606c7d}
+.screen>div:not(.label){box-shadow:0 10px 30px rgba(20,32,51,.12);border-radius:12px;overflow:hidden}
+.screen .tabs{position:static}
+</style></head><body style="margin:0">
+<nav class="index"><b>Common screens</b><a href="#home-desktop">Homepage, desktop</a><a href="#home-mobile">Homepage, mobile</a><a href="#town-desktop">Town page, desktop</a><a href="#town-mobile">Town page, mobile</a><a href="#town-before-data">Town page before civic data arrives</a><a href="#threads">Threads list</a><a href="#thread-detail">Thread detail</a><a href="#recap">Meeting recap</a><a href="#explainer">Ballot explainer</a><a href="#follow-through-score">Follow-through score</a><a href="#numbers">Numbers</a><a href="#streets">Streets</a><a href="#you">You</a><a href="#vote-night">Vote night live mode</a><a href="#stalled-feed">Stalled feed</a><a href="#share-cards">Share cards</a><a href="#year-in-review">Your town in [year]</a><a href="#emails-and-alerts">Emails and alerts</a></nav>
+<div class="intro"><b>Target screens for the Common redesign.</b> 18 screens, desktop and phone. Elmford is a made-up sample town. Bracketed values like [$12.80] are placeholders for real data; scores are examples of the format. The Thread detail screen uses real, sourced Lexington history. Links between screens jump within this file.</div>
+<div class="screens"><section class="screen" id="home-desktop"><div class="label"><span>Homepage, desktop</span><code>#home-desktop</code></div><div class="dk" style="min-height:3150px">
+<header style="display:flex;align-items:center;justify-content:space-between;padding:20px 64px;border-bottom:1px solid #dce1e8;background:#fff">
+ <a class="logo" href="#home-desktop" style="font-size:26px"><i></i>common</a>
+ <nav class="row" style="gap:28px;font-size:15px;font-weight:500"><a href="#threads" style="color:#142033">Towns</a><a href="#how" style="color:#142033">How it works</a><a href="#trust" style="color:#142033">How we stay neutral</a><a href="#streets" style="color:#142033">Report a street problem</a></nav>
+ <div class="row" style="gap:10px"><a class="btn2" href="#you" style="height:42px">Sign in</a><a class="btn" href="#town-desktop" style="height:42px">Find your town</a></div>
+</header>
+
+<section style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:64px;padding:72px 64px 56px;align-items:center">
+ <div class="stack g16">
+  <span class="xs b" style="letter-spacing:1.6px;color:#254fff">FREE · 41 GREATER BOSTON TOWNS · NONPARTISAN</span>
+  <h1 style="font-size:64px;line-height:1.04;letter-spacing:-2px">See what your town<br>is actually doing.</h1>
+  <p style="font-size:20px;line-height:1.5;color:#3d4655;max-width:560px">Meeting votes, stalled projects and town spending, in plain English. Every line links to the public record.</p>
+  <div class="row" style="background:#fff;border:2px solid #254fff;border-radius:16px;padding:8px 8px 8px 18px;max-width:600px;margin-top:8px">
+   <span style="color:#606c7d"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+   <input aria-label="Your town" placeholder="Enter your town, like Lexington" style="flex:1;border:0;outline:0;font:500 18px 'DM Sans',Arial,sans-serif;color:#142033;background:transparent;height:48px">
+   <a class="btn" href="#town-desktop" style="height:52px;padding:0 24px">See my town</a>
+  </div>
+  <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><span class="sm muted">Start with:</span>
+   <a class="f" href="#town-desktop">Lexington</a><a class="f" href="#town-desktop">Waltham</a><a class="f" href="#town-desktop">Stoneham</a><a class="f" href="#town-desktop">Arlington</a><a class="f" href="#threads">All 41 towns</a></div>
+ </div>
+ <div style="position:relative;height:520px">
+  <div style="position:absolute;inset:0 40px 0 60px;background:linear-gradient(160deg,#e7edff,#f4f6f9);border-radius:28px"></div>
+  <div class="stack g12" style="position:absolute;left:0;top:36px;width:360px">
+   <div class="dark stack g6" style="box-shadow:0 20px 50px rgba(20,32,51,.18)">
+    <div class="row"><span class="xs" style="color:#c9d2e3">Sample town · Elmford</span><span class="chip" style="background:#fdecc8;color:#7a4a00">PROVISIONAL</span></div>
+    <div class="row" style="align-items:flex-end"><div><div class="xs" style="color:#c9d2e3">Common Index</div><div class="num" style="font-size:48px;line-height:1">74</div></div>
+    <div class="stack g4 xs" style="color:#c9d2e3;text-align:right"><span>Follow-through 68</span><span>Streets B+</span></div></div>
+   </div>
+   <div style="box-shadow:0 20px 50px rgba(20,32,51,.12);border-radius:16px"><div class="card stack g8" style="padding:16px">
+<div class="row"><span class="xs muted">Select Board · Mon</span><span class="xs b" style="color:#254fff">Recap</span></div>
+<div class="b" style="font-size:15px">4 votes, $1.2M approved, 1 item newly stalled</div>
+<div class="row sm"><span>Paving contract, Oak St</span><span class="b">5–0</span></div>
+<div class="row sm"><span>Library roof bid</span><span class="b">4–1</span></div></div></div>
+  </div>
+  <div class="card stack g8" style="position:absolute;right:0;bottom:40px;width:300px;box-shadow:0 20px 50px rgba(20,32,51,.14)">
+   <div class="row"><span class="b sm">Downtown sidewalk plan</span><span class="chip st">STALLED</span></div>
+   <div class="xs muted">No recorded action in 214 days</div>
+   <div class="bar"><i style="width:44%"></i></div><div class="xs muted">4 of 9 steps done</div>
+  </div>
+ </div>
+</section>
+
+<section style="margin:0 64px;background:#142033;color:#fff;border-radius:20px;padding:26px 32px;display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:24px;align-items:center">
+ <div><div class="xs" style="color:#c9d2e3;letter-spacing:1.4px">THIS WEEK ACROSS 41 TOWNS</div><div style="font-family:Manrope,Arial,sans-serif;font-weight:700;font-size:20px;margin-top:6px">Here's what local government did.</div></div>
+ <div><div class="num" style="font-size:32px">[86]</div><div class="xs" style="color:#c9d2e3">meetings tracked</div></div>
+ <div><div class="num" style="font-size:32px">[214]</div><div class="xs" style="color:#c9d2e3">votes recorded</div></div>
+ <div><div class="num" style="font-size:32px">[$18M]</div><div class="xs" style="color:#c9d2e3">approved</div></div>
+ <div><div class="num" style="font-size:32px;color:#ffb38f">[7]</div><div class="xs" style="color:#c9d2e3">newly stalled</div></div>
+</section>
+
+<section id="how" style="padding:96px 64px 0">
+ <div class="stack g8" style="max-width:720px"><span class="xs b" style="letter-spacing:1.6px;color:#254fff">WHAT YOU GET</span><h2 style="font-size:44px;letter-spacing:-1.2px;line-height:1.1">Your town, without reading 200 pages of minutes.</h2></div>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:40px">
+  <div class="card stack g16" style="padding:28px"><span style="color:#254fff"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span><h3 style="font-size:24px">What was decided</h3><p class="muted" style="font-size:16px;line-height:1.5">A 60-second recap after every Select Board, Council and Town Meeting session. Votes, money and what changed.</p><div class="card stack g8" style="padding:16px">
+<div class="row"><span class="xs muted">Select Board · Mon</span><span class="xs b" style="color:#254fff">Recap</span></div>
+<div class="b" style="font-size:15px">4 votes, $1.2M approved, 1 item newly stalled</div>
+<div class="row sm"><span>Paving contract, Oak St</span><span class="b">5–0</span></div>
+<div class="row sm"><span>Library roof bid</span><span class="b">4–1</span></div></div></div>
+  <div class="card stack g16" style="padding:28px"><span style="color:#9a2f0c"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><h3 style="font-size:24px">What's stuck</h3><p class="muted" style="font-size:16px;line-height:1.5">Promises and projects tracked like flights. When nothing happens for 180 days, it's marked stalled.</p>
+   <div class="card stack g10" style="padding:16px">
+    <div class="row"><span class="sm b">School roof repair</span><span class="chip ot">ON TRACK</span></div>
+    <div class="row"><span class="sm b">Downtown sidewalk plan</span><span class="chip st">STALLED</span></div>
+    <div class="row"><span class="sm b">Article 12: zoning update</span><span class="chip bd">VOTE APR 7</span></div>
+    <div class="row"><span class="sm b">Crosswalk, Elm St</span><span class="chip ld">DONE</span></div></div></div>
+  <div class="card stack g16" style="padding:28px"><span style="color:#14532d"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg></span><h3 style="font-size:24px">Where the money goes</h3><p class="muted" style="font-size:16px;line-height:1.5">Tax rate, your average bill, the budget and reserves, from state records, compared to towns like yours.</p>
+   <div class="card stack g10" style="padding:16px">
+    <div class="row sm"><span>Avg. single-family tax bill</span><span class="b">[$12,840]</span></div>
+    <div class="stack g4"><div class="row xs muted"><span>Elmford</span><span>Similar towns</span></div><div style="display:flex;gap:4px"><div class="bar" style="flex:1"><i style="width:72%"></i></div><div class="bar" style="flex:1"><i style="width:61%;background:#9aa8bd"></i></div></div></div>
+    <div class="xs muted">Source: MA Division of Local Services · FY [year]</div></div></div>
+ </div>
+</section>
+
+<section style="padding:96px 64px 0">
+ <div class="row" style="align-items:flex-end;margin-bottom:32px"><div class="stack g8" style="max-width:640px"><span class="xs b" style="letter-spacing:1.6px;color:#254fff">HOW TRACKING WORKS</span><h2 style="font-size:44px;letter-spacing:-1.2px;line-height:1.1">Every item has a status anyone can check.</h2></div>
+ <p class="muted" style="max-width:380px;font-size:16px;line-height:1.5">Statuses come from fixed rules, not opinions. Tap any status to see the rule behind it.</p></div>
+ <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:12px">
+  <div class="card stack g8"><span class="chip bd">BOARDING</span><p class="sm">On an upcoming agenda or warrant.</p></div>
+  <div class="card stack g8"><span class="chip ot">ON TRACK</span><p class="sm">Action recorded in the last 90 days.</p></div>
+  <div class="card stack g8"><span class="chip dl">DELAYED</span><p class="sm">Missed a date the town set.</p></div>
+  <div class="card stack g8"><span class="chip st">STALLED</span><p class="sm">No recorded action in 180 days.</p></div>
+  <div class="card stack g8"><span class="chip ld">LANDED</span><p class="sm">Done, with a public record of it.</p></div>
+  <div class="card stack g8"><span class="chip cn">CANCELLED</span><p class="sm">Voted down or withdrawn.</p></div>
+ </div>
+</section>
+
+<section id="trust" style="padding:96px 64px 0">
+ <div style="display:grid;grid-template-columns:0.9fr 1.1fr;gap:64px;align-items:start">
+  <div class="stack g12"><span class="xs b" style="letter-spacing:1.6px;color:#254fff">HOW WE STAY NEUTRAL</span><h2 style="font-size:44px;letter-spacing:-1.2px;line-height:1.1">No spin. No sides. Just the record.</h2><p class="muted" style="font-size:17px;line-height:1.55">Common doesn't endorse, predict or editorialize. Same rules for every town, and officials can always respond.</p><a href="#" class="b" style="font-size:16px">Read how we work →</a></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+   <div class="card stack g8" style="padding:22px"><span style="color:#254fff"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span><h4 style="font-size:17px">Every line is sourced</h4><p class="sm muted">Each sentence links to the minutes, agenda or video timestamp.</p></div>
+   <div class="card stack g8" style="padding:22px"><span style="color:#254fff"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><h4 style="font-size:17px">Same rules everywhere</h4><p class="sm muted">Public method, fixed weights, dated changelog.</p></div>
+   <div class="card stack g8" style="padding:22px"><span style="color:#254fff"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 016 6v5"/></svg></span><h4 style="font-size:17px">Officials can respond</h4><p class="sm muted">Replies show next to the item, unedited.</p></div>
+   <div class="card stack g8" style="padding:22px"><span style="color:#254fff"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></span><h4 style="font-size:17px">Public corrections</h4><p class="sm muted">Every fix is logged with a date.</p></div>
+  </div>
+ </div>
+</section>
+
+<section style="padding:96px 64px 0">
+ <div style="background:#e7edff;border-radius:24px;padding:48px;display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center">
+  <div class="stack g12"><span class="xs b" style="letter-spacing:1.6px;color:#254fff">STAY IN THE LOOP</span><h2 style="font-size:40px;letter-spacing:-1px;line-height:1.1">Follow your town. We'll tell you when something moves.</h2>
+   <p style="font-size:17px;line-height:1.55;color:#3d4655">A short email after each meeting, plus alerts when a thread you follow gets a vote, a date or goes quiet.</p>
+   <div class="row" style="justify-content:flex-start;gap:10px;margin-top:6px"><a class="btn" href="#you">Follow a town, free</a><span class="sm muted">Common Plus adds unlimited alerts and archive search, $100/yr.</span></div></div>
+  <div class="card stack g10" style="padding:22px;box-shadow:0 20px 50px rgba(20,32,51,.12)">
+   <div class="row xs muted"><span>From: Common · Elmford</span><span>Tue 7:02 AM</span></div>
+   <div class="b" style="font-size:18px">Elmford Select Board: 4 votes, $1.2M approved</div>
+   <div class="sm" style="line-height:1.5">Paving on Oak St approved 5–0. Library roof bid passed 4–1. The downtown sidewalk plan wasn't discussed and is now stalled.</div>
+   <div class="row" style="justify-content:flex-start;gap:8px"><span class="chip st">STALLED</span><span class="chip ld">LANDED</span></div>
+   <a class="sm b" href="#recap">Read the full recap →</a></div>
+ </div>
+</section>
+
+<section style="padding:64px 64px 0">
+ <div class="card row" style="padding:28px 32px">
+  <div class="row" style="justify-content:flex-start;gap:18px"><span style="width:52px;height:52px;border-radius:14px;background:#fff1ea;color:#c2410c;display:flex;align-items:center;justify-content:center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span>
+  <div><h3 style="font-size:22px">Spot a problem on your street?</h3><p class="muted" style="margin-top:4px">Report a pothole, broken light or overflowing bin with a photo. We'll track it until it's fixed.</p></div></div>
+  <a class="btn2" href="#streets">Report a street problem</a></div>
+</section>
+
+<footer style="margin-top:96px;background:#142033;color:#c9d2e3;padding:40px 64px">
+ <div class="row"><span class="logo" style="color:#fff"><i></i>common</span>
+ <nav class="row sm" style="gap:24px"><a href="#" style="color:#c9d2e3">How we work</a><a href="#follow-through-score" style="color:#c9d2e3">Methodology</a><a href="#" style="color:#c9d2e3">Corrections</a><a href="#" style="color:#c9d2e3">About</a><a href="#" style="color:#c9d2e3">For town clerks</a><a href="#" style="color:#c9d2e3">Contact</a></nav></div>
+ <p class="xs" style="margin-top:18px;color:#8e9ab0">Common is independent and nonpartisan. Not an official town service.</p>
+</footer>
+</div></section><section class="screen" id="home-mobile"><div class="label"><span>Homepage, mobile</span><code>#home-mobile</code></div><div class="ph" style="min-height:1950px">
+<header class="mtop"><a class="logo" href="#home-mobile"><i></i>common</a><a class="pill" href="#you">Sign in</a></header>
+<section style="padding:22px 16px 8px" class="stack g12">
+ <span class="xs b" style="letter-spacing:1.4px;color:#254fff">FREE · NONPARTISAN · 41 TOWNS</span>
+ <h1 style="font-size:36px;line-height:1.08;letter-spacing:-1px">See what your town is actually doing.</h1>
+ <p style="font-size:16px;line-height:1.5;color:#3d4655">Votes, stalled projects and spending, in plain English. Every line links to the public record.</p>
+ <div class="row" style="background:#fff;border:2px solid #254fff;border-radius:14px;padding:6px 6px 6px 14px;margin-top:4px"><span class="muted"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><input aria-label="Your town" placeholder="Your town" style="flex:1;border:0;outline:0;font:500 16px 'DM Sans',Arial,sans-serif;background:transparent;height:44px;min-width:0"><a class="btn" href="#town-mobile" style="height:44px;padding:0 14px">Go</a></div>
+ <div class="row" style="justify-content:flex-start;gap:8px;flex-wrap:wrap"><a class="f" href="#town-mobile">Lexington</a><a class="f" href="#town-mobile">Waltham</a><a class="f" href="#town-mobile">Stoneham</a><a class="f" href="#town-mobile">Arlington</a></div>
+</section>
+<section class="sec"><div class="dark stack g12">
+ <div class="xs" style="color:#c9d2e3;letter-spacing:1.2px">THIS WEEK ACROSS 41 TOWNS</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <div><div class="num" style="font-size:26px">[86]</div><div class="xs" style="color:#c9d2e3">meetings tracked</div></div>
+  <div><div class="num" style="font-size:26px">[214]</div><div class="xs" style="color:#c9d2e3">votes recorded</div></div>
+  <div><div class="num" style="font-size:26px">[$18M]</div><div class="xs" style="color:#c9d2e3">approved</div></div>
+  <div><div class="num" style="font-size:26px;color:#ffb38f">[7]</div><div class="xs" style="color:#c9d2e3">newly stalled</div></div></div></div></section>
+<section class="sec stack g12">
+ <h2 style="font-size:24px;letter-spacing:-0.4px;line-height:1.15">Your town, without reading 200 pages of minutes.</h2>
+ <div class="card stack g8"><div class="row"><h3 style="font-size:17px">What was decided</h3><span style="color:#254fff"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span></div><p class="sm muted">A 60-second recap after every meeting.</p>
+  <div class="row sm"><span>Paving contract, Oak St</span><span class="b">5–0</span></div><div class="row sm"><span>Library roof bid</span><span class="b">4–1</span></div></div>
+ <div class="card stack g8"><div class="row"><h3 style="font-size:17px">What's stuck</h3><span style="color:#9a2f0c"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><p class="sm muted">Projects tracked like flights. Quiet for 180 days means stalled.</p>
+  <div class="row"><span class="sm b">Downtown sidewalk plan</span><span class="chip st">STALLED</span></div><div class="row"><span class="sm b">Article 12: zoning</span><span class="chip bd">VOTE APR 7</span></div></div>
+ <div class="card stack g8"><div class="row"><h3 style="font-size:17px">Where the money goes</h3><span style="color:#14532d"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/></svg></span></div><p class="sm muted">Tax rate, your bill and the budget vs. similar towns.</p>
+  <div class="row sm"><span>Avg. single-family bill</span><span class="b">[$12,840]</span></div></div>
+ <p class="xs muted">Examples use Elmford, a sample town.</p>
+</section>
+<section class="sec"><div class="card stack g12" style="background:#e7edff;border-color:#cdd9ff">
+ <h3 style="font-size:20px">No spin. No sides. Just the record.</h3>
+ <div class="row" style="justify-content:flex-start;gap:10px"><span style="color:#254fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span><span class="sm">Every line links to its source</span></div>
+ <div class="row" style="justify-content:flex-start;gap:10px"><span style="color:#254fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span><span class="sm">Same rules for every town</span></div>
+ <div class="row" style="justify-content:flex-start;gap:10px"><span style="color:#254fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-5-5 5-5"/><path d="M4 9h10a6 6 0 016 6v5"/></svg></span><span class="sm">Officials can respond, unedited</span></div>
+ <div class="row" style="justify-content:flex-start;gap:10px"><span style="color:#254fff"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-2 4 2 4H5"/></svg></span><span class="sm">Every correction is public</span></div>
+ <a class="sm b" href="#">How we work →</a></div></section>
+<section class="sec"><div class="card stack g10"><h3 style="font-size:18px">Follow your town</h3><p class="sm muted">A short email after each meeting and alerts when a thread you follow moves.</p><a class="btn" href="#you" style="width:100%">Follow a town, free</a></div></section>
+<section class="sec"><a class="card row cardlink" href="#streets"><div class="row" style="justify-content:flex-start;gap:12px"><span style="width:40px;height:40px;border-radius:12px;background:#fff1ea;color:#c2410c;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><div><div class="b" style="font-size:15px">Problem on your street?</div><div class="xs muted">Report it with a photo</div></div></div><span class="muted"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></a></section>
+<footer style="margin-top:32px;padding:24px 16px 32px;background:#142033;color:#c9d2e3" class="stack g10"><span class="logo" style="color:#fff"><i></i>common</span><div class="sm" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><a style="color:#c9d2e3" href="#">How we work</a><a style="color:#c9d2e3" href="#follow-through-score">Methodology</a><a style="color:#c9d2e3" href="#">Corrections</a><a style="color:#c9d2e3" href="#">About</a></div><p class="xs" style="color:#8e9ab0">Independent and nonpartisan. Not an official town service.</p></footer>
+</div></section><section class="screen" id="town-desktop"><div class="label"><span>Town page, desktop</span><code>#town-desktop</code></div><div class="dk" style="min-height:1150px">
+<header style="display:flex;align-items:center;justify-content:space-between;padding:16px 48px;border-bottom:1px solid #dce1e8;background:#fff">
+ <div class="row" style="gap:28px"><a class="logo" href="#home-desktop" style="font-size:24px"><i></i>common</a><button class="pill">Elmford, MA<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>
+ <nav class="row" style="gap:6px;font-size:15px">
+  <a class="f on" href="#town-desktop">Town</a><a class="f" href="#threads">Threads</a><a class="f" href="#numbers">Numbers</a><a class="f" href="#streets">Streets</a></nav>
+ <div class="row" style="gap:10px"><button class="iconbtn" aria-label="Alerts, 3 new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="dot"></span></button><a class="pill" href="#you">JS</a></div>
+</header>
+<section style="padding:36px 48px 0" class="row"><div><h1 style="font-size:44px;letter-spacing:-1.2px">Elmford</h1><p class="muted" style="margin-top:4px">Select Board · Representative Town Meeting · 31,400 residents</p></div>
+ <div class="row" style="gap:10px"><button class="btn2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share</button><button class="btn2"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Following</button></div></section>
+<section style="padding:24px 48px 0;display:grid;grid-template-columns:1fr 380px;gap:28px;align-items:start">
+ <div class="stack g16">
+  <div class="card row" style="padding:14px 18px"><span><b>3 updates</b> since your last visit: a recap, a new stall, a vote date.</span><a class="b sm" href="#threads">See them →</a></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+   <a class="dark cardlink stack g12" href="#follow-through-score" style="display:flex;padding:22px">
+    <div class="row"><span class="sm" style="color:#c9d2e3">Common Index</span><span class="chip" style="background:#fdecc8;color:#7a4a00">PROVISIONAL</span></div>
+    <span class="num" style="font-size:64px;line-height:1;color:#fff">74</span>
+    <div class="stack g8"><div class="row sm"><span style="color:#c9d2e3">Follow-through</span><span class="b">68</span></div><div class="bar" style="background:#2b3a52"><i style="width:68%;background:#7c95ff"></i></div>
+    <div class="row sm"><span style="color:#c9d2e3">Streets</span><span class="b">B+</span></div><div class="bar" style="background:#2b3a52"><i style="width:82%;background:#7c95ff"></i></div></div>
+    <span class="xs" style="color:#c9d2e3">Similar towns average 70 · Sample score</span></a>
+   <a class="card cardlink stack g12" href="#recap" style="padding:22px">
+    <div class="row"><span class="b">Last meeting</span><span class="chip" style="background:#eef1f5;color:#3d4655">UNOFFICIAL</span></div>
+    <span class="sm muted">Select Board · Mon, Dec 15</span>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div><div class="num" style="font-size:28px">4</div><div class="xs muted">votes</div></div><div><div class="num" style="font-size:28px">$1.2M</div><div class="xs muted">approved</div></div><div><div class="num" style="font-size:28px;color:#9a2f0c">1</div><div class="xs muted">newly stalled</div></div></div>
+    <p class="sm" style="line-height:1.5">Oak St paving approved 5–0. Library roof bid passed 4–1. Downtown sidewalk plan wasn't discussed.</p>
+    <span class="sm b" style="color:#254fff">Read the recap →</span></a>
+  </div>
+  <div class="card" style="padding:8px 22px 6px">
+   <div class="row" style="padding:14px 0 6px"><h2 style="font-size:20px">Threads to watch</h2><div class="row" style="gap:6px"><span class="f on">All</span><span class="f">Stalled</span><span class="f">Up for a vote</span><a class="sm b" href="#threads" style="margin-left:8px">All 24 →</a></div></div>
+   <div class="list">
+   <a class="cardlink" href="#thread-detail" style="display:grid;grid-template-columns:1fr 160px 110px;gap:16px;align-items:center;padding:16px 0"><div><div class="b" style="font-size:16px">Downtown sidewalk plan</div><div class="sm muted">No recorded action in 214 days · Planning Board</div></div><div class="stack g4"><div class="bar"><i style="width:44%"></i></div></div><div style="text-align:right"><span class="chip st">STALLED</span></div></a>
+   <a class="cardlink" href="#thread-detail" style="display:grid;grid-template-columns:1fr 160px 110px;gap:16px;align-items:center;padding:16px 0"><div><div class="b" style="font-size:16px">Article 12: zoning update near the train station</div><div class="sm muted">Town Meeting vote Apr 7 · Planning Board</div></div><div class="stack g4"><div class="bar"><i style="width:60%"></i></div></div><div style="text-align:right"><span class="chip bd">VOTE APR 7</span></div></a>
+   <a class="cardlink" href="#thread-detail" style="display:grid;grid-template-columns:1fr 160px 110px;gap:16px;align-items:center;padding:16px 0"><div><div class="b" style="font-size:16px">Senior center expansion</div><div class="sm muted">Construction start missed (Oct 1) · Facilities</div></div><div class="stack g4"><div class="bar"><i style="width:38%"></i></div></div><div style="text-align:right"><span class="chip dl">DELAYED</span></div></a>
+   <a class="cardlink" href="#thread-detail" style="display:grid;grid-template-columns:1fr 160px 110px;gap:16px;align-items:center;padding:16px 0"><div><div class="b" style="font-size:16px">School roof repair</div><div class="sm muted">Bid awarded Nov 20 · School Committee</div></div><div class="stack g4"><div class="bar"><i style="width:75%"></i></div></div><div style="text-align:right"><span class="chip ot">ON TRACK</span></div></a>
+   <a class="cardlink" href="#thread-detail" style="display:grid;grid-template-columns:1fr 160px 110px;gap:16px;align-items:center;padding:16px 0"><div><div class="b" style="font-size:16px">Crosswalk at Elm St and Main</div><div class="sm muted">Installed Oct 3 · DPW</div></div><div class="stack g4"><div class="bar"><i style="width:100%"></i></div></div><div style="text-align:right"><span class="chip ld">DONE</span></div></a>
+   </div></div>
+ </div>
+ <aside class="stack g16">
+  <div class="card stack g10" style="background:#fff8ec;border-color:#f6dfb0"><div class="row" style="justify-content:flex-start;gap:10px"><span style="color:#7a4a00"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="b">Coming up</span></div>
+   <div class="row sm"><span>Select Board</span><span class="b">Mon, Dec 22</span></div><div class="row sm"><span>Planning Board</span><span class="b">Wed, Jan 7</span></div><div class="row sm"><span>Town Meeting</span><span class="b">Apr 7</span></div>
+   <a class="sm b" href="#explainer">Read the Town Meeting guide →</a></div>
+  <div class="card stack g12"><div class="row"><span class="b">Town numbers</span><a class="sm b" href="#numbers">More →</a></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div><div class="xs muted">Tax rate (homes)</div><div class="num" style="font-size:22px">[$12.80]</div></div>
+    <div><div class="xs muted">Avg. home bill</div><div class="num" style="font-size:22px">[$12,840]</div></div>
+    <div><div class="xs muted">Budget</div><div class="num" style="font-size:22px">[$268M]</div></div>
+    <div><div class="xs muted">Bond rating</div><div class="num" style="font-size:22px">[AAA]</div></div></div>
+   <span class="xs muted">MA Division of Local Services · FY26</span></div>
+  <div class="card stack g12"><div class="row"><span class="b">Near your street</span><a class="sm b" href="#streets">Streets →</a></div>
+   <div class="row" style="justify-content:flex-start;gap:24px"><div><div class="num" style="font-size:22px">6</div><div class="xs muted">open</div></div><div><div class="num" style="font-size:22px">31</div><div class="xs muted">fixed this year</div></div><div><div class="num" style="font-size:22px">9d</div><div class="xs muted">typical fix</div></div></div>
+   <a class="btn2" href="#streets"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Report a problem</a></div>
+  <div class="card stack g8"><span class="b">Where do you stand?</span><p class="sm muted">Article 12: zoning update near the train station</p>
+   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px"><button class="btn2" style="height:40px;padding:0;font-size:14px">Support</button><button class="btn2" style="height:40px;padding:0;font-size:14px">Oppose</button><button class="btn2" style="height:40px;padding:0;font-size:14px">Unsure</button></div>
+   <span class="xs muted">Verified residents only · not a scientific poll</span></div>
+ </aside>
+</section>
+<p class="note" style="padding:28px 48px">Elmford is a sample town so no made-up facts sit next to a real town's name. Bracketed values are placeholders.</p>
+</div></section><section class="screen" id="town-mobile"><div class="label"><span>Town page, mobile</span><code>#town-mobile</code></div><div class="ph" style="min-height:1480px">
+<header class="mtop"><a href="#home-mobile" class="logo"><i></i>common</a><div class="row" style="gap:8px"><button class="pill">Elmford, MA<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="iconbtn" aria-label="Alerts, 3 new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="dot"></span></button></div></header>
+<section style="padding:10px 16px 0" class="stack g6">
+ <div class="row"><h1 style="font-size:30px;letter-spacing:-0.6px">Elmford</h1><button class="btn2" style="height:38px;padding:0 14px;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>Following</button></div>
+ <p class="sm muted">Select Board · Representative Town Meeting</p>
+</section>
+<section class="sec" style="padding-top:14px"><div class="card row" style="background:#fff8ec;border-color:#f6dfb0;padding:12px 14px"><div class="row" style="justify-content:flex-start;gap:10px"><span style="color:#7a4a00"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><div><div class="sm b">Select Board meets Monday</div><div class="xs muted">2 items on threads you follow</div></div></div><a class="sm b" href="#recap">Agenda</a></div></section>
+<section class="sec" style="padding-top:12px"><div class="card row" style="padding:12px 14px"><span class="sm"><b>3 updates</b> since your last visit</span><a class="sm b" href="#threads">See them</a></div></section>
+<section class="sec"><a class="dark cardlink stack g12" href="#follow-through-score" style="display:flex">
+ <div class="row"><span class="xs" style="color:#c9d2e3">Common Index</span><span class="chip" style="background:#fdecc8;color:#7a4a00">PROVISIONAL</span></div>
+ <div class="row" style="align-items:flex-end"><span class="num" style="font-size:52px;line-height:1;color:#fff">74</span><span class="xs" style="color:#c9d2e3">Similar towns: 70</span></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+  <div class="stack g6"><div class="row xs"><span style="color:#c9d2e3">Follow-through</span><span class="b">68</span></div><div class="bar" style="background:#2b3a52"><i style="width:68%;background:#7c95ff"></i></div></div>
+  <div class="stack g6"><div class="row xs"><span style="color:#c9d2e3">Streets</span><span class="b">B+</span></div><div class="bar" style="background:#2b3a52"><i style="width:82%;background:#7c95ff"></i></div></div></div>
+ <span class="xs" style="color:#c9d2e3">Sample score. How it's built →</span></a></section>
+<section class="sec"><div class="sech"><h2>Last meeting</h2><a href="#recap">Full recap</a></div>
+ <a class="card cardlink stack g10" href="#recap"><div class="row"><span class="sm b">Select Board · Mon, Dec 15</span><span class="chip" style="background:#eef1f5;color:#3d4655">UNOFFICIAL</span></div>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><div><div class="num" style="font-size:22px">4</div><div class="xs muted">votes</div></div><div><div class="num" style="font-size:22px">$1.2M</div><div class="xs muted">approved</div></div><div><div class="num" style="font-size:22px;color:#9a2f0c">1</div><div class="xs muted">newly stalled</div></div></div>
+ <p class="sm" style="line-height:1.45">Oak St paving approved 5–0. Library roof bid passed 4–1. Downtown sidewalk plan not discussed.</p></a></section>
+<section class="sec"><div class="sech"><h2>Threads to watch</h2><a href="#threads">All 24</a></div>
+ <div class="card list" style="padding:2px 14px">
+ <a class="cardlink stack g6" href="#thread-detail" style="padding:12px 0"><div class="row"><span class="b" style="font-size:15px">Downtown sidewalk plan</span><span class="chip st">STALLED</span></div><span class="xs muted">No recorded action in 214 days · Planning Board</span><div class="bar"><i style="width:44%"></i></div></a>
+ <a class="cardlink stack g6" href="#thread-detail" style="padding:12px 0"><div class="row"><span class="b" style="font-size:15px">Article 12: zoning update</span><span class="chip bd">VOTE APR 7</span></div><span class="xs muted">Town Meeting vote Apr 7 · Planning Board</span><div class="bar"><i style="width:60%"></i></div></a>
+ <a class="cardlink stack g6" href="#thread-detail" style="padding:12px 0"><div class="row"><span class="b" style="font-size:15px">School roof repair</span><span class="chip ot">ON TRACK</span></div><span class="xs muted">Bid awarded Nov 20 · School Committee</span><div class="bar"><i style="width:75%"></i></div></a>
+ </div></section>
+<section class="sec"><div class="sech"><h2>Town numbers</h2><a href="#numbers">More</a></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+  <a class="card cardlink stack g4" href="#numbers"><span class="xs muted">Tax rate (homes)</span><span class="num" style="font-size:22px">[$12.80]</span><span class="xs muted">per $1,000 · FY26</span></a>
+  <a class="card cardlink stack g4" href="#numbers"><span class="xs muted">Avg. home tax bill</span><span class="num" style="font-size:22px">[$12,840]</span><span class="xs" style="color:#9a2f0c">▲ [4.1%] vs last year</span></a>
+  <a class="card cardlink stack g4" href="#numbers"><span class="xs muted">Operating budget</span><span class="num" style="font-size:22px">[$268M]</span><span class="xs muted">FY26</span></a>
+  <a class="card cardlink stack g4" href="#numbers"><span class="xs muted">Bond rating</span><span class="num" style="font-size:22px">[AAA]</span><span class="xs muted">Moody's</span></a>
+ </div></section>
+<section class="sec" style="padding-bottom:24px"><div class="sech"><h2>Near your street</h2><a href="#streets">Streets</a></div>
+ <a class="card cardlink row" href="#streets"><div class="row" style="justify-content:flex-start;gap:16px"><div><div class="num" style="font-size:22px">6</div><div class="xs muted">open</div></div><div><div class="num" style="font-size:22px">31</div><div class="xs muted">fixed this year</div></div></div><span class="btn2" style="height:40px;font-size:14px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Report</span></a></section>
+<nav class="tabs" aria-label="Main"><a class="tab on" href="#town-mobile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg><span>Town</span></a><a class="tab" href="#threads"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Threads</span></a><a class="tab" href="#streets"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Report</span></a><a class="tab" href="#numbers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Numbers</span></a><a class="tab" href="#you"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>You</span></a></nav>
+</div></section><section class="screen" id="town-before-data"><div class="label"><span>Town page before civic data arrives</span><code>#town-before-data</code></div><div class="ph" style="min-height:1000px">
+<header class="mtop"><a href="#home-mobile" class="logo"><i></i>common</a><div class="row" style="gap:8px"><button class="pill">Lexington, MA<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div></header>
+<section style="padding:10px 16px 0" class="stack g6"><div class="row"><h1 style="font-size:30px;letter-spacing:-0.6px">Lexington</h1><button class="btn" style="height:38px;padding:0 14px;font-size:14px">Follow</button></div><p class="sm muted">Select Board · Representative Town Meeting</p></section>
+<section class="sec"><div class="card stack g10" style="background:#e7edff;border-color:#cdd9ff;padding:18px">
+ <span style="color:#254fff"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></span>
+ <h2 style="font-size:20px">We're still collecting Lexington's meeting records.</h2>
+ <p class="sm" style="line-height:1.5;color:#3d4655">Recaps, threads and the Follow-through score show up once we have a year of records. Follow Lexington and we'll email you when they start.</p>
+ <div class="stack g6"><div class="row xs"><span class="b">Records collected</span><span>[4] of 12 months</span></div><div class="bar" style="background:#fff"><i style="width:33%"></i></div></div>
+ <button class="btn" style="width:100%">Follow Lexington</button></div></section>
+<section class="sec"><div class="sech"><h2>What we have now</h2></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+  <a class="card cardlink stack g4" href="#numbers"><span class="xs muted">Public works spending</span><span class="num" style="font-size:22px">$10.9M</span><span class="xs" style="color:#9a2f0c">▲ 12.7% vs FY24</span><span class="xs muted">MA DLS · FY2025</span></a>
+  <a class="card cardlink stack g4" href="#numbers"><span class="xs muted">Residents</span><span class="num" style="font-size:22px">34,295</span><span class="xs muted">Census ACS 2024</span></a>
+ </div></section>
+<section class="sec"><div class="sech"><h2>Near your street</h2></div>
+ <div class="card stack g10"><p class="sm">No street reports in Lexington yet. Be the first.</p><a class="btn2" href="#streets"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Report a street problem</a></div></section>
+<section class="sec" style="padding-bottom:24px"><p class="note">Real Lexington figures shown here are the ones on ourcommon.co today. This board shows how a town looks before civic data arrives: one clear message instead of a page of empty sections.</p></section>
+<nav class="tabs" aria-label="Main"><a class="tab on" href="#town-mobile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg><span>Town</span></a><a class="tab" href="#threads"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Threads</span></a><a class="tab" href="#streets"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Report</span></a><a class="tab" href="#numbers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Numbers</span></a><a class="tab" href="#you"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>You</span></a></nav>
+</div></section><section class="screen" id="threads"><div class="label"><span>Threads list</span><code>#threads</code></div><div class="ph" style="min-height:1340px">
+<header class="mtop"><a href="#home-mobile" class="logo"><i></i>common</a><div class="row" style="gap:8px"><button class="pill">Elmford, MA<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="iconbtn" aria-label="Alerts, 3 new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="dot"></span></button></div></header>
+<section style="padding:10px 16px 0" class="stack g10"><h1 style="font-size:28px;letter-spacing:-0.5px">Threads</h1>
+ <p class="sm muted">Everything Elmford has promised, proposed or started, and where it stands.</p>
+ <div class="row" style="background:#fff;border:1px solid #dce1e8;border-radius:12px;padding:0 12px;height:44px;justify-content:flex-start"><span class="muted"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><span class="sm muted">Search threads</span></div>
+ <div class="filters"><span class="f on">All 24</span><a class="f" href="#stalled-feed">Stalled 5</a><span class="f">Up for a vote 3</span><span class="f">On track 9</span><span class="f">Done 7</span></div>
+ <div class="row xs muted"><span>Sorted by: most recent activity</span><span class="row" style="gap:4px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Board</span></div></section>
+<section class="sec stack g10" style="padding-top:12px">
+ <div class="xs b muted" style="letter-spacing:1px">UP FOR A VOTE</div>
+ <a class="card cardlink stack g8" href="#thread-detail"><div class="row" style="align-items:flex-start"><span class="b" style="font-size:15px;line-height:1.3">Article 12: zoning update near the train station</span><span class="chip bd">VOTE APR 7</span></div><span class="xs muted">Town Meeting · Apr 7 · Proposed by Planning Board</span><div class="row xs muted"><span>112 following</span><span style="color:#254fff;font-weight:700">Follow</span></div></a>
+ <a class="card cardlink stack g8" href="#thread-detail"><div class="row" style="align-items:flex-start"><span class="b" style="font-size:15px;line-height:1.3">Article 9: new turf field at the high school</span><span class="chip bd">VOTE APR 7</span></div><span class="xs muted">Town Meeting · Apr 7 · Citizen petition</span><div class="row xs muted"><span>64 following</span><span style="color:#254fff;font-weight:700">Follow</span></div></a>
+ <div class="xs b muted" style="letter-spacing:1px;margin-top:8px">NEEDS ATTENTION</div>
+ <a class="card cardlink stack g8" href="#thread-detail"><div class="row" style="align-items:flex-start"><span class="b" style="font-size:15px;line-height:1.3">Downtown sidewalk plan</span><span class="chip st">STALLED</span></div><span class="xs muted">No recorded action in 214 days · Planning Board</span><div class="row xs muted"><span>188 following</span><span style="color:#254fff;font-weight:700">Follow</span></div></a>
+ <a class="card cardlink stack g8" href="#thread-detail"><div class="row" style="align-items:flex-start"><span class="b" style="font-size:15px;line-height:1.3">Downtown parking study</span><span class="chip st">STALLED</span></div><span class="xs muted">No recorded action in 410 days · Select Board</span><div class="row xs muted"><span>95 following</span><span style="color:#254fff;font-weight:700">Follow</span></div></a>
+ <a class="card cardlink stack g8" href="#thread-detail"><div class="row" style="align-items:flex-start"><span class="b" style="font-size:15px;line-height:1.3">Senior center expansion</span><span class="chip dl">DELAYED</span></div><span class="xs muted">Construction start missed (Oct 1) · Facilities</span><div class="row xs muted"><span>57 following</span><span style="color:#254fff;font-weight:700">Follow</span></div></a>
+ <div class="xs b muted" style="letter-spacing:1px;margin-top:8px">MOVING</div>
+ <a class="card cardlink stack g8" href="#thread-detail"><div class="row" style="align-items:flex-start"><span class="b" style="font-size:15px;line-height:1.3">School roof repair</span><span class="chip ot">ON TRACK</span></div><span class="xs muted">Bid awarded Nov 20 · School Committee</span><div class="row xs muted"><span>40 following</span><span style="color:#254fff;font-weight:700">Follow</span></div></a>
+ <a class="card cardlink stack g8" href="#thread-detail"><div class="row" style="align-items:flex-start"><span class="b" style="font-size:15px;line-height:1.3">Crosswalk at Elm St and Main</span><span class="chip ld">DONE</span></div><span class="xs muted">Installed Oct 3 · DPW</span><div class="row xs muted"><span>22 following</span><span style="color:#254fff;font-weight:700">Follow</span></div></a>
+</section>
+<section class="sec" style="padding-bottom:24px"><p class="note">Sample town. Statuses come from fixed rules: tap one to see why it has that status.</p></section>
+<nav class="tabs" aria-label="Main"><a class="tab" href="#town-mobile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg><span>Town</span></a><a class="tab on" href="#threads"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Threads</span></a><a class="tab" href="#streets"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Report</span></a><a class="tab" href="#numbers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Numbers</span></a><a class="tab" href="#you"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>You</span></a></nav>
+</div></section><section class="screen" id="thread-detail"><div class="label"><span>Thread detail</span><code>#thread-detail</code></div><div style="width:390px;min-height:1760px;box-sizing:border-box;background:#f4f6f9;font-family:'DM Sans',Arial,sans-serif;color:#142033;display:flex;flex-direction:column">
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:12px 8px 0">
+    <a href="#town-mobile" style="height:44px;display:flex;align-items:center;gap:4px;padding:0 8px;font-weight:500;font-size:15px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#254fff" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Lexington</a>
+    <button aria-label="Share" style="width:44px;height:44px;border:0;background:transparent;display:flex;align-items:center;justify-content:center">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#142033" stroke-width="2" aria-hidden="true"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button>
+  </header>
+
+  <section style="padding:8px 16px 16px;display:flex;flex-direction:column;gap:10px">
+    <span style="align-self:flex-start;background:#fde0d6;color:#9a2f0c;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">STALLED · NO PUBLIC ACTION SINCE JAN 2020</span>
+    <h1 style="font-size:26px;line-height:1.2;letter-spacing:-0.4px">Banks and realtors in Lexington Center storefronts</h1>
+    <p style="margin:0;font-size:15px;line-height:1.5;color:#2a3548">Residents have pushed since 2015 for more shops and restaurants downtown. The town limited new banks and real estate offices in 2016. A 2019 town-funded study recommended more fixes, and most of them haven't happened.</p>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button style="flex:1;height:46px;border-radius:12px;border:0;background:#254fff;color:#fff;font:700 15px 'DM Sans',Arial,sans-serif">Follow this thread</button>
+      <button style="flex:1;height:46px;border-radius:12px;border:1px solid #dce1e8;background:#fff;color:#142033;font:700 15px 'DM Sans',Arial,sans-serif">Share card</button>
+    </div>
+  </section>
+
+  <section style="margin:0 16px;background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:22px">4 of 9</div><div style="font-size:12px;color:#606c7d">steps landed</div></div>
+    <div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:22px">2</div><div style="font-size:12px;color:#606c7d">stalled</div></div>
+    <div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:22px">2015</div><div style="font-size:12px;color:#606c7d">first raised</div></div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Timeline</h2>
+    <ol style="list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:0">
+      <li style="display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-top:1px solid #dce1e8"><span style="font-size:13px;color:#606c7d">Jan 2015</span><div><div style="font-size:14px;font-weight:700">Problem raised</div><div style="font-size:13px;color:#606c7d;line-height:1.4">Center Committee: banks grew from 4 (1965) to 12 (2015).</div></div></li>
+      <li style="display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-top:1px solid #dce1e8"><span style="font-size:13px;color:#606c7d">Mar 2015</span><div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;font-weight:700">Bank moratorium</span><span style="background:#dfe6ff;color:#1a3bc2;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px">LANDED</span></div><div style="font-size:13px;color:#606c7d">Town Meeting Article 53</div></div></li>
+      <li style="display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-top:1px solid #dce1e8"><span style="font-size:13px;color:#606c7d">2015</span><div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;font-weight:700">Working group study</span><span style="background:#e6e8ec;color:#3d4655;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px">NO FINDINGS</span></div><div style="font-size:13px;color:#606c7d">No results ever published</div></div></li>
+      <li style="display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-top:1px solid #dce1e8"><span style="font-size:13px;color:#606c7d">Apr 2016</span><div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;font-weight:700">Special permit rule</span><span style="background:#dfe6ff;color:#1a3bc2;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px">LANDED</span></div><div style="font-size:13px;color:#606c7d">Zoning § 135-3.1.6, Article 43</div></div></li>
+      <li style="display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-top:1px solid #dce1e8"><span style="font-size:13px;color:#606c7d">Dec 2019</span><div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;font-weight:700">Town study: 9 goals</span><span style="background:#dfe6ff;color:#1a3bc2;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px">LANDED</span></div><div style="font-size:13px;color:#606c7d;line-height:1.4">68% of residents unhappy with shop selection</div></div></li>
+      <li style="display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-top:1px solid #dce1e8"><span style="font-size:13px;color:#606c7d">Jan 2020</span><div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;font-weight:700">Vacant storefront registry</span><span style="background:#fde0d6;color:#9a2f0c;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px">STALLED</span></div><div style="font-size:13px;color:#606c7d">Picked as a first step; no record since</div></div></li>
+      <li style="display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-top:1px solid #dce1e8"><span style="font-size:13px;color:#606c7d">Jan 2020</span><div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;font-weight:700">Small business rent help</span><span style="background:#fde0d6;color:#9a2f0c;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px">STALLED</span></div><div style="font-size:13px;color:#606c7d">Picked as a first step; no record since</div></div></li>
+      <li style="display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-top:1px solid #dce1e8"><span style="font-size:13px;color:#606c7d">Nov 2020</span><div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;font-weight:700">Storefront ATM rule</span><span style="background:#dfe6ff;color:#1a3bc2;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px">LANDED</span></div><div style="font-size:13px;color:#606c7d">Special Town Meeting Article 12</div></div></li>
+      <li style="display:grid;grid-template-columns:64px 1fr;gap:10px;padding:10px 0;border-top:1px solid #dce1e8;border-bottom:1px solid #dce1e8"><span style="font-size:13px;color:#606c7d">Mar 2025</span><div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><span style="font-size:14px;font-weight:700">More housing in the Center</span><span style="background:#e6e8ec;color:#3d4655;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px">CANCELLED</span></div><div style="font-size:13px;color:#606c7d">Removed from multifamily zoning</div></div></li>
+    </ol>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Who owns it now</h2>
+    <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px">
+      <span style="background:#fff;border:1px solid #dce1e8;border-radius:20px;padding:8px 12px;font-size:13px">Planning Board</span>
+      <span style="background:#fff;border:1px solid #dce1e8;border-radius:20px;padding:8px 12px;font-size:13px">Select Board</span>
+      <span style="background:#fff;border:1px solid #dce1e8;border-radius:20px;padding:8px 12px;font-size:13px">Lexington Center Committee</span>
+      <span style="background:#fff;border:1px solid #dce1e8;border-radius:20px;padding:8px 12px;font-size:13px">Economic Development</span>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">What you can do</h2>
+    <div style="margin-top:10px;background:#fff;border:1px solid #dce1e8;border-radius:16px;overflow:hidden">
+      <a href="#" style="display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid #dce1e8;color:#142033"><div><div style="font-size:15px;font-weight:700">Speak at public comment</div><div style="font-size:13px;color:#606c7d">Center Committee · [next date]</div></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#606c7d" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+      <a href="#" style="display:flex;justify-content:space-between;align-items:center;padding:14px;border-bottom:1px solid #dce1e8;color:#142033"><div><div style="font-size:15px;font-weight:700">Email the committee</div><div style="font-size:13px;color:#606c7d">Pre-filled with this thread's facts</div></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#606c7d" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+      <a href="#" style="display:flex;justify-content:space-between;align-items:center;padding:14px;color:#142033"><div><div style="font-size:15px;font-weight:700">Request the records</div><div style="font-size:13px;color:#606c7d">Template · town must reply in 10 business days</div></div><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#606c7d" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Official responses</h2>
+    <p style="margin:8px 0 0;font-size:14px;color:#606c7d;line-height:1.45">None yet. Any named board or official can post a reply here, shown next to the facts.</p>
+  </section>
+
+  <section style="padding:20px 16px 28px">
+    <h2 style="font-size:18px">Sources</h2>
+    <ul style="margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.7">
+      <li><a href="#">Zoning Bylaw § 135-3.1.6</a></li>
+      <li><a href="#">Planning Board minutes, Jan 2015</a></li>
+      <li><a href="#">FinePoint Center report, Dec 2019</a></li>
+      <li><a href="#">Center Committee minutes, Jan 2020</a></li>
+      <li><a href="#">Special Town Meeting, Mar 2025</a></li>
+    </ul>
+    <p style="margin:12px 0 0;font-size:12px;color:#606c7d">Stalled = no recorded action in 180+ days. A records request is pending; this thread updates when the town replies.</p>
+  </section>
+</div></section><section class="screen" id="recap"><div class="label"><span>Meeting recap</span><code>#recap</code></div><div style="width:390px;min-height:1640px;box-sizing:border-box;background:#f4f6f9;font-family:'DM Sans',Arial,sans-serif;color:#142033;display:flex;flex-direction:column">
+  <header style="display:flex;align-items:center;padding:12px 8px 0">
+    <a href="#town-mobile" style="height:44px;display:flex;align-items:center;gap:4px;padding:0 8px;font-weight:500;font-size:15px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#254fff" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Lexington</a>
+  </header>
+
+  <section style="padding:8px 16px 16px;display:flex;flex-direction:column;gap:8px">
+    <span style="font-size:13px;color:#606c7d">Meeting recap · [Mon, date]</span>
+    <h1 style="font-size:26px;line-height:1.2;letter-spacing:-0.4px">Select Board</h1>
+    <p style="margin:0;font-size:13px;color:#606c7d;line-height:1.45">Built from the agenda, video and minutes. Checked by a person before it goes out. No opinions, only what happened.</p>
+  </section>
+
+  <section style="margin:0 16px;background:#142033;color:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px">
+    <h2 style="font-size:16px;color:#fff">In 60 seconds</h2>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">
+      <div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:22px">[4]</div><div style="font-size:11px;color:#c9d2e3">votes</div></div>
+      <div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:22px">[$X]</div><div style="font-size:11px;color:#c9d2e3">approved</div></div>
+      <div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:22px">[2]</div><div style="font-size:11px;color:#c9d2e3">moved on</div></div>
+      <div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:22px">[1]</div><div style="font-size:11px;color:#c9d2e3">stalled</div></div>
+    </div>
+    <ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.5;color:#e7ecf5">
+      <li>[One-line plain summary of the biggest decision]</li>
+      <li>[Second biggest decision]</li>
+      <li>[What residents should know before next meeting]</li>
+    </ul>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Decided</h2>
+    <div style="margin-top:10px;background:#fff;border:1px solid #dce1e8;border-radius:16px;overflow:hidden">
+      <div style="padding:14px;border-bottom:1px solid #dce1e8;display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:15px;font-weight:700">[Approved contract for ___]</span><span style="flex:none;font-size:13px;font-weight:700">[4–1]</span></div>
+        <span style="font-size:13px;color:#606c7d">[$amount] · [department] · <a href="#">minutes, item 6</a></span>
+      </div>
+      <div style="padding:14px;border-bottom:1px solid #dce1e8;display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:15px;font-weight:700">[Granted license to ___]</span><span style="flex:none;font-size:13px;font-weight:700">[5–0]</span></div>
+        <span style="font-size:13px;color:#606c7d">[Business] · [Mass Ave] · <a href="#">video 1:12:40</a></span>
+      </div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;gap:8px"><span style="font-size:15px;font-weight:700">[Referred ___ to Planning Board]</span><span style="flex:none;font-size:13px;font-weight:700">[Voice]</span></div>
+        <span style="font-size:13px;color:#606c7d">Tracked: Common will flag it if nothing happens in 180 days</span>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Status changes</h2>
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+      <div style="background:#fff;border:1px solid #dce1e8;border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px">[Sidewalk repair, ___ St]</span><span style="flex:none;background:#dfe6ff;color:#1a3bc2;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">LANDED</span></div>
+      <div style="background:#fff;border:1px solid #dce1e8;border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px">[Fire station design]</span><span style="flex:none;background:#dff5e6;color:#14532d;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">ON TRACK</span></div>
+      <div style="background:#fff;border:1px solid #dce1e8;border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px">[Traffic study, ___]</span><span style="flex:none;background:#fdecc8;color:#7a4a00;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">DELAYED</span></div>
+      <div style="background:#fff;border:1px solid #dce1e8;border-radius:14px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-size:14px">[Item not mentioned since ___]</span><span style="flex:none;background:#fde0d6;color:#9a2f0c;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">STALLED</span></div>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Money moved</h2>
+    <div style="margin-top:10px;background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span>Approved tonight</span><span style="font-weight:700">[$X]</span></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span>Approved this fiscal year</span><span style="font-weight:700">[$Y]</span></div>
+      <div style="height:8px;background:#eef1f5;border-radius:4px"><div style="width:38%;height:8px;background:#254fff;border-radius:4px"></div></div>
+      <span style="font-size:12px;color:#606c7d">Share of [FY] operating budget committed so far</span>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Coming up</h2>
+    <div style="margin-top:10px;background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div><div style="font-size:15px;font-weight:700">[Next Select Board meeting]</div><div style="font-size:13px;color:#606c7d">[date] · [3] items on threads you follow</div></div>
+      <span style="flex:none;background:#ece4ff;color:#4b2aa8;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">BOARDING</span>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Your threads</h2>
+    <a href="#thread-detail" style="margin-top:10px;background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#142033">
+      <div><div style="font-size:15px;font-weight:700">Center storefronts</div><div style="font-size:13px;color:#606c7d">Not discussed tonight</div></div>
+      <span style="flex:none;background:#fde0d6;color:#9a2f0c;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">STALLED</span>
+    </a>
+  </section>
+
+  <section style="padding:20px 16px 28px">
+    <h2 style="font-size:18px">Sources</h2>
+    <ul style="margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.7">
+      <li><a href="#">Agenda and packet</a></li>
+      <li><a href="#">Meeting video</a></li>
+      <li><a href="#">Draft minutes (when posted)</a></li>
+    </ul>
+    <p style="margin:12px 0 0;font-size:12px;color:#606c7d">See something wrong? <a href="#">Flag a correction</a>. Fixes are logged publicly.</p>
+  </section>
+</div></section><section class="screen" id="explainer"><div class="label"><span>Ballot explainer</span><code>#explainer</code></div><div style="width:390px;min-height:1640px;box-sizing:border-box;background:#f4f6f9;font-family:'DM Sans',Arial,sans-serif;color:#142033;display:flex;flex-direction:column">
+  <header style="display:flex;align-items:center;justify-content:space-between;padding:12px 8px 0">
+    <a href="#town-mobile" style="height:44px;display:flex;align-items:center;gap:4px;padding:0 8px;font-weight:500;font-size:15px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#254fff" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Town Meeting guide</a>
+    <span style="padding:0 16px;font-size:13px;color:#606c7d">[3] of [N]</span>
+  </header>
+
+  <section style="padding:8px 16px 16px;display:flex;flex-direction:column;gap:10px">
+    <span style="align-self:flex-start;background:#ece4ff;color:#4b2aa8;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">BOARDING · VOTE [DATE]</span>
+    <span style="font-size:13px;color:#606c7d">Article [12] · Annual Town Meeting</span>
+    <h1 style="font-size:26px;line-height:1.2;letter-spacing:-0.4px">[Plain title: what this article does]</h1>
+    <p style="margin:0;font-size:15px;line-height:1.5;color:#2a3548">[One sentence, no jargon: what changes for residents if this passes.]</p>
+  </section>
+
+  <section style="padding:0 16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+    <div style="background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;align-items:center;gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14532d" stroke-width="2.2" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg><h3 style="font-size:15px">If it passes</h3></div>
+      <p style="margin:0;font-size:13px;line-height:1.45;color:#2a3548">[What happens, when, and who does it]</p>
+    </div>
+    <div style="background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px">
+      <div style="display:flex;align-items:center;gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9a2f0c" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><h3 style="font-size:15px">If it fails</h3></div>
+      <p style="margin:0;font-size:13px;line-height:1.45;color:#2a3548">[What stays the same, and what comes next]</p>
+    </div>
+  </section>
+
+  <section style="margin:12px 16px 0;background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+    <div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:20px">[$X]</div><div style="font-size:12px;color:#606c7d">total cost</div></div>
+    <div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:20px">[$Y]</div><div style="font-size:12px;color:#606c7d">per avg home / yr</div></div>
+    <div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:20px">[Source]</div><div style="font-size:12px;color:#606c7d">how it's paid</div></div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Who proposed it</h2>
+    <p style="margin:6px 0 0;font-size:14px;color:#2a3548">[Select Board / citizen petition / committee] · <a href="#">official text</a></p>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">What each side says</h2>
+    <p style="margin:6px 0 0;font-size:12px;color:#606c7d">Quoted from named sources. Common doesn't take sides.</p>
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:10px">
+      <figure style="margin:0;background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px">
+        <span style="background:#dff5e6;color:#14532d;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px">FOR</span>
+        <blockquote style="margin:8px 0 0;font-size:14px;line-height:1.5">"[Short quote from the proponent's own statement]"</blockquote>
+        <figcaption style="margin-top:6px;font-size:12px;color:#606c7d">[Name, role] · <a href="#">source</a></figcaption>
+      </figure>
+      <figure style="margin:0;background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px">
+        <span style="background:#fde0d6;color:#9a2f0c;font-size:11px;font-weight:700;padding:2px 6px;border-radius:6px">AGAINST</span>
+        <blockquote style="margin:8px 0 0;font-size:14px;line-height:1.5">"[Short quote from an opponent's own statement]"</blockquote>
+        <figcaption style="margin-top:6px;font-size:12px;color:#606c7d">[Name, role] · <a href="#">source</a></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <div style="background:#142033;color:#fff;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="font-size:17px;color:#fff">Where do you stand?</h2>
+      
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <button style="height:46px;border-radius:12px;border:0;background:#fff;color:#142033;font:700 14px 'DM Sans',Arial,sans-serif">Support</button>
+          <button style="height:46px;border-radius:12px;border:0;background:#fff;color:#142033;font:700 14px 'DM Sans',Arial,sans-serif">Oppose</button>
+          <button style="height:46px;border-radius:12px;border:0;background:#fff;color:#142033;font:700 14px 'DM Sans',Arial,sans-serif">Unsure</button>
+        </div>
+      
+      
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+          <div>You said: <strong>Support</strong></div>
+          <div style="display:flex;justify-content:space-between"><span>Support</span><span>[x%]</span></div>
+          <div style="height:8px;background:#2b3a52;border-radius:4px"><div style="width:52%;height:8px;background:#7c95ff;border-radius:4px"></div></div>
+          <div style="display:flex;justify-content:space-between"><span>Oppose</span><span>[y%]</span></div>
+          <div style="height:8px;background:#2b3a52;border-radius:4px"><div style="width:31%;height:8px;background:#f5753e;border-radius:4px"></div></div>
+          <div style="display:flex;justify-content:space-between"><span>Unsure</span><span>[z%]</span></div>
+          <div style="height:8px;background:#2b3a52;border-radius:4px"><div style="width:17%;height:8px;background:#c9d2e3;border-radius:4px"></div></div>
+        </div>
+      
+      <p style="margin:0;font-size:12px;color:#c9d2e3;line-height:1.4">Verified Lexington residents only · [n] responses · not a scientific poll · results show after you answer</p>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 28px">
+    <h2 style="font-size:18px">Related threads</h2>
+    <a href="#thread-detail" style="margin-top:10px;background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#142033">
+      <span style="font-size:15px;font-weight:700">[Linked thread]</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#606c7d" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </a>
+    <div style="margin-top:16px;display:flex;gap:8px">
+      <a href="#" style="flex:1;height:46px;border-radius:12px;border:1px solid #dce1e8;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#142033">Previous</a>
+      <a href="#" style="flex:1;height:46px;border-radius:12px;background:#254fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#fff">Next article</a>
+    </div>
+  </section>
+</div></section><section class="screen" id="follow-through-score"><div class="label"><span>Follow-through score</span><code>#follow-through-score</code></div><div style="width:390px;min-height:1640px;box-sizing:border-box;background:#f4f6f9;font-family:'DM Sans',Arial,sans-serif;color:#142033;display:flex;flex-direction:column">
+  <header style="display:flex;align-items:center;padding:12px 8px 0">
+    <a href="#town-mobile" style="height:44px;display:flex;align-items:center;gap:4px;padding:0 8px;font-weight:500;font-size:15px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#254fff" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Lexington</a>
+  </header>
+
+  <section style="padding:8px 16px 16px">
+    <h1 style="font-size:26px;line-height:1.2;letter-spacing:-0.4px">How well is Lexington run?</h1>
+    <p style="margin:8px 0 0;font-size:14px;color:#606c7d;line-height:1.45">The governance index scores follow-through, speed, openness and money, from public records only.</p>
+  </section>
+
+  <section style="margin:0 16px;background:#142033;color:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div style="display:flex;align-items:baseline;gap:4px"><span style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:56px;line-height:1">72</span><span style="font-size:16px;color:#c9d2e3">/100</span></div>
+      <span style="background:#fdecc8;color:#7a4a00;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">PROVISIONAL</span>
+    </div>
+    <p style="margin:0;font-size:13px;color:#c9d2e3;line-height:1.45">Example score to show the format. Provisional means some data is still missing, so Lexington isn't ranked against other towns yet.</p>
+    <div style="font-size:12px;color:#c9d2e3">Based on [n] tracked items · [n] meetings · last [12] months</div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">What goes into it</h2>
+    <div style="margin-top:10px;background:#fff;border:1px solid #dce1e8;border-radius:16px;overflow:hidden">
+      <div style="padding:14px;border-bottom:1px solid #dce1e8;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between"><span style="font-size:15px;font-weight:700">Follow-through</span><span style="font-family:Manrope,Arial,sans-serif;font-weight:800">64</span></div>
+        <div style="height:8px;background:#eef1f5;border-radius:4px"><div style="width:64%;height:8px;background:#254fff;border-radius:4px"></div></div>
+        <span style="font-size:12px;color:#606c7d">30% of score · Do promised items get decided, or stall?</span>
+      </div>
+      <div style="padding:14px;border-bottom:1px solid #dce1e8;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between"><span style="font-size:15px;font-weight:700">Timeliness</span><span style="font-family:Manrope,Arial,sans-serif;font-weight:800">70</span></div>
+        <div style="height:8px;background:#eef1f5;border-radius:4px"><div style="width:70%;height:8px;background:#254fff;border-radius:4px"></div></div>
+        <span style="font-size:12px;color:#606c7d">20% · How long from first raised to decided</span>
+      </div>
+      <div style="padding:14px;border-bottom:1px solid #dce1e8;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between"><span style="font-size:15px;font-weight:700">Transparency</span><span style="font-family:Manrope,Arial,sans-serif;font-weight:800">81</span></div>
+        <div style="height:8px;background:#eef1f5;border-radius:4px"><div style="width:81%;height:8px;background:#254fff;border-radius:4px"></div></div>
+        <span style="font-size:12px;color:#606c7d">20% · Minutes on time, agendas posted, records answered</span>
+      </div>
+      <div style="padding:14px;border-bottom:1px solid #dce1e8;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between"><span style="font-size:15px;font-weight:700">Fiscal health</span><span style="font-family:Manrope,Arial,sans-serif;font-weight:800">78</span></div>
+        <div style="height:8px;background:#eef1f5;border-radius:4px"><div style="width:78%;height:8px;background:#254fff;border-radius:4px"></div></div>
+        <span style="font-size:12px;color:#606c7d">20% · Reserves, budget accuracy, bond rating vs peers</span>
+      </div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between"><span style="font-size:15px;font-weight:700">Responsiveness</span><span style="font-size:13px;color:#606c7d;font-weight:700">Not enough data</span></div>
+        <div style="height:8px;background:#eef1f5;border-radius:4px"></div>
+        <span style="font-size:12px;color:#606c7d">10% · Street reports fixed and closed out. Weight moves to other pillars until data is in.</span>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Dragging the score down</h2>
+    <a href="#thread-detail" style="margin-top:10px;background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:#142033">
+      <div><div style="font-size:15px;font-weight:700">Center storefronts</div><div style="font-size:13px;color:#606c7d">2 study goals stalled since 2020</div></div>
+      <span style="flex:none;background:#fde0d6;color:#9a2f0c;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">STALLED</span>
+    </a>
+    <div style="margin-top:8px;background:#fff;border:1px solid #dce1e8;border-radius:16px;padding:14px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div><div style="font-size:15px;font-weight:700">[Another stalled item]</div><div style="font-size:13px;color:#606c7d">[No action in ___ days]</div></div>
+      <span style="flex:none;background:#fde0d6;color:#9a2f0c;font-size:12px;font-weight:700;padding:4px 8px;border-radius:8px">STALLED</span>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">Nearby towns</h2>
+    <p style="margin:6px 0 0;font-size:12px;color:#606c7d">Shown once each town has enough data. Example layout.</p>
+    <div style="margin-top:10px;background:#fff;border:1px solid #dce1e8;border-radius:16px;overflow:hidden">
+      <div style="padding:12px 14px;border-bottom:1px solid #dce1e8;display:flex;justify-content:space-between;font-size:14px"><span style="font-weight:700">Lexington</span><span style="font-weight:700">72 · provisional</span></div>
+      <div style="padding:12px 14px;border-bottom:1px solid #dce1e8;display:flex;justify-content:space-between;font-size:14px"><span>Winchester</span><span style="color:#606c7d">Not enough data</span></div>
+      <div style="padding:12px 14px;border-bottom:1px solid #dce1e8;display:flex;justify-content:space-between;font-size:14px"><span>Arlington</span><span style="color:#606c7d">Not enough data</span></div>
+      <div style="padding:12px 14px;display:flex;justify-content:space-between;font-size:14px"><span>Concord</span><span style="color:#606c7d">Not enough data</span></div>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 0">
+    <h2 style="font-size:18px">When a score shows</h2>
+    <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.45">
+      <div style="display:flex;gap:8px"><span style="flex:none;width:96px;font-weight:700">Not enough data</span><span style="color:#606c7d">Under 30 tracked items, 3 boards or 12 months. No score.</span></div>
+      <div style="display:flex;gap:8px"><span style="flex:none;width:96px;font-weight:700">Partial</span><span style="color:#606c7d">A core pillar is missing. No score.</span></div>
+      <div style="display:flex;gap:8px"><span style="flex:none;width:96px;font-weight:700">Provisional</span><span style="color:#606c7d">Score shown, not ranked against other towns.</span></div>
+      <div style="display:flex;gap:8px"><span style="flex:none;width:96px;font-weight:700">Ranked</span><span style="color:#606c7d">Full data, peer group approved, compared to similar towns.</span></div>
+    </div>
+  </section>
+
+  <section style="padding:20px 16px 28px;display:flex;flex-direction:column;gap:10px">
+    <a href="#" style="height:46px;border-radius:12px;border:1px solid #dce1e8;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#142033">Read the full method</a>
+    <p style="margin:0;font-size:12px;color:#606c7d;line-height:1.45">Same formula for every town. No party or person is scored, only how the town follows through. Officials can respond to any item.</p>
+  </section>
+</div></section><section class="screen" id="numbers"><div class="label"><span>Numbers</span><code>#numbers</code></div><div class="ph" style="min-height:1520px">
+<header class="mtop"><a href="#home-mobile" class="logo"><i></i>common</a><div class="row" style="gap:8px"><button class="pill">Elmford, MA<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="iconbtn" aria-label="Alerts, 3 new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="dot"></span></button></div></header>
+<section style="padding:10px 16px 0" class="stack g6"><h1 style="font-size:28px;letter-spacing:-0.5px">Numbers</h1><p class="sm muted">Elmford's money, from state records. Compared to 14 similar towns.</p></section>
+<section class="sec"><div class="dark stack g8"><span class="xs" style="color:#c9d2e3">Your estimated tax bill</span><span class="num" style="font-size:40px;color:#fff">[$12,840]</span><span class="xs" style="color:#c9d2e3">Average single-family home · FY26 · ▲ [$510] vs last year</span>
+ <div class="row" style="background:#22314a;border-radius:12px;padding:10px 12px;margin-top:6px"><span class="sm" style="color:#fff">Similar towns average</span><span class="b" style="color:#fff">[$11,960]</span></div></div></section>
+<section class="sec"><div class="sech"><h2>Where each $100 goes</h2></div>
+ <div class="card stack g10">
+  <div style="display:flex;height:18px;border-radius:9px;overflow:hidden"><i style="width:52%;background:#254fff"></i><i style="width:14%;background:#7c95ff"></i><i style="width:11%;background:#f5753e"></i><i style="width:9%;background:#14532d"></i><i style="width:14%;background:#c9d0da"></i></div>
+  <div class="row sm"><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#254fff"></i>Schools</span><span class="b">[$52]</span></div>
+  <div class="row sm"><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#7c95ff"></i>Benefits and pensions</span><span class="b">[$14]</span></div>
+  <div class="row sm"><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#f5753e"></i>Public works</span><span class="b">[$11]</span></div>
+  <div class="row sm"><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#14532d"></i>Debt</span><span class="b">[$9]</span></div>
+  <div class="row sm"><span class="row" style="gap:6px"><i style="width:10px;height:10px;border-radius:3px;background:#c9d0da"></i>Everything else</span><span class="b">[$14]</span></div>
+  <span class="xs muted">General fund spending · MA DLS · FY25</span></div></section>
+<section class="sec"><div class="sech"><h2>Tax bill over time</h2></div>
+ <div class="card stack g8"><svg viewBox="0 0 340 120" width="100%" height="120" aria-label="Tax bill rising from 2021 to 2026">
+  <polyline points="10,100 76,88 142,78 208,64 274,52 330,36" fill="none" stroke="#254fff" stroke-width="3" stroke-linecap="round"/>
+  <polyline points="10,104 76,96 142,88 208,80 274,70 330,60" fill="none" stroke="#9aa8bd" stroke-width="2" stroke-dasharray="4 4"/>
+  <g font-size="10" fill="#606c7d" font-family="DM Sans"><text x="4" y="118">FY21</text><text x="314" y="118">FY26</text></g></svg>
+  <div class="row xs muted"><span class="row" style="gap:6px"><i style="width:14px;height:3px;background:#254fff"></i>Elmford</span><span class="row" style="gap:6px"><i style="width:14px;height:3px;background:#9aa8bd"></i>Similar towns</span></div></div></section>
+<section class="sec"><div class="sech"><h2>Savings and debt</h2></div>
+ <div class="card list" style="padding:2px 14px">
+  <div class="row" style="padding:12px 0"><div><div class="sm b">Free cash</div><div class="xs muted">Unspent money from last year</div></div><span class="b">[$14.2M]</span></div>
+  <div class="row" style="padding:12px 0"><div><div class="sm b">Stabilization fund</div><div class="xs muted">The town's rainy day fund</div></div><span class="b">[$22.6M]</span></div>
+  <div class="row" style="padding:12px 0"><div><div class="sm b">Outstanding debt</div><div class="xs muted">Bonds still being paid off</div></div><span class="b">[$148M]</span></div>
+  <div class="row" style="padding:12px 0"><div><div class="sm b">Bond rating</div><div class="xs muted">Higher means cheaper borrowing</div></div><span class="b">[AAA]</span></div></div></section>
+<section class="sec"><div class="sech"><h2>Street repairs</h2></div>
+ <div class="card stack g6"><div class="row sm"><span>Public works spending</span><span class="b">[$10.9M]</span></div><div class="row sm"><span>Per resident</span><span class="b">[$318]</span></div><div class="row sm"><span>Street reports fixed</span><span class="b">31 of 37</span></div></div></section>
+<section class="sec" style="padding-bottom:24px"><p class="note">Every figure links to its state source. Bracketed numbers are placeholders.</p></section>
+<nav class="tabs" aria-label="Main"><a class="tab" href="#town-mobile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg><span>Town</span></a><a class="tab" href="#threads"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Threads</span></a><a class="tab" href="#streets"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Report</span></a><a class="tab on" href="#numbers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Numbers</span></a><a class="tab" href="#you"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>You</span></a></nav>
+</div></section><section class="screen" id="streets"><div class="label"><span>Streets</span><code>#streets</code></div><div class="ph" style="min-height:1080px">
+<header class="mtop"><a href="#home-mobile" class="logo"><i></i>common</a><div class="row" style="gap:8px"><button class="pill">Elmford, MA<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="iconbtn" aria-label="Alerts, 3 new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="dot"></span></button></div></header>
+<section style="padding:10px 16px 0" class="stack g6"><h1 style="font-size:28px;letter-spacing:-0.5px">Streets</h1><p class="sm muted">Problems people reported in Elmford, and what got fixed.</p></section>
+<section class="sec"><a class="btn" href="#" style="width:100%;height:52px;font-size:16px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Report a street problem</a><p class="xs muted" style="text-align:center;margin-top:8px">Takes about a minute. No account needed.</p></section>
+<section class="sec"><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+ <div class="card stack g4"><span class="num" style="font-size:22px">6</span><span class="xs muted">open</span></div>
+ <div class="card stack g4"><span class="num" style="font-size:22px">31</span><span class="xs muted">fixed this year</span></div>
+ <div class="card stack g4"><span class="num" style="font-size:22px">9 days</span><span class="xs muted">typical fix time</span></div></div></section>
+<section class="sec"><div class="card" style="padding:0;overflow:hidden">
+ <div style="height:200px;background:linear-gradient(135deg,#dfe8f5,#eef2f8);position:relative">
+  <svg viewBox="0 0 358 200" width="100%" height="200" aria-hidden="true"><path d="M0 120 C90 90 160 150 358 80" stroke="#fff" stroke-width="10" fill="none"/><path d="M120 0 L170 200" stroke="#fff" stroke-width="8"/><path d="M0 40 L358 60" stroke="#fff" stroke-width="6"/></svg>
+  <span style="position:absolute;left:96px;top:70px;color:#f5753e"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f5753e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><span style="position:absolute;left:220px;top:96px;color:#254fff"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#254fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><span style="position:absolute;left:280px;top:40px;color:#f5753e"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#f5753e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0114 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span></div>
+ <div class="row" style="padding:10px 14px"><span class="sm">Map of reports</span><a class="sm b" href="#">Open full map</a></div></div></section>
+<section class="sec"><div class="sech"><h2>Recent reports</h2><a href="#">All</a></div>
+ <div class="card list" style="padding:0 14px">
+  <div class="row" style="padding:12px 0;align-items:flex-start"><div class="row" style="justify-content:flex-start;gap:10px;align-items:flex-start"><span style="width:44px;height:44px;border-radius:10px;background:#dfe5ee;flex:none"></span><div><div class="sm b">Pothole</div><div class="xs muted">Oak St near #44 · 12 days</div></div></div><span class="chip dl">WAITING</span></div>
+  <div class="row" style="padding:12px 0;align-items:flex-start"><div class="row" style="justify-content:flex-start;gap:10px;align-items:flex-start"><span style="width:44px;height:44px;border-radius:10px;background:#dfe5ee;flex:none"></span><div><div class="sm b">Overflowing trash bin</div><div class="xs muted">Town Common · 3 days</div></div></div><span class="chip ot">SCHEDULED</span></div>
+  <div class="row" style="padding:12px 0;align-items:flex-start"><div class="row" style="justify-content:flex-start;gap:10px;align-items:flex-start"><span style="width:44px;height:44px;border-radius:10px;background:#dfe5ee;flex:none"></span><div><div class="sm b">Broken streetlight</div><div class="xs muted">Elm St and Main · fixed Dec 10</div></div></div><span class="chip ld">FIXED</span></div>
+ </div></section>
+<section class="sec" style="padding-bottom:24px"><div class="card row"><span class="sm">How fast Elmford fixes things</span><a class="sm b" href="#follow-through-score">Streets score B+</a></div></section>
+<nav class="tabs" aria-label="Main"><a class="tab" href="#town-mobile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg><span>Town</span></a><a class="tab" href="#threads"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Threads</span></a><a class="tab on" href="#streets"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Report</span></a><a class="tab" href="#numbers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Numbers</span></a><a class="tab" href="#you"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>You</span></a></nav>
+</div></section><section class="screen" id="you"><div class="label"><span>You</span><code>#you</code></div><div class="ph" style="min-height:1300px">
+<header class="mtop"><a href="#home-mobile" class="logo"><i></i>common</a><div class="row" style="gap:8px"><button class="pill">Elmford, MA<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="iconbtn" aria-label="Alerts, 3 new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="dot"></span></button></div></header>
+<section style="padding:10px 16px 0" class="row"><div class="row" style="justify-content:flex-start;gap:12px"><span style="width:48px;height:48px;border-radius:24px;background:#254fff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700">JS</span><div><h1 style="font-size:22px">You</h1><div class="xs muted">Verified Elmford resident</div></div></div><span class="chip" style="background:#e7edff;color:#1a3bc2">FREE</span></section>
+<section class="sec"><div class="sech"><h2>Your updates</h2><a href="#">Mark read</a></div>
+ <div class="card list" style="padding:0 14px">
+  <a class="cardlink stack g4" href="#thread-detail" style="padding:12px 0"><div class="row"><span class="sm b">Downtown sidewalk plan is now stalled</span><span class="dot" style="position:static;border:0"></span></div><span class="xs muted">No action in 180 days · 2h ago</span></a>
+  <a class="cardlink stack g4" href="#recap" style="padding:12px 0"><div class="row"><span class="sm b">New recap: Select Board, Dec 15</span><span class="dot" style="position:static;border:0"></span></div><span class="xs muted">4 votes, $1.2M approved · yesterday</span></a>
+  <a class="cardlink stack g4" href="#streets" style="padding:12px 0"><div class="row"><span class="sm b">Your streetlight report was fixed</span><span class="dot" style="position:static;border:0"></span></div><span class="xs muted">Elm St and Main · Dec 10</span></a></div></section>
+<section class="sec"><div class="sech"><h2>Following</h2><a href="#threads">Find more</a></div>
+ <div class="card list" style="padding:0 14px">
+  <div class="row" style="padding:12px 0"><span class="sm b">Elmford (town)</span><span class="xs muted">Every meeting</span></div>
+  <div class="row" style="padding:12px 0"><span class="sm b">Downtown sidewalk plan</span><span class="chip st">STALLED</span></div>
+  <div class="row" style="padding:12px 0"><span class="sm b">Article 12: zoning update</span><span class="chip bd">VOTE APR 7</span></div></div></section>
+<section class="sec"><div class="sech"><h2>Alerts</h2></div>
+ <div class="card list" style="padding:0 14px">
+  <div class="row" style="padding:12px 0"><div><div class="sm b">Meeting recaps</div><div class="xs muted">Email after each meeting</div></div><span class="toggle"></span></div>
+  <div class="row" style="padding:12px 0"><div><div class="sm b">Votes on threads I follow</div><div class="xs muted">The day it happens</div></div><span class="toggle"></span></div>
+  <div class="row" style="padding:12px 0"><div><div class="sm b">When something stalls</div><div class="xs muted">Quiet for 180 days</div></div><span class="toggle"></span></div>
+  <div class="row" style="padding:12px 0"><div><div class="sm b">Weekly summary</div><div class="xs muted">Sunday morning</div></div><span class="toggle off"></span></div></div></section>
+<section class="sec"><div class="sech"><h2>Your street reports</h2></div>
+ <div class="card row"><span class="sm">3 reported · 2 fixed</span><a class="sm b" href="#streets">View</a></div></section>
+<section class="sec"><div class="card stack g8" style="background:#e7edff;border-color:#cdd9ff"><div class="row"><h3 style="font-size:17px">Common Plus</h3><span class="b sm">$100/yr</span></div><p class="sm" style="color:#3d4655;line-height:1.45">Unlimited alerts across towns, search every past meeting, and recaps the night of. Recaps and threads stay free for everyone.</p><button class="btn2" style="background:#fff">Learn more</button></div></section>
+<section class="sec" style="padding-bottom:24px"><div class="row sm"><a href="#">Settings</a><a href="#" class="muted">Sign out</a></div></section>
+<nav class="tabs" aria-label="Main"><a class="tab" href="#town-mobile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg><span>Town</span></a><a class="tab" href="#threads"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Threads</span></a><a class="tab" href="#streets"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Report</span></a><a class="tab" href="#numbers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Numbers</span></a><a class="tab on" href="#you"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>You</span></a></nav>
+</div></section><section class="screen" id="vote-night"><div class="label"><span>Vote night live mode</span><code>#vote-night</code></div><div class="ph" style="min-height:1500px">
+<header class="mtop"><a href="#home-mobile" class="logo"><i></i>common</a><div class="row" style="gap:8px"><button class="pill">Elmford, MA<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="iconbtn" aria-label="Alerts, 3 new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="dot"></span></button></div></header>
+<section class="sec" style="padding-top:10px"><div class="dark stack g10" style="background:#1d1030">
+ <div class="row"><span class="chip" style="background:#e11d48;color:#fff">LIVE</span><span class="xs" style="color:#d9cdf5">Updated 2 min ago</span></div>
+ <h1 style="font-size:24px;color:#fff;line-height:1.2">Town Meeting tonight</h1>
+ <p class="sm" style="color:#d9cdf5">Session 3 · 7:30 PM · Elmford High School auditorium</p>
+ <div class="stack g6"><div class="row xs" style="color:#d9cdf5"><span>Tonight's articles</span><span class="b" style="color:#fff">3 of 6 decided</span></div><div class="bar" style="background:#3a2a55"><i style="width:50%;background:#a78bfa"></i></div></div>
+ <div class="row" style="gap:8px;justify-content:flex-start"><a class="btn" href="#" style="height:40px;font-size:14px;background:#a78bfa;color:#1d1030">Watch the stream</a><span class="xs" style="color:#d9cdf5">Cable channel [9]</span></div></div></section>
+<section class="sec"><div class="sech"><h2>Happening now</h2></div>
+ <a class="card cardlink stack g10" href="#explainer" style="border:2px solid #4b2aa8">
+  <div class="row"><span class="xs muted">Article 12</span><span class="chip bd">DEBATING</span></div>
+  <div class="b" style="font-size:17px">Zoning update near the train station</div>
+  <p class="sm" style="line-height:1.45">Allows apartments above shops within a quarter mile of the station. Needs a two-thirds vote.</p>
+  <div class="row xs muted"><span>Residents on Common: 52% support · 31% oppose</span><span class="b" style="color:#254fff">Read the guide</span></div></a>
+ <div class="card row" style="margin-top:10px"><div><div class="sm b">Text me when Article 12 is decided</div><div class="xs muted">One message, then we stop</div></div><span class="toggle"></span></div></section>
+<section class="sec"><div class="sech"><h2>Decided tonight</h2></div>
+ <div class="card list" style="padding:0 14px">
+  <div class="row" style="padding:12px 0;align-items:flex-start"><div><div class="xs muted">Article 9</div><div class="sm b">New turf field at the high school</div><div class="xs muted">Passed 141–37</div></div><span class="chip ld">PASSED</span></div>
+  <div class="row" style="padding:12px 0;align-items:flex-start"><div><div class="xs muted">Article 10</div><div class="sm b">Library roof repair, $2.1M</div><div class="xs muted">Passed by voice vote</div></div><span class="chip ld">PASSED</span></div>
+  <div class="row" style="padding:12px 0;align-items:flex-start"><div><div class="xs muted">Article 11</div><div class="sm b">Leaf blower limits</div><div class="xs muted">Referred back to the Select Board</div></div><span class="chip dl">SENT BACK</span></div>
+ </div></section>
+<section class="sec"><div class="sech"><h2>Still to come</h2></div>
+ <div class="card list" style="padding:0 14px">
+  <div class="row" style="padding:12px 0"><span class="sm">Article 13: Senior tax relief</span><span class="xs muted">Next</span></div>
+  <div class="row" style="padding:12px 0"><span class="sm">Article 14: Street tree fund</span><span class="xs muted">Tonight or Thu</span></div></div></section>
+<section class="sec" style="padding-bottom:24px"><p class="note">Unofficial results from the live stream and the moderator's announcements. Final once minutes are approved. Shown on the town page only on meeting nights.</p></section>
+<nav class="tabs" aria-label="Main"><a class="tab on" href="#town-mobile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg><span>Town</span></a><a class="tab" href="#threads"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Threads</span></a><a class="tab" href="#streets"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Report</span></a><a class="tab" href="#numbers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Numbers</span></a><a class="tab" href="#you"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>You</span></a></nav>
+</div></section><section class="screen" id="stalled-feed"><div class="label"><span>Stalled feed</span><code>#stalled-feed</code></div><div class="ph" style="min-height:1650px">
+<header class="mtop"><a href="#home-mobile" class="logo"><i></i>common</a><div class="row" style="gap:8px"><button class="pill">Elmford, MA<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><button class="iconbtn" aria-label="Alerts, 3 new"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg><span class="dot"></span></button></div></header>
+<section style="padding:10px 16px 0" class="stack g8"><h1 style="font-size:28px;letter-spacing:-0.5px">Stalled in Elmford</h1>
+ <p class="sm muted">Things the town started that have gone quiet for 180 days or more. Longest first.</p></section>
+<section class="sec" style="padding-top:14px"><div class="dark row"><div><div class="num" style="font-size:34px;color:#ffb38f">5</div><div class="xs" style="color:#c9d2e3">items stalled</div></div><div style="text-align:right"><div class="num" style="font-size:34px;color:#fff">1,312</div><div class="xs" style="color:#c9d2e3">days of silence, combined</div></div></div></section>
+<section class="sec" style="padding-top:12px"><div class="filters"><span class="f on">All boards</span><span class="f">Select Board</span><span class="f">Planning</span><span class="f">School</span></div></section>
+<section class="sec stack g12" style="padding-top:12px">
+ <div class="card stack g10"><div class="row" style="align-items:flex-start"><div class="stack g4"><span class="b" style="font-size:16px;line-height:1.3">Downtown parking study</span><span class="xs muted">Select Board</span></div><div style="text-align:right;flex:none"><div class="num" style="font-size:26px;color:#9a2f0c;line-height:1">410</div><div class="xs muted">days quiet</div></div></div>
+<div class="xs" style="background:#fff6f2;border-radius:8px;padding:8px 10px;color:#3d4655">Last action: Select Board voted to fund it, Oct 2025</div>
+<div class="row" style="gap:8px"><a class="btn2" href="#thread-detail" style="height:38px;font-size:13px;flex:1">See the history</a><button class="btn2" style="height:38px;font-size:13px;flex:1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Ask the board</button><button class="iconbtn" aria-label="Share"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button></div>
+<span class="xs muted">95 residents following</span></div>
+ <div class="card stack g10"><div class="row" style="align-items:flex-start"><div class="stack g4"><span class="b" style="font-size:16px;line-height:1.3">Downtown sidewalk plan</span><span class="xs muted">Planning Board</span></div><div style="text-align:right;flex:none"><div class="num" style="font-size:26px;color:#9a2f0c;line-height:1">214</div><div class="xs muted">days quiet</div></div></div>
+<div class="xs" style="background:#fff6f2;border-radius:8px;padding:8px 10px;color:#3d4655">Last action: Planning Board hearing continued, May 2026</div>
+<div class="row" style="gap:8px"><a class="btn2" href="#thread-detail" style="height:38px;font-size:13px;flex:1">See the history</a><button class="btn2" style="height:38px;font-size:13px;flex:1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Ask the board</button><button class="iconbtn" aria-label="Share"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button></div>
+<span class="xs muted">188 residents following</span></div>
+ <div class="card stack g10"><div class="row" style="align-items:flex-start"><div class="stack g4"><span class="b" style="font-size:16px;line-height:1.3">Playground accessibility upgrades</span><span class="xs muted">Recreation Committee</span></div><div style="text-align:right;flex:none"><div class="num" style="font-size:26px;color:#9a2f0c;line-height:1">197</div><div class="xs muted">days quiet</div></div></div>
+<div class="xs" style="background:#fff6f2;border-radius:8px;padding:8px 10px;color:#3d4655">Last action: Grant application filed, Jun 2026</div>
+<div class="row" style="gap:8px"><a class="btn2" href="#thread-detail" style="height:38px;font-size:13px;flex:1">See the history</a><button class="btn2" style="height:38px;font-size:13px;flex:1"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Ask the board</button><button class="iconbtn" aria-label="Share"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"/></svg></button></div>
+<span class="xs muted">41 residents following</span></div>
+</section>
+<section class="sec" style="padding-bottom:24px"><p class="note">Stalled means no recorded action in public agendas, minutes or votes for 180 days. It's a rule, not a judgment: an item can be quiet for good reasons. Boards can post a response on any item.</p></section>
+<nav class="tabs" aria-label="Main"><a class="tab" href="#town-mobile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6h-6v6H4a1 1 0 01-1-1z"/></svg><span>Town</span></a><a class="tab on" href="#threads"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><span>Threads</span></a><a class="tab" href="#streets"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Report</span></a><a class="tab" href="#numbers"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Numbers</span></a><a class="tab" href="#you"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>You</span></a></nav>
+</div></section><section class="screen" id="share-cards"><div class="label"><span>Share cards</span><code>#share-cards</code></div><div style="width:1200px;min-height:560px;background:#f4f6f9;font-family:'DM Sans',Arial,sans-serif;color:#142033;padding:40px">
+<h2 style="font-size:24px">Share cards</h2><p class="muted" style="margin:6px 0 28px">Every thread, recap and vote gets a square image with the status, one number and the source. Generated automatically, shared from any page.</p>
+<div class="row" style="align-items:flex-start;gap:32px;justify-content:flex-start"><div class="stack g10"><div style="width:340px;height:340px;border-radius:20px;background:#fff6f2;color:#142033;padding:24px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(20,32,51,.15)"><div class="row"><span class="logo" style="font-size:18px;color:inherit"><i></i>common</span><span class="chip st">STALLED</span></div>
+<div><div class="sm muted">Elmford</div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:28px;line-height:1.15;margin-top:6px">Downtown sidewalk plan</div></div>
+<div><div class="num" style="font-size:64px;line-height:1;color:#9a2f0c">214</div><div class="sm">days with no recorded action</div></div>
+<div class="row xs muted"><span>Source: Planning Board minutes</span><span class="b" style="color:#254fff">ourcommon.co</span></div></div><span class="sm muted" style="text-align:center">A stalled item, built for a town Facebook group</span></div><div class="stack g10"><div style="width:340px;height:340px;border-radius:20px;background:#142033;color:#fff;padding:24px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(20,32,51,.15)"><div class="row"><span class="logo" style="font-size:18px;color:inherit"><i></i>common</span><span class="xs" style="color:#c9d2e3">Select Board · Dec 15</span></div>
+<div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:26px;line-height:1.2">4 votes. $1.2M approved. 1 thing went quiet.</div>
+<div class="stack g8 sm" style="color:#e7ecf5"><div class="row"><span>Oak St paving</span><span class="b">Passed 5–0</span></div><div class="row"><span>Library roof bid</span><span class="b">Passed 4–1</span></div><div class="row"><span>Sidewalk plan</span><span class="b" style="color:#ffb38f">Stalled</span></div></div>
+<div class="row xs" style="color:#c9d2e3"><span>Elmford, MA</span><span class="b" style="color:#9fb1ff">Full recap on ourcommon.co</span></div></div><span class="sm muted" style="text-align:center">A meeting recap, built for texts and group chats</span></div><div class="stack g10"><div style="width:340px;height:340px;border-radius:20px;background:#e7edff;color:#142033;padding:24px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 18px 40px rgba(20,32,51,.15)"><div class="row"><span class="logo" style="font-size:18px;color:inherit"><i></i>common</span><span class="chip ld">PASSED</span></div>
+<div><div class="sm muted">Elmford Town Meeting · Article 9</div><div style="font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:26px;line-height:1.2;margin-top:6px">New turf field at the high school</div></div>
+<div class="stack g6"><div class="row sm"><span>Yes</span><span class="b">141</span></div><div class="bar" style="background:#fff"><i style="width:79%"></i></div><div class="row sm"><span>No</span><span class="b">37</span></div><div class="bar" style="background:#fff"><i style="width:21%;background:#9aa8bd"></i></div></div>
+<div class="row xs muted"><span>Unofficial until minutes approved</span><span class="b" style="color:#254fff">ourcommon.co</span></div></div><span class="sm muted" style="text-align:center">A vote result, posted the night it happens</span></div></div></div></section><section class="screen" id="year-in-review"><div class="label"><span>Your town in [year]</span><code>#year-in-review</code></div><div class="ph" style="min-height:2050px">
+<header class="mtop"><a href="#home-mobile" class="logo"><i></i>common</a><div class="row" style="gap:8px"><button class="pill">Elmford, MA<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div></header>
+<section class="sec"><div style="background:#142033;color:#fff;border-radius:20px;padding:22px" class="stack g10"><span class="xs" style="color:#c9d2e3;letter-spacing:1.4px">YOUR TOWN IN 2026</span><h1 style="font-size:36px;color:#fff;line-height:1.05;letter-spacing:-1px">Elmford's year, by the numbers.</h1><p class="sm" style="color:#c9d2e3">Every vote, dollar and pothole, from the public record.</p></div></section>
+<section class="sec"><div style="background:#e7edff;color:#142033;border-radius:20px;padding:22px" class="stack g10"><span class="xs b" style="color:#254fff">MEETINGS</span><div class="row" style="align-items:flex-end"><div><div class="num" style="font-size:44px">48</div><div class="sm">public meetings</div></div><div style="text-align:right"><div class="num" style="font-size:44px">412</div><div class="sm">votes</div></div></div><p class="sm muted">Busiest night: Town Meeting, April 7. 6 articles in 4 hours.</p></div></section>
+<section class="sec"><div style="background:#dff5e6;color:#14532d;border-radius:20px;padding:22px" class="stack g10"><span class="xs b">LANDED THIS YEAR</span><div class="num" style="font-size:44px">7</div><div class="stack g4 sm" style="color:#142033"><span>✓ Crosswalk at Elm St and Main</span><span>✓ Library roof repair</span><span>✓ School roof bid awarded</span><span class="muted">+ 4 more</span></div></div></section>
+<section class="sec"><div style="background:#fff6f2;color:#9a2f0c;border-radius:20px;padding:22px" class="stack g10"><span class="xs b">STILL STALLED</span><div class="num" style="font-size:44px">5</div><p class="sm" style="color:#142033">The downtown parking study has gone 410 days without a recorded action. The longest in town.</p></div></section>
+<section class="sec"><div style="background:#fff;color:#142033;border-radius:20px;padding:22px" class="stack g10"><span class="xs b muted">MONEY</span><div class="num" style="font-size:40px">[$46M]</div><p class="sm">approved in contracts, grants and articles. Your average tax bill went up [$510].</p></div></section>
+<section class="sec"><div style="background:#fff;color:#142033;border-radius:20px;padding:22px" class="stack g10"><span class="xs b muted">STREETS</span><div class="row"><div><div class="num" style="font-size:32px">37</div><div class="xs muted">reported</div></div><div><div class="num" style="font-size:32px">31</div><div class="xs muted">fixed</div></div><div><div class="num" style="font-size:32px">9d</div><div class="xs muted">typical fix</div></div></div></div></section>
+<section class="sec"><div style="background:#254fff;color:#fff;border-radius:20px;padding:22px" class="stack g10"><span class="xs b" style="color:#dbe4ff">YOU</span><h2 style="font-size:24px;color:#fff;line-height:1.2">You followed 6 threads, weighed in on 4 articles and got 2 street problems fixed.</h2><p class="sm" style="color:#dbe4ff">You were one of 1,180 Elmford residents on Common this year.</p></div></section>
+<section class="sec" style="padding-bottom:24px"><div class="row" style="gap:10px"><button class="btn" style="flex:1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 001 1h14a1 1 0 001-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>Share Elmford's year</button><button class="btn2" style="flex:1">Compare towns</button></div><p class="note" style="margin-top:10px">Comes out in December. Town numbers are public; the "You" panel is private unless you share it.</p></section>
+</div></section><section class="screen" id="emails-and-alerts"><div class="label"><span>Emails and alerts</span><code>#emails-and-alerts</code></div><div style="width:1240px;min-height:1500px;background:#f4f6f9;font-family:'DM Sans',Arial,sans-serif;color:#142033;padding:40px;display:grid;grid-template-columns:640px 1fr;gap:40px;align-items:start">
+<div class="stack g12"><h2 style="font-size:24px">Recap email</h2><p class="muted sm">Sent the morning after each meeting. Smart Brevity format: one big thing, why it matters, then the rest.</p>
+ <div class="card stack g16" style="padding:28px">
+  <div class="stack g4"><div class="xs muted">From: Common · Elmford &lt;elmford@ourcommon.co&gt;</div><div class="b" style="font-size:18px">Subject: Oak St paving approved 5–0; sidewalk plan now stalled</div></div>
+  <div style="height:1px;background:#dce1e8"></div>
+  <div class="row"><span class="logo" style="font-size:20px"><i></i>common</span><span class="xs muted">Select Board · Mon, Dec 15</span></div>
+  <div class="stack g6"><span class="xs b" style="color:#254fff;letter-spacing:1px">THE BIG THING</span><p style="font-size:17px;line-height:1.5"><b>Oak Street gets repaved next spring.</b> The board approved a $840,000 contract, 5–0.</p>
+   <p class="sm" style="line-height:1.5"><b>Why it matters:</b> Oak St has had the most pothole reports in town this year (11). Work starts in April; expect detours.</p></div>
+  <div class="stack g8"><span class="xs b muted" style="letter-spacing:1px">ALSO</span>
+   <div class="row sm"><span>Library roof bid</span><span class="b">Passed 4–1</span></div>
+   <div class="row sm"><span>Downtown sidewalk plan</span><span class="chip st">NOW STALLED</span></div>
+   <div class="row sm"><span>Next meeting</span><span class="b">Mon, Dec 22</span></div></div>
+  <a class="btn" href="#recap" style="align-self:flex-start">Read the 60-second recap</a>
+  <div class="card stack g6" style="background:#e7edff;border-color:#cdd9ff"><span class="sm b">Know a neighbor who'd want this?</span><span class="sm">Send them your link: ourcommon.co/r/jamie</span><span class="xs muted">3 neighbors joined through you. Thanks.</span></div>
+  <p class="xs muted">Every line is sourced on the recap page. Unofficial until minutes are approved. <a href="#you">Change what you get</a></p>
+ </div>
+ <h2 style="font-size:24px;margin-top:20px">Sunday summary</h2><p class="muted sm">For people who'd rather get one email a week.</p>
+ <div class="card stack g10" style="padding:24px"><div class="b" style="font-size:17px">Subject: Your Elmford week: 2 meetings, 1 vote, 1 fix on your street</div>
+  <div class="row sm"><span>Select Board</span><span>4 votes, $1.2M approved</span></div><div class="row sm"><span>Planning Board</span><span>Article 12 hearing continued</span></div><div class="row sm"><span>Your streetlight report</span><span class="chip ld">FIXED</span></div><div class="row sm"><span>Coming up</span><span>Town Meeting guide is out</span></div></div>
+</div>
+<div class="stack g12"><h2 style="font-size:24px">Push and text alerts</h2><p class="muted sm">Only when something you follow moves. One a day at most. Never the same wording twice in a row.</p>
+ <div style="border-radius:36px;background:linear-gradient(160deg,#1c2a44,#3b4f7a);padding:40px 22px;display:flex;flex-direction:column;gap:12px;width:420px">
+  <div style="text-align:center;color:#fff;font-family:Manrope,Arial,sans-serif;font-size:52px;font-weight:700">7:41</div>
+  <div style="background:rgba(255,255,255,.86);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span style="width:34px;height:34px;border-radius:9px;background:#254fff;flex:none;display:flex;align-items:center;justify-content:center"><i style="width:10px;height:10px;border-radius:5px;background:#fff;display:block"></i></span><div style="flex:1"><div class="row xs"><span class="b">Common</span><span class="muted">4:02 PM</span></div><div class="sm b" style="margin-top:2px">Article 12 vote is tonight</div><div class="sm" style="color:#3d4655">Zoning near the station. 2 minute guide before you go.</div></div></div>
+  <div style="background:rgba(255,255,255,.86);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span style="width:34px;height:34px;border-radius:9px;background:#254fff;flex:none;display:flex;align-items:center;justify-content:center"><i style="width:10px;height:10px;border-radius:5px;background:#fff;display:block"></i></span><div style="flex:1"><div class="row xs"><span class="b">Common</span><span class="muted">9:14 PM</span></div><div class="sm b" style="margin-top:2px">Article 9 passed 141–37</div><div class="sm" style="color:#3d4655">The turf field is approved. 3 articles left tonight.</div></div></div>
+  <div style="background:rgba(255,255,255,.86);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span style="width:34px;height:34px;border-radius:9px;background:#254fff;flex:none;display:flex;align-items:center;justify-content:center"><i style="width:10px;height:10px;border-radius:5px;background:#fff;display:block"></i></span><div style="flex:1"><div class="row xs"><span class="b">Common</span><span class="muted">11:30 AM</span></div><div class="sm b" style="margin-top:2px">Your pothole report was fixed</div><div class="sm" style="color:#3d4655">Oak St near #44. Confirmed by DPW today.</div></div></div>
+  <div style="background:rgba(255,255,255,.86);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start"><span style="width:34px;height:34px;border-radius:9px;background:#254fff;flex:none;display:flex;align-items:center;justify-content:center"><i style="width:10px;height:10px;border-radius:5px;background:#fff;display:block"></i></span><div style="flex:1"><div class="row xs"><span class="b">Common</span><span class="muted">8:00 AM</span></div><div class="sm b" style="margin-top:2px">Sidewalk plan just stalled</div><div class="sm" style="color:#3d4655">No action in 180 days. See who owns it.</div></div></div>
+ </div>
+ <div class="card stack g8" style="margin-top:12px;max-width:420px"><span class="sm b">Subject line rules</span>
+  <div class="sm"><span style="color:#14532d" class="b">Yes:</span> "Article 12 passed 112–64"</div>
+  <div class="sm"><span style="color:#9a2f0c" class="b">No:</span> "New update in Elmford"</div>
+  <div class="sm"><span style="color:#9a2f0c" class="b">No:</span> "You won't believe what the board did"</div>
+  <span class="xs muted">Say what changed. No teasers, no outrage, no emojis.</span></div>
+</div>
+</div></section></div>
+</body></html>

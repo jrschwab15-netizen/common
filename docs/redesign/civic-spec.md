@@ -1,19 +1,19 @@
-# Common Civic: build spec
+## Common Civic: build spec
 
 Extends the existing Common app (ourcommon.co, repo `jrschwab15-netizen/common`). Same stack, same rules: Vite/React/TypeScript on GitHub Pages, Supabase Postgres/PostGIS/RLS/Edge Functions, hash routing, admin console, manual production deploy, no fabricated data.
 
-## The idea in one line
+### The idea in one line
 
 Common already tracks whether a pothole gets fixed. Common Civic tracks whether local government does what it said it would, and explains it so any resident can follow along without a background in local government.
 
-## Who it's for
+### Who it's for
 
 - **Residents** who want to know what's happening in town, what's stuck, and how to weigh in.
 - **Engaged residents and groups** who show up at meetings and want the full history in one place.
 - **Local reporters** who need a fast, sourced timeline.
 - **Officials** who want to show their record, and can respond on any item.
 
-## Ground rules (carry over from Common)
+### Ground rules (carry over from Common)
 
 1. **Every claim links to a source.** Minutes, warrant, vote record, budget line, report or article. No source, no claim.
 2. **No grades without enough data.** Reuse the Common Index publish gates: `INSUFFICIENT_DATA`, `PARTIAL_DATA`, `PROVISIONAL`, `RANKED`.
@@ -22,9 +22,9 @@ Common already tracks whether a pothole gets fixed. Common Civic tracks whether 
 5. **AI drafts, humans publish.** AI extraction and summaries go into a review queue in the admin console. Nothing auto-publishes.
 6. **Corrections are public.** Every edit to a published item keeps history and shows "Updated" with what changed.
 
-## Modules
+### Modules
 
-### 1. Issue threads (the core)
+#### 1. Issue threads (the core)
 
 A thread is one civic problem followed across years, boards, votes and money. Example: "Banks and realtors in Lexington Center storefronts" from 2015 to today.
 
@@ -36,7 +36,7 @@ Each thread shows:
 - **What you can do**: next meeting where it could come up, who to contact, how public comment works, links to file a records request.
 - **Follow button**: notify me when this thread moves or goes stale (reuse existing notification and follow infrastructure).
 
-### 2. Civic items (follow-through tracker)
+#### 2. Civic items (follow-through tracker)
 
 The atomic unit inside threads. An item is anything proposed, promised, recommended, funded or voted on.
 
@@ -46,7 +46,7 @@ Statuses: `proposed`, `referred`, `under_study`, `scheduled`, `adopted`, `funded
 
 **Stalled detector:** an item with no recorded action for 180 days (configurable per type) that is not in a closed status gets flagged `stalled`. Phrases like "refer to committee," "table," "revisit," "staff will look into" get tagged at extraction so they can be watched.
 
-### 3. Explainers (plain-English translation)
+#### 3. Explainers (plain-English translation)
 
 For every warrant article, ballot question and special town election item:
 - What it does, in one sentence
@@ -59,7 +59,7 @@ For every warrant article, ballot question and special town election item:
 
 Model: the Massachusetts ballot question information booklet.
 
-### 4. Pulse (resident opinion)
+#### 4. Pulse (resident opinion)
 
 Quick polls attached to items and explainers.
 - One response per verified resident account (address geocoded inside the town boundary using existing PostGIS).
@@ -67,27 +67,27 @@ Quick polls attached to items and explainers.
 - Later: optional weighting by Census demographics (already imported).
 - Polls never close an item or claim a mandate.
 
-### 5. Officials and promises
+#### 5. Officials and promises
 
 Per official: role, term, boards, campaign statements (quoted, dated, linked), and related votes and items side by side. No scores on positions. Only factual follow-through on stated commitments.
 
-### 6. Influence and disclosure
+#### 6. Influence and disclosure
 
 Who shaped a decision, from public sources only: working group and committee membership, public comment speakers on record, recusals, Massachusetts campaign finance (OCPF) contributions for local candidates. Shown as facts, never as accusations.
 
-### 7. Money
+#### 7. Money
 
 Budget appropriations linked to items. Funded vs spent vs delivered. Reuses the existing Schedule A import and Lexington adopted budget tables. Capital projects: approved date, budget, current status.
 
-### 8. Digest
+#### 8. Digest
 
 Weekly per-town digest: what got decided, what's coming up, what went stale, new explainers. Built from minutes, agendas and local news. Delivered in-app and by email to followers.
 
-### 9. Records request helper
+#### 9. Records request helper
 
 Templates for Massachusetts Public Records Law requests, a log of requests (user-entered), and response timing (10 business day rule). Aggregate stats feed the governance index. Never submits on the user's behalf.
 
-### 10. Common Index: governance
+#### 10. Common Index: governance
 
 A separate index from street conditions. Same publish gates. Components (initial):
 - Follow-through rate: completed / (completed + stalled) over a window
@@ -99,15 +99,15 @@ A separate index from street conditions. Same publish gates. Components (initial
 
 Methodology page required before any number publishes.
 
-### 11. Town comparisons
+#### 11. Town comparisons
 
 Side by side for any two towns: governance index components, Schedule A spending, demographics, and (where loaded) storefront mix. Example: Lexington vs Winchester.
 
-### 12. Get involved
+#### 12. Get involved
 
 Per town: board list, meeting calendar, how to speak at public comment, how to run for Town Meeting, how to file a citizen petition (10 signatures for Annual Town Meeting), Records Access Officer contact.
 
-## Data sources (Lexington first)
+### Data sources (Lexington first)
 
 | Source | What | How |
 |---|---|---|
@@ -120,7 +120,7 @@ Per town: board list, meeting calendar, how to speak at public comment, how to r
 | OCPF | Local campaign finance | Public data import (later phase) |
 | Local news (Lexington Observer, etc.) | Context | Link and one-line summary only, no copying |
 
-## Data model (new tables)
+### Data model (new tables)
 
 - `civic_bodies`: id, municipality_id, name, type (select_board, town_meeting, committee, department, chamber, other), is_government, url
 - `civic_officials`: id, municipality_id, name, role, body_id, term_start, term_end, public_contact_url
@@ -138,7 +138,7 @@ Per town: board list, meeting calendar, how to speak at public comment, how to r
 
 RLS: public read only on published rows through views. Drafts, extracted text and poll responses are backend-only. Admin writes through the existing admin auth and audit log.
 
-## Routes
+### Routes
 
 - `/#/town-commons/:slug/civic`: town civic home (threads, stale items, upcoming, digest)
 - `/#/civic/threads/:slug`
@@ -149,7 +149,7 @@ RLS: public read only on published rows through views. Drafts, extracted text an
 - `/#/civic/methodology`
 - Admin: `/#/admin/civic` (sources, review queue, threads, items, explainers, responses)
 
-## AI pipeline
+### AI pipeline
 
 1. Fetch new source (scheduled Edge Function or manual upload in admin).
 2. Extract text. Store privately.
@@ -158,7 +158,7 @@ RLS: public read only on published rows through views. Drafts, extracted text an
 5. Admin reviews, edits, approves. Approval writes to real tables and the audit log.
 6. Nightly job recomputes `last_action_on` and stalled flags.
 
-## Phases
+### Phases
 
 **Phase 1: Civic foundation (Lexington)**
 Tables, RLS, admin CRUD and review queue, threads, items, events, sources, explainers, stalled detector, civic tab on town page, thread and item pages, methodology stub. Seed by hand: the Lexington Center storefront thread (2015 to 2026).
@@ -175,7 +175,7 @@ Official pages, campaign statements, OCPF import, budget linking.
 **Phase 5: Governance index + comparisons + digest**
 Index with publish gates, compare pages, weekly digest, records request helper.
 
-## Seed thread for Phase 1
+### Seed thread for Phase 1
 
 **Title:** Banks and real estate offices in Lexington Center storefronts
 
@@ -195,7 +195,7 @@ Index with publish gates, compare pages, weekly digest, records request helper.
 
 Mark anything not yet confirmed by a primary source as `unknown` until the records request comes back.
 
-## Out of scope (for now)
+### Out of scope (for now)
 
 - Endorsements, candidate ratings, or predictions
 - Auto-submitting records requests or contacting officials for users
