@@ -2,7 +2,7 @@ import {useState} from "react";
 import {msg} from "./i18n";
 import {api} from "./lib";
 import {Share} from "./Publications";
-import {useRows} from "./CivicRecord";
+import {useRows} from "./useRows";
 type Poll={id:string;question:string;total:number;ends_at:string;municipality_id:string;yes:number;no:number;unsure:number};
 export const visibleResults=(count:number)=>count>=50;
 export function Pulse({item}:{item:string}){

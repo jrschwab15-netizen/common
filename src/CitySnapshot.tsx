@@ -8,7 +8,7 @@ export default function CitySnapshot({ name, state = "Massachusetts", reports, f
   profile?: boolean;
   children?: ReactNode;
 }) {
-  const Heading = profile ? "h1" : "h3";
+  const Heading = "h3";
   const rating = reports ? `${Math.round(100 * fixed / reports)}%` : "—";
   return (
     <aside className="city-snapshot" aria-label={`${name} report summary`}>

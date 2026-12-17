@@ -27,6 +27,8 @@ async function load(source,url){
    const prior=await ok(db.from("data_sources").select("*").eq("id",id).single());
    page.checksum=prior.checksum;
    body=Buffer.from(await (await ok(db.storage.from("civic-docs").download(page.checksum))).arrayBuffer());
+   if(createHash("sha256").update(body).digest("hex")!==page.checksum)throw Error("Archive mismatch");
+   await writeFile(root+page.checksum,body);
    page.text=body.toString();
  }else{
    body=await readFile(root+page.checksum);

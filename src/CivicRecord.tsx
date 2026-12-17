@@ -1,9 +1,10 @@
+import {useRows} from "./useRows";
 import {Watch} from "./Watch";
 import {Pulse} from "./Pulse";
 import {Share} from "./Publications";
-import {useEffect,useState} from "react";
+import {useState} from "react";
 import {Link,useParams} from "react-router-dom";
-import {api,supabase} from "./lib";
+import {api} from "./lib";
 import {msg} from "./i18n";
 import {status,version,type ItemState} from "./status";
 export const rules={
@@ -16,15 +17,6 @@ type Item=ItemState & {thread_id:string;body_id:string;id:string;title:string;su
 export function Chip({item}:{item:ItemState}){
  const code=status(item),[label,why]=rules[code];
  return <details className={"chip "+code}><summary>{msg(label)}</summary><p>{msg(why)} · {version}</p></details>;
-}
-export function useRows<T>(table:string,key:string,value:string,select="*"){
- const [state,set]=useState<{signature:string;rows:T[];error:boolean}>();
- const signature=JSON.stringify([table,key,value,select]);
- useEffect(()=>{const abort=new AbortController();
- const q=supabase.from(table).select(select);
- void (value?q.eq(key,value):q).abortSignal(abort.signal).then(({data,error})=>{if(!abort.signal.aborted)set({signature,rows:(data??[]) as T[],error:!!error})});
- return ()=>abort.abort()},[signature,table,key,value,select]);
- return state?.signature===signature?state:undefined;
 }
 export function Threads({town}:{town:string}){
  const data=useRows<{slug:string;title:string;summary:string}>("civic_threads","municipality_id",town);

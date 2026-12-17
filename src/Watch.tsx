@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {api} from "./lib";
 import {msg} from "./i18n";
-import {useRows} from "./CivicRecord";
+import {useRows} from "./useRows";
 type Follow={target:string;label:string;kind:string};
 export function Watch({target,kind,initial=false}:{target:string;kind:string;initial?:boolean}){
  const [on,set]=useState<boolean|undefined>(initial?true:undefined),[error,fail]=useState(false);
