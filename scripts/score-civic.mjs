@@ -3,7 +3,7 @@ import {evaluateGovernanceSnapshot,followThroughScore,timelinessScore,transparen
 export function snapshot({items,coverage,form,transparency,fiscal,streets,review,asOf}){
  const meeting=form?.endsWith("_town_meeting")??false;
  const records=items.map(i=>{
-   const events=i.civic_events.slice().sort((a,b)=>a.occurred_on.localeCompare(b.occurred_on));
+   const events=i.civic_events.filter(e=>e.occurred_on<=asOf).sort((a,b)=>a.occurred_on.localeCompare(b.occurred_on));
    const date=(...kinds)=>events.find(e=>kinds.includes(e.kind))?.occurred_on;
    const last=events.at(-1);
    return {status:i.external_hold?"external_hold":last?.kind==="raised"?"proposed":last?.kind==="studied"?"under_study":last?.kind==="resume"?"in_progress":last?.kind??"unknown",
