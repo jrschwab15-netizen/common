@@ -1,8 +1,9 @@
+import {Watch} from "./Watch";
 import {useState} from "react";
 import {Link,useParams} from "react-router-dom";
 import {useRows} from "./useRows";
 import {msg} from "./i18n";
-type Publication={id:string;kind:string;body_name:string;minutes_approved_at:string|null;scheduled_at:string;sentences:{section:string;text:string;refs:{url:string;page:number}[]}[]};
+type Publication={id:string;municipality_id:string;kind:string;body_name:string;minutes_approved_at:string|null;scheduled_at:string;sentences:{section:string;text:string;refs:{url:string;page:number}[]}[]};
 const date=(row:Publication)=>new Date(row.scheduled_at).toLocaleDateString("en-US",{timeZone:"America/New_York",month:"long",day:"numeric",year:"numeric"});
 export function Share({title,note}:{title:string;note:string}){
  const [message,set]=useState("");
@@ -57,5 +58,5 @@ export default function PublicationPage(){
  <div className="paired">{section("passes")}{section("fails")}</div>
  {["proposal","cost","perHome","proposer"].map(section)}
  <div className="paired">{section("for")}{section("against")}</div></>}
- <Share title={title} note={warning||date(p)}/><Link to="/corrections">{msg("Corrections")}</Link></section>;
+ {recap&&p.municipality_id&&<Watch kind="town" target={p.municipality_id}/>}<Share title={title} note={warning||date(p)}/><Link to="/corrections">{msg("Corrections")}</Link></section>;
 }

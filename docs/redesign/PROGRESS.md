@@ -61,3 +61,5 @@ Phase 7. Check transcript citations against exact timestamp evidence. Unit, type
 Phase 8. Test seeded first visits, screenshots, accessibility and town height. Unit, type, build and focused browser checks passed.
 
 Phase 9. Offer a town follow only after a successful poll response. Unit, type, build and focused browser checks passed.
+
+Phase 10. Offer follows on recaps and link guests to sign-in. Unit, type, build and focused browser checks passed.
