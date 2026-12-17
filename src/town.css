@@ -100,3 +100,5 @@ body footer .footer-bottom,body footer>small{font-size:13px}
 .chip.landed summary,.chip.onTrack summary{background:#dcf6e8;color:#11593c}
 .chip.delayed summary{background:#fff0c4;color:#704000}
 .town-panels article .chip{margin-bottom:8px}
+
+.town-intro .town-panels article>p.record-date{display:block;text-transform:capitalize}

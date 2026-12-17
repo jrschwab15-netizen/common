@@ -2,7 +2,7 @@ import {AdminMeetings} from "./AdminMeetings";
 import {useEffect,useState} from "react";
 import {adminSupabase as db} from "./admin-auth";
 import {flags,type Setting} from "./civic";
-import {t} from "./i18n";
+import {msg,t} from "./i18n";
 
 export default function AdminCivic(){
   const [towns,setTowns]=useState<{id:string;name:string;state_code:string}[]>([]);
@@ -17,7 +17,7 @@ export default function AdminCivic(){
   useEffect(()=>{
     const request=new AbortController();
     setBusy(true);
-    const q=db.from("civic_flags").select("*");
+    const q=db.from("civic_effective_flags").select("*");
     void (town?q.eq("municipality_id",town):q.is("municipality_id",null))
       .abortSignal(request.signal).then(({data,error})=>{
         if(request.signal.aborted) return;
@@ -37,8 +37,8 @@ export default function AdminCivic(){
       <option value="">{t("all")}</option>
       {towns.map(r=><option key={r.id} value={r.id}>{r.name}, {r.state_code}</option>)}
     </select></label>
-    {flags.map(flag=><label key={flag}>{t(flag)}
-      <select disabled={busy} value={rows.find(r=>r.flag===flag)?.enabled.toString()??""} onChange={e=>void save(flag,e.target.value)}>
+    {flags.map(flag=><label key={flag}>{t(flag)}{rows.some(r=>r.flag===flag&&r.automatic)&&msg(" · Enabled automatically")}
+      <select disabled={busy} value={rows.find(r=>r.flag===flag&&!r.automatic)?.enabled.toString()??""} onChange={e=>void save(flag,e.target.value)}>
         <option value="">{t("inherit")}</option><option value="true">{t("on")}</option><option value="false">{t("off")}</option>
       </select></label>)}
     <p role="status">{status}</p>{town&&<AdminMeetings key={town} town={town}/>}

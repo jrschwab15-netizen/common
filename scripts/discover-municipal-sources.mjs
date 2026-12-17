@@ -50,7 +50,7 @@ async function request(u,delay=1000,validators={}) {
   last.set(host,Date.now());
   const {stdout}=await exec("curl",["-q","-sS","--proto","=https","--resolve",host+":443:"+address,"-A",agent,
     ...Object.entries(validators).flatMap(([key,value])=>["-H",key+": "+value]),"--max-time","35","--max-filesize","25000000","-w","\n%header{etag}\n%header{last-modified}\n%{http_code}\n%{redirect_url}",u.href],
-    {encoding:"buffer",windowsHide:true,maxBuffer:25100000});
+    {env:{PATH:process.env.PATH,SYSTEMROOT:process.env.SYSTEMROOT},encoding:"buffer",windowsHide:true,maxBuffer:25100000});
   const end=stdout.lastIndexOf(10),start=stdout.lastIndexOf(10,end-1);
   const lm=stdout.lastIndexOf(10,start-1),et=stdout.lastIndexOf(10,lm-1);
   const body=stdout.subarray(0,et),checksum=hash(body),retrieved_at=new Date().toISOString();
@@ -65,7 +65,7 @@ export async function fetchPage(u,depth=0,validators={}){
     let r=await request(new URL("/robots.txt",u));
     for(let i=0;i<4 && r.redirect && r.status>=300 && r.status<400;i++){
       const next=new URL(r.redirect);
-      if(!next.pathname.endsWith("/robots.txt")) break;
+      if(!next.pathname.endsWith("/robots.txt")||next.hostname.replace(/^www\./,"")!==u.hostname.replace(/^www\./,""))throw Error("Review robots.txt redirect");
       r=await request(next);
     }
     if([404,410].includes(r.status)) return policy("");

@@ -6,7 +6,7 @@ async function seed(page:Page){
  const town={id:"town",name:"Lexington",slug,government_form:"rep_town_meeting",coverage:{},boundary:null,imported_at:"2026-01-01"};
  const item={id:"item",title:"Example library roof",summary:"Example only. Repair referred to committee.",municipality_id:"town",thread_id:"thread",proposed_on:"2024-01-01",civic_events:[{occurred_on:"2024-02-12",kind:"referred",summary:"Referred",source_url:"https://example.invalid",page:3}],civic_responses:[]};
  const rows:Record<string,unknown>={
- municipalities:town,civic_flags:["civic_enabled","recaps_enabled"].map(flag=>({municipality_id:"town",flag,enabled:true})),
+ municipalities:town,civic_effective_flags:["civic_enabled","recaps_enabled"].map(flag=>({municipality_id:"town",flag,enabled:true})),
  stalled_candidates:[{...item,board_name:"Planning Board",body_id:"board"}],
  civic_threads:[{...item,civic_items:[item],slug:"example"}],civic_items:[item],
  town_numbers:[{metric:"operating_budget",amount:1234567890,peer_median:null,url:"https://example.invalid",fiscal_year:2026},{metric:"bond_rating",rating:"AAA",peer_median:null,url:"https://example.invalid",fiscal_year:2026},{metric:"single_family_bill",amount:12345,peer_median:null,url:"https://example.invalid",fiscal_year:2026},{metric:"residential",amount:11.2,peer_median:12.5,url:"https://example.invalid",fiscal_year:2026}],
@@ -60,7 +60,7 @@ test("town ready within two seconds on a throttled phone",async({page},info)=>{
 test("a live vote stays unofficial and year review needs a town flag",async({page})=>{
  await seed(page);
  let year=false;
- await page.route("**/rest/v1/civic_flags?*",r=>r.fulfill({json:[{municipality_id:"town",flag:"civic_enabled",enabled:true},{municipality_id:"town",flag:"year_enabled",enabled:year}]}));
+ await page.route("**/rest/v1/civic_effective_flags?*",r=>r.fulfill({json:[{municipality_id:"town",flag:"civic_enabled",enabled:true},{municipality_id:"town",flag:"year_enabled",enabled:year}]}));
  await page.route("**/rest/v1/vote_night?*",r=>r.fulfill({json:[{id:"test",name:"Example session",url:"https://example.invalid",updated_at:"2026-09-01T10:00Z",articles:[{title:"Roof repair",state:"passed"},{title:"Library stairs",state:"now"}]}]}));
  await page.route("**/rest/v1/civic_year?*",r=>r.fulfill({json:[{year:2026,meetings:15,boards:2,minutes:11}]}));
  await page.goto("/#/town-commons/"+slug);

@@ -6,7 +6,7 @@ const en = {
   botPrivacy:"CommonBot does not sign in, solve CAPTCHAs or bypass paywalls. Common keeps a private copy of each response with its retrieval date and SHA-256 checksum.",
   botContact:"Contact Common about a website or correction", sources:"Town sources", approve:"Approve", reject:"Reject",
   reason:"Reason for this decision", none:"No sources waiting for review.", notChecked:"Link not checked", checked:"Home page reached",
-  review:"Check the official website, town, record type and access rules before approving each link. Approval does not start collection.",
+  review:"Check the official website, town, record type and access rules before approving each link. Approval queues this link for collection. We check the queue twice an hour. Only records that pass verification can activate meeting features.",
   official_site:"Official website", meeting_portal:"Meeting portal", agendas:"Agendas", minutes:"Minutes", video:"Video", budget:"Budget",
   warrant_or_docket:"Warrant or docket", annual_report:"Annual report", records_portal:"Records portal", bylaws_or_code:"Bylaws or code",
   select_board:"Select board",city_council:"City council",town_meeting:"Town meeting",planning_board:"Planning board",

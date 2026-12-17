@@ -159,7 +159,9 @@ Deno.serve(async req=>{
     .select('id,url,kind,label,body,platform,municipalities(name),last_http_status,robots_allowed')
     .eq('review_status','pending').order('municipality_id').order('kind').limit(1000);
    if(error)fail('Could not load sources.',503);
-   return send({sources:data});
+   const jobs=await db.from("municipal_sources").select("id,url,kind,municipalities(name),civic_source_runs(outcome,checked_at,meetings,documents)").eq("review_status","approved").order("reviewed_at",{ascending:false});
+   if(jobs.error)fail("Could not load collection history.",503);
+   return send({collection:jobs.data,sources:data});
   }
   if(b.action==='review-source'){
    if(!uuid(b.id)||!['approved','rejected'].includes(b.status)||typeof b.reason!=='string'||b.reason.trim().length<3||b.reason.length>500)fail('Invalid review.');
