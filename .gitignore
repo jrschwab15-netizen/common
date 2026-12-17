@@ -14,3 +14,4 @@ supabase/core.sql
 data/aliases/
 data/aliases-validated.json
 supabase/.temp/
+/output/common-private/
