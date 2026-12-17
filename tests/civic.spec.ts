@@ -9,12 +9,12 @@ for(const width of [1440,768,390,320])test("Civic records fit "+width,async({pag
   const url=r.request().url();
   const recap=url.includes("recap");
   const pub={id:"test",body_name:"Example board",scheduled_at:"2026-01-10T16:00Z",kind:recap?"recap":"explainer",sentences:[{section:recap?"summary":"proposal",text:example.title,refs:[{url:"https://example.invalid",page:1}]}]};
-  return r.fulfill({json:url.includes("civic_items")?[item]:url.includes("civic_publications")?[pub]:[]});
+  return r.fulfill({json:url.includes("pulse_results")?[{id:"p",question:"Example question",total:49,ends_at:"2020-01-01",yes:42}]:url.includes("civic_items")?[item]:url.includes("civic_publications")?[pub]:[]});
  });
  for(const path of ["threads/example","recap/recap","explain/example","index/example"]){
   await page.goto("/#/civic/"+path);
   await expect(page.locator("main h1").first()).toBeVisible();
-  if(path.startsWith("threads")){await page.locator(".chip summary").click();await expect(page.locator(".chip p")).toBeVisible()}
+  if(path.startsWith("threads")){await expect(page.getByText(/49 responses/)).toContainText("Not a scientific poll");await expect(page.getByText("Yes 42",{exact:false})).toHaveCount(0);await page.locator(".chip summary").click();await expect(page.locator(".chip p")).toBeVisible()}
   if(path.startsWith("recap"))await expect(page.getByText("Unofficial until minutes are approved")).toBeVisible();
   if(path.startsWith("explain"))await expect(page.getByText(/No public statement against/)).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);

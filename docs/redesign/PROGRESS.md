@@ -9,7 +9,7 @@
 - [x] 6 Follow-through score
 - [x] 7 AI drafting with citations
 - [x] 8 Screens
-- [ ] 9 Resident polls (Pulse)
+- [x] 9 Resident polls (Pulse)
 - [ ] 10 Follows, alerts, Plus and Pro
 - [ ] 11 Search visibility
 - [ ] 12 Trust pages and outreach
@@ -30,3 +30,5 @@ Phase 6 · Added gated snapshots and a pure projection from reviewed inputs. Pro
 Phase 7 · Private editorial queue and server-only drafting with resolvable page references. Validate vendor, transcripts and privacy on staging before use. Human review is required.
 
 Phase 8 · Cited reading views, balanced quotes, rule chips and share cards. Eight responsive Chrome cases with axe across four widths passed. Full design parity needs owner review.
+
+Phase 9 · One response per canonical address, mailed codes, thresholded aggregate view and share disclosure. No real codes issued or votes collected.

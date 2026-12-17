@@ -1,3 +1,4 @@
+import AdminPostal from "./AdminPostal";
 import AdminDrafts from "./AdminDrafts";
 import AdminItems from "./AdminItems";
 import Coverage from "./Coverage";
@@ -36,6 +37,7 @@ const adminViews = [
   { label: t("coverage"), View: Coverage },
   { label: msg("Civic records"), View: AdminItems },
   { label: msg("Editorial review"), View: AdminDrafts },
+  { label: msg("Postal verification"), View: AdminPostal },
   { label: t("sources"), View: AdminSources },
   { label: t("settings"), View: AdminCivic },
   { label: "Support", View: AdminSupport },
