@@ -71,7 +71,7 @@ export default function AdminIndexPublication() {
   }
 
   return <section className="page narrow">
-    <h1>Common Index publication</h1>
+    <h1>Streets publication</h1>
     {status && <p role="status">{status}</p>}
     {error && <p role="alert">{error}</p>}
     <details>

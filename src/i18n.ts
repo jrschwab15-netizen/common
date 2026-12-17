@@ -1,0 +1,24 @@
+const en = {
+  bot:"How CommonBot works", botRules:"CommonBot checks public town websites for agendas, minutes, budgets and other public records. It follows robots.txt and makes at most one request per second to each host.",
+  botPrivacy:"CommonBot does not sign in, solve CAPTCHAs or bypass paywalls. Common keeps a private copy of each response with its retrieval date and SHA-256 checksum.",
+  botContact:"Contact Common about a website or correction", sources:"Town sources", approve:"Approve", reject:"Reject",
+  reason:"Reason for this decision", none:"No sources waiting for review.", notChecked:"Link not checked", checked:"Home page reached",
+  review:"Check the official website, town, record type and access rules before approving each link. Approval does not start collection.",
+  official_site:"Official website", meeting_portal:"Meeting portal", agendas:"Agendas", minutes:"Minutes", video:"Video", budget:"Budget",
+  warrant_or_docket:"Warrant or docket", annual_report:"Annual report", records_portal:"Records portal", bylaws_or_code:"Bylaws or code",
+  select_board:"Select board",city_council:"City council",town_meeting:"Town meeting",planning_board:"Planning board",
+  school_committee:"School committee",finance_committee:"Finance committee",zba:"Zoning board of appeals",other:"Other",
+
+  noRecaps:"Meeting recaps are not available here yet.",
+  town:"Town", threads:"Threads", report:"Report", numbers:"Numbers", you:"You",
+  choose:"Choose a town", last:"Last meeting", emptyRecap:"No meeting recap has been published yet.",
+  emptyThreads:"No public threads yet.", future:"Civic tracking has not started here yet.",
+  index:"Common Index", streets:"Streets", follow:"Follow-through", unrated:"Not yet rated",
+  method:"The Common Index combines Streets and Follow-through. Only Streets is available today.",
+  near:"Near your street", alerts:"Email me civic updates", error:"Unable to save. Please try again.",
+  settings:"Civic settings", all:"All towns", inherit:"Use default", on:"On", off:"Off",
+  civic_enabled:"Civic tracking", recaps_enabled:"Recaps", polls_enabled:"Polls",
+  plus_enabled:"Common Plus", pro_enabled:"Common Pro", saved:"Saved", loading:"Loading…",
+  nav:"Main navigation", townLink:"Change town", more:"View numbers", unavailable:"Settings unavailable."
+};
+export const t = (key: keyof typeof en) => en[key];

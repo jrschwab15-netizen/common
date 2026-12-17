@@ -39,7 +39,7 @@ function IndexError({ retry }: { retry: () => void }) {
   return <p role="status">The latest Index could not be loaded. <button type="button" onClick={retry}>Retry</button></p>;
 }
 
-export default function CommonIndex() {
+export default function Streets() {
   useUsageEvent("index_view");
   const {rows,error,retry} = useIndex();
   const [query,setQuery] = useState("");
@@ -51,8 +51,8 @@ export default function CommonIndex() {
     (!population || (row.population != null && (row.population >= 50000) === (population === "large"))) &&
     (!density || (row.density != null && (row.density >= 500) === (density === "dense"))),
   );
-  return <section className="city-statistics" aria-labelledby="common-index-title">
-    <h2 id="common-index-title">Common Index</h2>
+  return <section className="city-statistics" aria-labelledby="streets-title">
+    <h2 id="streets-title">Streets</h2>
     <p>Observed-report ranking for Massachusetts. Coverage depends on where people report issues.</p>
     <div className="actions">
       <label>Find a town <input type="search" value={query} onChange={event => {setQuery(event.target.value); setShown(25);}} /></label>
@@ -64,7 +64,7 @@ export default function CommonIndex() {
       </select></label>
     </div>
     {error && <IndexError retry={retry} />}
-    {!rows && !error && <p role="status">Loading Common Index…</p>}
+    {!rows && !error && <p role="status">Loading Streets…</p>}
     {matches?.length === 0 && <p>No towns match your search.</p>}
     <ul className="town-city-directory">{matches?.slice(0,shown).map(row => <li key={row.slug}>
       <Link to={'/town-commons/' + row.slug}>{row.rank ? '#' + row.rank + ' ' : ''}{row.name}</Link>
@@ -79,8 +79,8 @@ export default function CommonIndex() {
 export function TownIndexStatus({ slug, compact = false }: { slug: string; compact?: boolean }) {
   const {rows,error,retry} = useIndex(slug);
   const row = rows?.find(item => item.slug === slug);
-  return <section className={compact ? "city-snapshot-index" : "city-statistics"} aria-label="Common Index">
-    {!compact && <h2>Common Index</h2>}
+  return <section className={compact ? "city-snapshot-index" : "city-statistics"} aria-label="Streets">
+    {!compact && <h2>Streets</h2>}
     {error && <IndexError retry={retry} />}
     {row ? <>
       <p><Grade row={row} /></p>
@@ -103,7 +103,7 @@ export function TownIndexStatus({ slug, compact = false }: { slug: string; compa
         </>}
         <Link to="/methodology">Read the methodology</Link>
       </>}
-    </> : !error && <p role="status">{rows ? "Common Index data is unavailable." : "Loading Common Index…"}</p>}
+    </> : !error && <p role="status">{rows ? "Streets data is unavailable." : "Loading Streets…"}</p>}
   </section>;
 }
 

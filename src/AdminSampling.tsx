@@ -28,7 +28,7 @@ export default function AdminSampling() {
   }
 
   return <section className="page narrow">
-    <h1>Common Index sampling</h1>
+    <h1>Streets sampling</h1>
     <p>Approve a dated inventory from an official source. Every unit needs its own evidence of public maintenance responsibility and an assessment window.</p>
     <form onSubmit={event => void approve(event)}>
       <label>Town slug<input name="town" required /></label>

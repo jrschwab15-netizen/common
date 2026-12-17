@@ -74,6 +74,31 @@ Deno.serve(async req=>{
   const raw=await req.text();if(raw.length>limit)fail('Request too large.',413);
   b=JSON.parse(raw);if(!b||typeof b.action!=='string')fail('Invalid action.');
  }
+ if(['change-civic-flag','pending-sources','review-source'].includes(b.action)){
+  const actor=requireUser();
+  const sessionClient=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{
+   global:{headers:{Authorization:bearer!}},auth:{persistSession:false,autoRefreshToken:false}
+  });
+  const permission=await sessionClient.rpc('can_review_report_rewards');
+  if(permission.error||permission.data!==true)fail('Moderator access with MFA required.',403);
+  if(b.action==='pending-sources'){
+   const {data,error}=await db.from('municipal_sources')
+    .select('id,url,kind,label,body,platform,municipalities(name),last_http_status,robots_allowed')
+    .eq('review_status','pending').order('municipality_id').order('kind').limit(1000);
+   if(error)fail('Could not load sources.',503);
+   return send({sources:data});
+  }
+  if(b.action==='review-source'){
+   if(!uuid(b.id)||!['approved','rejected'].includes(b.status)||typeof b.reason!=='string'||b.reason.trim().length<3||b.reason.length>500)fail('Invalid review.');
+   const {error}=await db.rpc('review_municipal_source',{p_actor:actor,p_id:b.id,p_status:b.status,p_reason:b.reason.trim()});
+   if(error)fail('Could not review this source. Refresh and retry.',409);
+   return send({ok:true});
+  }
+  if((b.town!==null&&!uuid(b.town))||typeof b.flag!=='string'||(b.enabled!==null&&typeof b.enabled!=='boolean'))fail('Invalid setting.');
+  const {error}=await db.rpc('change_civic_flag',{p_actor:actor,p_town:b.town,p_flag:b.flag,p_value:b.enabled});
+  if(error)fail('Cannot change setting.');
+  return send({ok:true});
+ }
  if(b.action==='usage-event'){
   if(!uuid(b.event_id)||!['report_started','town_view','index_view'].includes(b.event_name))fail('Invalid event.');
   await limited(`usage:${network}:${Math.floor(Date.now()/3600000)}`,30,3600);

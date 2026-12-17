@@ -1,3 +1,4 @@
+import { directory } from "./directory";
 import { test, expect } from "@playwright/test";
 test("home stays public, guest reporting works, and emergency stops photos", async ({
   page,
@@ -133,9 +134,10 @@ test("an older report shares photo and notes only after receipt opt-in", async (
   await expect(page.getByText("Paint on the public wall.")).toBeVisible();
   await expect(page.getByRole("img", { name: "Report photo 1" })).toBeVisible();
 });
-test("directory search uses official live records and keyboard selection", async ({
+test("directory search uses saved records and keyboard selection", async ({
   page,
 }) => {
+  await directory(page, "Cambridge");
   await page.goto("/");
   const search = page.getByRole("combobox", { name: "Search by city, town, county, or neighborhood" });
   await search.fill("Cambridge");

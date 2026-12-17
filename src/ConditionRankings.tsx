@@ -44,7 +44,7 @@ export function ConditionRankings({ state }: { state: string }) {
   const [version, setVersion] = useState("v1");
   return <>
     <label>Condition ranking version<select value={version} onChange={event => setVersion(event.target.value)}>
-      <option value="v1">Common Index v1</option><option value="v2">Common Index v2</option>
+      <option value="v1">Streets v1</option><option value="v2">Streets v2</option>
     </select></label>
     {version === "v2" ? <ConditionV2 key={state} state={state} /> : <ConditionV1 state={state} />}
   </>;
@@ -91,11 +91,11 @@ function ConditionV2({ state }: { state: string }) {
     });
     return () => request.abort();
   }, [state]);
-  if (rows === undefined) return <p role="status">Loading Common Index v2…</p>;
-  if (rows === null) return <p role="status">Common Index v2 is unavailable.</p>;
-  if (!rows.length) return <p role="status">No towns meet the v2 evidence and comparable peer requirements. Eligible v1 scores appear in Common Index v1.</p>;
+  if (rows === undefined) return <p role="status">Loading Streets v2…</p>;
+  if (rows === null) return <p role="status">Streets v2 is unavailable.</p>;
+  if (!rows.length) return <p role="status">No towns meet the v2 evidence and comparable peer requirements. Eligible v1 scores appear in Streets v1.</p>;
   return <>
-    <p>Common Index v2 · Window through {rows[0].window_end} · Evidence method {rows[0].method_version}</p>
+    <p>Streets v2 · Window through {rows[0].window_end} · Evidence method {rows[0].method_version}</p>
     <p>Open cases per 1,000 residents count verified issues in observed units. The denominator reflects residents. Visitors and daytime demand are outside this measure.</p>
     <ul className="town-city-directory">{rows.map(row => <li key={row.slug}>
       <Link to={`/town-commons/${row.slug}`}>#{row.place} {row.town}</Link>

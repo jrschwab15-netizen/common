@@ -15,7 +15,7 @@ await Promise.all(municipalities.map(async ({name,slug})=>{
   const title=escapeHtml(name)+" | Common";
   const path="/town-commons/"+slug+"/";
   const canonical=publicOrigin+path;
-  const description="See reported public infrastructure issues, the Common Index, and public works spending in "+escapeHtml(name)+", Massachusetts.";
+  const description="See reported public infrastructure issues, the Streets score, and public works spending in "+escapeHtml(name)+", Massachusetts.";
   const directory=resolve(outDir,"town-commons",slug);
   await mkdir(directory,{recursive:true});
   await writeFile(resolve(directory,"index.html"),`<!doctype html>
@@ -32,3 +32,6 @@ ${styles}</head><body><main class="page narrow"><a class="wordmark" href="/">com
 await writeFile(resolve(outDir,"sitemap.xml"),
   '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+
   municipalities.map(({slug})=>'<url><loc>'+publicOrigin+'/town-commons/'+slug+'/</loc></url>').join("")+'</urlset>');
+
+await mkdir(resolve(outDir,"bot"),{ recursive:true });
+await writeFile(resolve(outDir,"bot/index.html"),builtHome.replace("<head>",'<head><script>location.replace("/#/bot")</script>'));

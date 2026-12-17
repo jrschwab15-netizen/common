@@ -16,7 +16,7 @@ export default function CitySnapshot({ name, state = "Massachusetts", reports, f
         <img src={`${import.meta.env.BASE_URL}brand/common-map-pin.png`} alt="" />
       </div>
       <div className="city-snapshot-details">
-        <p className="city-snapshot-label">{profile ? "Common Index" : "City snapshot"}</p>
+        <p className="city-snapshot-label">{profile ? "Streets" : "City snapshot"}</p>
         <Heading>{name}, {state}</Heading>
         <dl className="city-snapshot-totals">
           <div><dt>Total reports</dt><dd>{reports}</dd></div>
