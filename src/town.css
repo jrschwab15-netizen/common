@@ -64,3 +64,20 @@ body:has(.welcome,.town-intro){background:#f4f6f9;color:#142033}
 .welcome>section:first-child{padding:14px 0 24px}.town-commons:has(.town-intro){padding:0 0 32px}.town-intro .town-panels{margin:12px 0;gap:10px}.town-intro .town-panels section{padding:14px}}
 
 .report-shell>.shared-header nav.town-nav{display:flex}
+
+.guide-links{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;padding:20px;font-size:14px}
+.welcome .beta{margin-top:12px}
+.welcome .searchbar{border:2px solid #254fff;border-radius:14px;padding:5px 6px}
+.welcome .searchbar button{color:white;background:#214bef;border-radius:10px;padding:9px}
+.town-intro .town-panels .town-panels{margin:0}
+.town-intro .figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.town-intro .figures section{padding:12px}
+.town-intro .figures :is(h3,a,p){font-size:14px;margin:4px 0;line-height:1.3}
+@media(max-width:800px){
+body:has(.town-intro,.welcome) footer{padding:24px 18px}
+body:has(.town-intro,.welcome) .footer-top{display:none}
+body:has(.town-intro,.welcome) .footer-bottom{margin-top:0;padding-top:10px}
+.town-intro .town-panels article{padding:12px;margin:6px 0}
+.town-intro .town-panels article a{font-size:16px}
+.town-intro .town-panels article p,.town-intro .figures p{display:none}
+}

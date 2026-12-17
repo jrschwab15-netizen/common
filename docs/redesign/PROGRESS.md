@@ -57,3 +57,5 @@ Phase 5. Use dated evidence for stalls and exclude future events. Unit, type, bu
 Phase 6. Verify the longer town meeting maturity window. Unit, type, build and focused browser checks passed.
 
 Phase 7. Check transcript citations against exact timestamp evidence. Unit, type, build and focused browser checks passed.
+
+Phase 8. Test seeded first visits, screenshots, accessibility and town height. Unit, type, build and focused browser checks passed.

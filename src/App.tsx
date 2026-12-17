@@ -1805,7 +1805,7 @@ export default function App() {
           </section>
         )}
       </main>
-      {route.pathname !== "/report" && <div className="filters page">
+      {route.pathname !== "/report" && <div className="guide-links">
         <Link to="/streets-guide?section=how">How it works</Link>
         <Link to="/streets-guide?section=issues">Public reports</Link>
         {!session && <Link to="/my-reports">My Reports</Link>}
