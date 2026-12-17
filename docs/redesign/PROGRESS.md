@@ -55,3 +55,5 @@ Phase 4. Select the latest available fiscal year independently per tile. Unit, t
 Phase 5. Use dated evidence for stalls and exclude future events. Unit, type, build and focused browser checks passed.
 
 Phase 6. Verify the longer town meeting maturity window. Unit, type, build and focused browser checks passed.
+
+Phase 7. Check transcript citations against exact timestamp evidence. Unit, type, build and focused browser checks passed.
