@@ -11,7 +11,7 @@ test('walkthrough shows the complete report and shared navigation searches a cit
  await section.screenshot({path:info.outputPath('animated-walkthrough.png')});
  await expect(section).toContainText('Your reporting area');
  await page.getByRole('link',{name:'My Reports',exact:true}).click();await expect(page).toHaveURL(/auth/);await expect(page.getByRole('navigation',{name:'Main navigation'})).toBeVisible();
- await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Town Commons'})).toBeVisible();
+ await expect(page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Town',exact:true})).toBeVisible();
  await page.getByRole('link',{name:'Public reports',exact:true}).click();await expect(page.locator('#issues')).toBeVisible();
  await expect(page.locator('.common-approved-page')).toContainText('openbeta.net');
 });

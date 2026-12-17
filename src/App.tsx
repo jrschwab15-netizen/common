@@ -1,3 +1,5 @@
+import {TownNav,TownShell,CivicAlerts} from "./TownShell";
+import {t} from "./i18n";
 import { useUsageEvent } from "./usage-event";
 import { useScreenTransition } from "./useScreenTransition";
 import PersonalFootprint from "./PersonalFootprint";
@@ -21,7 +23,7 @@ import ApprovedHome from "./ApprovedHome";
 import CityMap from "./CityMap";
 import CitySnapshot from "./CitySnapshot";
 import CityStatistics from "./CityStatistics";
-import CommonIndex, { TownDemographics, TownIndexStatus } from "./CommonIndex";
+import Streets, { TownDemographics, TownIndexStatus } from "./Streets";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   Link,
@@ -97,7 +99,7 @@ function Search({ initial = "" }: { initial?: string }) {
     B(false);
     A(-1);
     navigate(
-      `/town-commons/${p.slug}${p.matched_alias ? `?neighborhood=${encodeURIComponent(p.matched_alias)}` : ""}`,
+      `/town-commons/${p.slug}${["/threads","/numbers"].includes(location.hash.slice(1)) ? location.hash.slice(1) : ""}${p.matched_alias ? `?neighborhood=${encodeURIComponent(p.matched_alias)}` : ""}`,
     );
   };
   return (
@@ -311,7 +313,7 @@ function TownCommonsPage() {
       <Search />
     </div>
     <ErrorNotice error={error} />
-    <CommonIndex />
+    <Streets />
     {issues ? <>
       <CityStatistics cities={cities} openLitterByCity={openLitterByCity} litterComplete={litterComplete} />
       <CityMap name="Town Commons" issues={issues} cities={cities} />
@@ -331,7 +333,7 @@ function TownCommonsPage() {
     </> : <p role="status">Loading published reports…</p>}
   </section>;
 }
-function PlacePage() {
+function PlacePage({selectTown,view}:{selectTown:(slug:string)=>void;view?:string}) {
   useUsageEvent("town_view");
   const { slug } = useParams();
   const [params] = useSearchParams();
@@ -366,6 +368,7 @@ function PlacePage() {
         B(false);
         return;
       }
+      selectTown(data.slug);
       P({ ...data, coverage: data.coverage as unknown as Coverage });
       const { issues, incomplete } = await publishedIssues(request.signal, data.id);
       if (!request.signal.aborted) {
@@ -405,6 +408,8 @@ function PlacePage() {
         <Search />
       </div>
       <ErrorNotice error={error} />
+      <TownShell key={p.id} name={p.name} id={p.id} slug={p.slug} view={view} count={reportsComplete ? issues.length : null}/>
+      {!view && <>
       <CityMap name={p.name} state={placeStateName(p.slug)} boundary={p.boundary} issues={filteredIssues}
         summary={<CitySnapshot name={p.name} state={placeStateName(p.slug)} reports={issues.length} fixed={fixed} profile><TownIndexStatus key={p.slug} slug={p.slug} compact /></CitySnapshot>} />
       <TownIndexStatus key={p.slug} slug={p.slug} />
@@ -478,6 +483,7 @@ function PlacePage() {
       <p>
         <Link to="/methodology">Sources and methodology →</Link>
       </p>
+      </>}
     </section>
   );
 }
@@ -1307,6 +1313,7 @@ function MyReports({ session }: { session: Session | null }) {
       <div className="eyebrow">YOUR PRIVATE VIEW</div>
       <h1>My reports.</h1>
       <PersonalFootprint key={session.user.id} />
+
       <div className="filters">
         <label>
           Search your reports
@@ -1354,11 +1361,12 @@ function MyReports({ session }: { session: Session | null }) {
             </div>
           ))
       )}
+      <FollowedIssues key={"issues"+session.user.id} />
+      <FollowedPlaces key={"places"+session.user.id} />
+      <CivicAlerts uid={session.user.id}/>
       <details className="city-coverage-details">
         <summary>Community activity</summary>
         <MemberReferral key={session.user.id} />
-        <FollowedIssues key={session.user.id} />
-        <FollowedPlaces key={session.user.id} />
       </details>
     </section>
   );
@@ -1602,7 +1610,8 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
       "Common maps reports about shared public infrastructure. Directory boundaries establish a municipality. Maintenance responsibility requires separate verification.",
       "New reports can publish an approximate issue location and a category. With your consent, Common can publish your photo and description after review. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
-      "The Common Index uses published issues from the past 365 days and older open issues. It weights issues fixed (45%), open issue age (25%), reported issue burden (20%), and spending context (10%). Missing population or comparable spending uses a neutral score of 50 for the affected component.",
+      t("method"),
+      "Streets uses published issues from the past 365 days and older open issues. It weights issues fixed (45%), open issue age (25%), reported issue burden (20%), and spending context (10%). Missing population or comparable spending uses a neutral score of 50 for the affected component.",
       "Early means 1–9 reports, preliminary means 10–29, and developing coverage means 30 or more. These labels describe reporting coverage. The Index grades observed maintenance and cannot assess safety or overall government performance.",
       "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. New Jersey and North Carolina boundaries come from the U.S. Census Bureau’s TIGERweb service. Alias results appear only after a source-supported import.",
     ],
@@ -1667,6 +1676,8 @@ export default function App() {
   const [session, S] = useState<Session | null>(null),
     [authReady, A] = useState(false),
     [authError, E] = useState("");
+  const [town,selectTown] = useState(()=>{try{return localStorage.getItem("common.town")||""}catch{return ""}});
+  useEffect(()=>{if(town) try{localStorage.setItem("common.town",town)}catch{}},[town]);
   const route = useLocation();
   const pageScreen = useScreenTransition<HTMLElement>(route.pathname, authReady && route.pathname !== "/report");
   const navigate = useNavigate();
@@ -1729,12 +1740,7 @@ export default function App() {
       <header className="shared-header">
         <div className="header-left"><Link className="wordmark" to="/" aria-label="Common home"><img src={import.meta.env.BASE_URL + "brand/common-mark.png"} alt=""/>common.</Link></div>
         <Link className="button small header-quick-report" to="/report"><span className="quick-report-plus" aria-hidden="true">+</span>Quick Report</Link>
-        <nav aria-label="Main navigation">
-          <Link to="/?section=how">How it works</Link>
-          <Link to="/?section=issues">Public reports</Link>
-          {!session && <Link to="/my-reports">My Reports</Link>}
-          <Link to="/town-commons">Town Commons</Link>
-        </nav>
+        <TownNav slug={town}/>
         {session ? <AccountMenu key={session.user.id + route.pathname} user={session.user} /> :
           authReady && <Link className="header-account header-login" to="/auth">Log in</Link>}
       </header>
@@ -1742,15 +1748,17 @@ export default function App() {
         <ErrorNotice error={authError} />
         {authReady ? (
           <Routes>
-            <Route path="/" element={<Home session={session} />} />
+            <Route path="/" element={town && !route.search ? <Navigate replace to={"/town-commons/"+town}/> : <Home session={session} />} />
+            {(["threads","numbers"] as const).map(view=><Route key={view} path={"/town-commons/:slug/"+view} element={<PlacePage selectTown={selectTown} view={view}/>}/>)}
+            {(["threads","numbers"] as const).map(view=><Route key={view} path={"/"+view} element={<section className="page"><h1>{t(view)}</h1><p>{t("choose")}</p><Search /></section>}/>)}
             <Route path="/search" element={<SearchPage />} />
             <Route path="/support" element={<Support />} />
             <Route path="/town-commons" element={<TownCommonsPage />} />
             <Route path="/leaderboard" element={<Navigate to="/town-commons" replace />} />
             <Route path="/challenges" element={<Navigate to="/my-reports" replace />} />
-            <Route path="/town-commons/:slug" element={<PlacePage />} />
+            <Route path="/town-commons/:slug" element={<PlacePage selectTown={selectTown} />} />
             <Route path="/town-commons/:slug/assess" element={<SpaceAssessment key={route.pathname} signedIn={!!session} />} />
-            <Route path="/places/:slug" element={<PlacePage />} />
+            <Route path="/places/:slug" element={<PlacePage selectTown={selectTown} />} />
             <Route path="/public-places/:id" element={<PublicPlaceProfile key={route.pathname + session?.user.id} signedIn={!!session} />} />
             <Route path="/report" element={<ReportPage key={route.key} session={session} />} />
             <Route path="/auth" element={session ? <Navigate to="/" replace /> : <AccountEntry />} />
@@ -1792,6 +1800,11 @@ export default function App() {
           </section>
         )}
       </main>
+      {route.pathname !== "/report" && <div className="filters page">
+        <Link to="/?section=how">How it works</Link>
+        <Link to="/?section=issues">Public reports</Link>
+        {!session && <Link to="/my-reports">My Reports</Link>}
+      </div>}
       {route.pathname !== "/" && route.pathname !== "/report" && (
       <footer>
         <div className="footer-top">

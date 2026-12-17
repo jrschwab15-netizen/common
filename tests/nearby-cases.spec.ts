@@ -77,7 +77,7 @@ test("nearby reports show photos and use the draft description without requiring
 test('home search opens a Town Commons profile with coverage below the map',async({page})=>{
  await directory(page, "Boston");
   await page.goto('/');const nav=page.getByRole('navigation',{name:'Main navigation'});
- await expect(nav.getByRole('link',{name:'Town Commons'})).toHaveAttribute('href','#/town-commons');
+ await expect(nav.getByRole('link',{name:'Town',exact:true})).toHaveAttribute('href','#/town-commons');
  const search=page.getByRole('region',{name:'Find your town'}).getByRole('combobox');await search.fill('Boston');await page.getByRole('listbox').getByRole('option').first().click();
  await expect(page).toHaveURL(/#\/town-commons\/boston/);
  await expect(page.getByRole('complementary',{name:'Boston report summary'})).toBeVisible();

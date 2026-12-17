@@ -15,7 +15,7 @@ await Promise.all(municipalities.map(async ({name,slug})=>{
   const title=escapeHtml(name)+" | Common";
   const path="/town-commons/"+slug+"/";
   const canonical=publicOrigin+path;
-  const description="See reported public infrastructure issues, the Common Index, and public works spending in "+escapeHtml(name)+", Massachusetts.";
+  const description="See reported public infrastructure issues, the Streets score, and public works spending in "+escapeHtml(name)+", Massachusetts.";
   const directory=resolve(outDir,"town-commons",slug);
   await mkdir(directory,{recursive:true});
   await writeFile(resolve(directory,"index.html"),`<!doctype html>
