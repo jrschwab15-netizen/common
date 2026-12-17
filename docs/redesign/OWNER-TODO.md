@@ -17,3 +17,4 @@
 - [ ] Set server-only STRIPE_SECRET_KEY, STRIPE_PLUS_PRICE, STRIPE_PRO_PRICE, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY, CIVIC_FROM and CIVIC_WORKER_TOKEN. Configure signed subscription webhooks, authenticated delivery schedule and opt-out tests. Review each customer for conflicts and record permission in civic_billing_eligibility before accepting payment.
 - [ ] Enable CIVIC_PRERENDER=1 only after database release and privacy review. Rebuild on corrections, withdrawals and flag changes to clear static copies.
 - [ ] Review trust copy, replace founder placeholder, and send clerk-outreach.md only when ready.
+- [ ] Configure budget alerts and caps before enabling external services. Run the isolated staging load test and rollback exercise in LAUNCH-CHECKLIST.md.

@@ -1,3 +1,7 @@
+# Civic redesign review · December 17, 2026
+
+Phases 3–13 are integration work only. See [launch readiness](redesign/LAUNCH-CHECKLIST.md) for verified fixture results and outstanding staging, editorial, service and launch gates. The Phase 2 release is the last deployment. Earlier status notes follow for historical context.
+
 # Review and implementation status — November 15, 2026
 
 ## Verified working

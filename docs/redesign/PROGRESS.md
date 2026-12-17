@@ -13,9 +13,9 @@
 - [x] 10 Follows, alerts, Plus and Pro
 - [x] 11 Search visibility
 - [x] 12 Trust pages and outreach
-- [ ] 13 Launch readiness
+- [x] 13 Launch readiness review (release blocked)
 
-Continue with fixtures only. Never ingest pending links.
+STOP at Phase 13. The checklist tracks code and fixture milestones. Live readiness is separate. Read LAUNCH-CHECKLIST.md before scheduling any staging work. No production release is authorized for Phases 3 through 13. Never ingest pending links.
 
 Phase 0 passed. Phase 1 passed 29 unit and 52 preview browser tests, TypeScript and build. Discovery completed for 41 towns. Local checks passed (31 unit, 54 browser, TypeScript and build). See DISCOVERY.md. Confirm GitHub CI and deployed release before resuming. Source approvals remain owner-controlled. Owner requested live site and backend after verification.
 
@@ -38,3 +38,5 @@ Phase 10 · Opt-in follows, event queue, paid alert delivery, approved payer che
 Phase 11 · Rendered 351 directory pages offline. Civic content is opt-in at release build time, from public reads only. Real content awaits publication.
 
 Phase 12 · Added trust pages and an unsent clerk outreach template. Founder disclosure remains an explicit placeholder.
+
+Phase 13 · Reviewed accessibility, fixture performance, security and external gates. Keep all new services off until staging passes and owner approval is recorded.
