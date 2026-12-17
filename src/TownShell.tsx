@@ -1,3 +1,4 @@
+import Coverage from "./Coverage";
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { supabase } from "./lib";
@@ -32,7 +33,7 @@ export function TownShell({id,slug,name,view,count}:{id:string;slug:string;name:
   if(view==="numbers") return <><h1>{name} · {t("numbers")}</h1>
     <TownDemographics id={id} reportCount={count}/><TownIndexStatus slug={slug}/></>;
   return <div className="town-intro">
-    <h1>{name}</h1>
+    <h1>{name}</h1><Coverage town={id}/>
     <div className="town-panels">
       <section><Link to="/methodology">{t("index")} ↗</Link>
         <h2>{t("streets")}</h2><TownIndexStatus slug={slug} compact/>

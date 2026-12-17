@@ -1,0 +1,53 @@
+import {links} from "../discover-municipal-sources.mjs";
+const bodies={select_board:/select\s*(board|men)/i,city_council:/city council|town council/i,
+  town_meeting:/town meeting/i,planning_board:/planning board/i,finance_committee:/finance committee|appropriation committee/i,school_committee:/school committee/i};
+export const adapters={
+  civicplus_agendacenter:/AgendaCenter|ViewFile|<tr/i, unknown:/<tr|<article|<li/i,
+  civicclerk:/civicclerk|eventDate/i, primegov:/primegov|meetingDate/i,
+  legistar:/legistar|EventDate|View\.ashx/i, granicus:/granicus|MediaPlayer/i,
+  boarddocs:/boarddocs|meetingDate/i,escribe:/escribemeetings|Meeting.aspx/i,
+  novus:/novusagenda|MeetingView/i,laserfiche_weblink:/weblink|docview/i,
+  municode_meetings:/municode|meeting-date/i,ecode360:/ecode360|publicdocuments/i,custom:/./
+};
+// Runner sets TZ=America/New_York. Reject date-only records rather than invent a time.
+export function parse(page,platform,asOf){
+  const cutoff=new Date(asOf); cutoff.setUTCMonth(cutoff.getUTCMonth()-24);
+  const rows=[];
+  function add(label,when,files,status=""){
+    const type=Object.keys(bodies).find(k=>bodies[k].test(label));
+    if(!type || /fire department|public safety/i.test(label) || !when || !/\d:\d\d/.test(when)) return;
+    const time=new Date(when);
+    if(!Number.isFinite(+time) || time<cutoff) return;
+    const docs=[];
+    let video_url=null;
+    for(const f of files){
+      if(!f.url)continue;
+      const url=new URL(f.url,page.url);
+      if(url.protocol!=="https:" || url.username || url.password)continue;
+      const desc=f.label+" "+f.url;
+      if(/video|webcast|player/i.test(desc)){video_url=url.href;continue}
+      if(url.origin!==new URL(page.url).origin)continue;
+      const kind=/minutes/i.test(desc)?"minutes":/agenda|packet/i.test(desc)?"agenda":null;
+      if(kind)docs.push({kind,url:url.href});
+    }
+    rows.push({type,scheduled_at:time.toISOString(),video_url,docs,status:/cancel/i.test(status)?"cancelled":/held|completed/i.test(status)?"held":time>asOf?"scheduled":"unknown"});
+  }
+  if(!Object.hasOwn(adapters,platform))throw Error("Unsupported platform");
+  if(/^\s*[\[{]/.test(page.text)){
+    const data=JSON.parse(page.text);
+    for(const r of data.events??data.meetings??data){
+      const day=r.EventDate?.split("T")[0];
+      add(r.EventBodyName??r.bodyName??r.title,r.EventTime?day+" "+r.EventTime:r.eventDate??r.meetingDate??r.start,
+        [{label:"agenda",url:r.EventAgendaFile??r.agendaUrl},{label:"minutes",url:r.EventMinutesFile??r.minutesUrl},{label:"video",url:r.videoUrl}],r.status);
+    }
+  }else{
+    const html=page.text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");
+    for(const m of html.matchAll(/<(tr|article|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)){
+      const text=m[2].replace(/<[^>]*>|&nbsp;/gi," ").replace(/\s+/g," ");
+      const date=m[0].match(/datetime=["']([^"']+)/i)?.[1]??text.match(/(?:\d{1,2}\/\d{1,2}\/\d{4}|[A-Z][a-z]+ \d{1,2},? \d{4})\s+(?:at )?\d{1,2}:\d\d(?:\s*[ap]m)?/i)?.[0]?.replace(" at "," ");
+      const files=links({...page,text:m[2]});
+      if(platform==="unknown"||platform==="custom"||adapters[platform].test(page.text))add(text,date,files,text);
+    }
+  }
+  return rows;
+}

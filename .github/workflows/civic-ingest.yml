@@ -1,0 +1,31 @@
+name: Civic staging archive
+on:
+  schedule:
+    - cron: '25 8 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: civic-staging
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: python -m pip install pypdf==6.10.0
+      - run: node scripts/ingest-meetings/run.mjs
+        env:
+          STAGING_SUPABASE_URL: ${{ secrets.STAGING_SUPABASE_URL }}
+          STAGING_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.STAGING_SUPABASE_SERVICE_ROLE_KEY }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ingestion
+          path: output/ingestion.json
+      - if: failure()
+        run: echo "::error::Staging archive failed. Inspect the ingestion report and source IDs."
