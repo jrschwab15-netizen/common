@@ -1,3 +1,4 @@
+import {msg} from "./i18n";
 import { useEffect, useState } from "react";
 import { supabase } from "./lib";
 
@@ -38,7 +39,7 @@ export default function TownOutcomeMetrics({ town }: { town: string }) {
         <div><dt>Verified open cases (current)</dt><dd>{metrics.verified_open}</dd></div>
         <div><dt>Independently verified fixes</dt><dd>{metrics.verified_fixes}</dd></div>
         <div><dt>Eligible contributors</dt><dd>{metrics.contributors_suppressed ? "<5" : metrics.contributor_count ?? "—"}</dd></div>
-        <div><dt>Median acknowledgment</dt><dd>{duration(metrics.median_ack_hours, metrics.ack_count)}</dd></div>
+        <div><dt>{msg("Typical time until the town responds")}</dt><dd>{duration(metrics.median_ack_hours, metrics.ack_count)}</dd></div>
         <div><dt>Median resolution</dt><dd>{duration(metrics.median_fix_hours, metrics.fix_count)}</dd></div>
         <div><dt>90th percentile resolution</dt><dd>{duration(metrics.p90_fix_hours, metrics.fix_count)}</dd></div>
         <div><dt>Median unresolved age after delivery</dt><dd>{duration(metrics.median_backlog_age_hours, metrics.backlog_count)}</dd></div>

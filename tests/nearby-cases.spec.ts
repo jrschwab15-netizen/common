@@ -80,6 +80,7 @@ test('home search opens a Town Commons profile with coverage below the map',asyn
  await expect(nav.getByRole('link',{name:'Town',exact:true})).toHaveAttribute('href','#/town-commons');
  const search=page.getByRole('region',{name:'Find your town'}).getByRole('combobox');await search.fill('Boston');await page.getByRole('listbox').getByRole('option').first().click();
  await expect(page).toHaveURL(/#\/town-commons\/boston/);
+ await page.getByRole('link',{name:/View Streets/}).click();
  await expect(page.getByRole('complementary',{name:'Boston report summary'})).toBeVisible();
  await expect(page.getByText('Public spaces. A shared history.',{exact:false})).toHaveCount(0);
  expect(await page.locator('.city-coverage-details').evaluate(n=>!!(document.querySelector('.city-explorer')!.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);

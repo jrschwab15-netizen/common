@@ -1,3 +1,4 @@
+import {useRows} from "./useRows";
 import {useEffect,useState} from "react";
 import {supabase} from "./lib";
 import {t} from "./i18n";
@@ -9,8 +10,11 @@ export default function Numbers({id,compact=false}:{id:string;compact?:boolean})
  void supabase.from("town_numbers").select("*").eq("municipality_id",id).order("fiscal_year",{ascending:false}).abortSignal(a.signal)
  .then(({data})=>{if(!a.signal.aborted)set(data??[])});return ()=>a.abort()},[id]);
  const shown=compact?rows.filter((r,i)=>["single_family_bill","residential","bond_rating","operating_budget"].includes(r.metric)&&rows.findIndex(x=>x.metric===r.metric)===i):rows;
- return <section><h2>{t("fiscal")}</h2>{!shown.length&&<p>{t("noFiscal")}</p>}
- <div className="town-panels">{shown.map(r=><section key={r.metric+r.fiscal_year}>
+ const finance=useRows<{fiscal_year:number;spending_dollars:number;total_operating_dollars:number|null;scope:string;source:{url:string}}>("municipal_public_works_finance","municipality_id",id,"fiscal_year,spending_dollars,total_operating_dollars,scope,source:data_sources(url)");
+ const actual=finance?.rows.filter(r=>r.scope==="MA DLS Schedule A · General Fund Public Works"&&r.source?.url).sort((a,b)=>b.fiscal_year-a.fiscal_year)[0];
+ if(!shown.length&&compact)return null;
+ return <section><h2>{t("fiscal")}</h2>{!shown.length&&!actual&&<p>{t("noFiscal")}</p>}
+ <div className="town-panels">{actual&&!compact&&!shown.some(x=>x.metric==="public_works")&&<section><h3>{t("public_works")}</h3><strong>{dollars(actual.spending_dollars)}</strong><a href={actual.source.url}>DLS Schedule A · FY {actual.fiscal_year} ↗</a></section>}{shown.map(r=><section key={r.metric+r.fiscal_year}>
  <h3>{t(r.metric)}</h3><strong>{r.rating??dollars(r.amount)}</strong>
  <p>{t("median")} · {dollars(r.peer_median)}</p><a href={r.url}>DLS · FY {r.fiscal_year} ↗</a>
  </section>)}</div></section>;

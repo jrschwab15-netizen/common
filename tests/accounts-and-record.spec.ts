@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 test('public record uses real photos and clearly separates example response stages',async({page},info)=>{
- await page.goto('/');
+ await page.goto('/#/streets-guide');
  const cards=page.locator('#cards .issue');await expect(cards).toHaveCount(3);
  await expect(cards.first()).toContainText('18 days');await expect(cards.first()).toContainText('since first report');
  await expect(cards.first()).toContainText('7');await expect(cards.first()).toContainText('reports since first report');
@@ -64,7 +64,7 @@ test('signed-in members can see their stats, update their name, and sign out', a
  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
  const trigger = page.getByRole('button', { name, exact: true });
  const logo = (await page.getByRole('link', { name: 'Common home', exact: true }).boundingBox())!;
- const quickReport = (await page.locator('.header-quick-report').boundingBox())!;
+ const quickReport = (await page.locator('.switch-town').boundingBox())!;
  expect(logo.x + logo.width).toBeLessThanOrEqual(quickReport.x);
  await expect(page.getByRole('link', { name: 'Log in', exact: true })).toHaveCount(0);
  await trigger.click();

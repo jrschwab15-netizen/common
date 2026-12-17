@@ -110,15 +110,18 @@ test('city map shows published locations, synchronized filters, and concentratio
  await page.locator('.city-map-frame').screenshot({path:info.outputPath('regional-city-popup.png')});
  await popup.getByRole('link',{name:'Open city'}).click();
  await expect(page).toHaveURL(/#\/town-commons\/cambridge-test$/);
+ await page.getByRole('link',{name:/View Streets/}).click();
  const summary = page.getByRole('complementary',{name:'Cambridge report summary'});
  await expect(summary.getByRole('heading',{name:'Cambridge, Massachusetts'})).toBeVisible();
  await expect(summary.getByText('Total reports')).toBeVisible();
  await expect(summary.getByLabel('25% verified-fix rate',{exact:true})).toBeVisible();
  await expect(summary.getByText('C · 72.9/100')).toBeVisible();
+ await page.locator('.town-nav').getByText('Numbers').click();
  const spending=page.getByRole('region',{name:'Public works spending over time'});
  await expect(spending.getByRole('row',{name:/2025/})).toContainText('$100,000');
  await expect(spending.getByRole('row',{name:/2024/})).toContainText('—');
  await spending.screenshot({path:info.outputPath('spending-history.png')});
+ await page.goBack();
  await expect(page.getByRole('heading',{name:'Cambridge issue map'})).toBeVisible();
  await expect(page.locator('.public-issue-list')).toContainText('Raised concrete at the crosswalk.');
  await expect(page.getByRole('img',{name:'Report photo for Broken sidewalk'})).toBeVisible();

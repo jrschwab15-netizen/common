@@ -1,3 +1,4 @@
+import {msg} from "./i18n";
 import type { ReactNode } from "react";
 
 export default function CitySnapshot({ name, state = "Massachusetts", reports, fixed, profile = false, children }: {
@@ -26,7 +27,7 @@ export default function CitySnapshot({ name, state = "Massachusetts", reports, f
       </div>
       <div className="city-snapshot-rating" aria-label={reports ? `${rating} verified-fix rate` : "No published cases to rate yet"}>
         <strong>{rating}</strong>
-        <span>Verified-fix rate</span>
+        <span>{msg("Fixed and confirmed")}</span>
       </div>
       {!profile && children && <div className="city-snapshot-actions">{children}</div>}
     </aside>
