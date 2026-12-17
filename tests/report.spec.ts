@@ -7,14 +7,14 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await page.route("**/rest/v1/issues?*", route => route.fulfill({ json: [] }));
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: /A public record/ }),
+    page.getByRole("heading", { name: /See what your town/ }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Sign in", exact: true }),
   ).toHaveCount(0);
   await expect(page.getByRole("link", { name: "See how your town ranks" })).toHaveAttribute("href", "#/town-commons");
   await expect(page.getByRole("link", { name: "My footprint", exact: true })).toHaveAttribute("href", "#/auth/member?return=%2Fmy-reports");
-  await page.getByRole("link", { name: "Quick Report", exact: true }).first().click();
+  await page.getByRole("link", { name: "Report", exact: true }).first().click();
   await expect(
     page.getByRole("button", { name: "Continue as guest" }),
   ).toBeVisible();
@@ -76,7 +76,7 @@ test("home stays public, guest reporting works, and emergency stops photos", asy
   await expect(page.getByText(/Your report is awaiting review/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Track my report" })).toHaveAttribute("href", "#/track/test-report/test-token");
   await expect(page.getByRole("link", { name: "Save this report to an account" })).toHaveAttribute("href", "#/auth?claim=test-report");
-  await page.getByRole("link", { name: "Quick Report", exact: true }).click();
+  await page.getByRole("link", { name: "Report", exact: true }).click();
   await expect(page.getByRole("button", { name: "Continue as guest" })).toBeVisible();
 });
 test("unknown route has a useful fallback and layout fits narrow screens", async ({
@@ -144,6 +144,7 @@ test("directory search uses saved records and keyboard selection", async ({
   await expect(page.getByRole("listbox").getByRole("option").first()).toContainText("Cambridge");
   await search.press("ArrowDown");
   await search.press("Enter");
+  await page.getByRole("link",{name:/View Streets/}).click();
   await expect(page.getByRole("heading", { name: "Cambridge, Massachusetts" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Cambridge issue map", exact: true })).toBeVisible();
   await expect(

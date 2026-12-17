@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 test('homepage walks through location, Boston trash photo, and optional note',async({page},info)=>{
- await page.goto('/');
+ await page.goto('/#/streets-guide');
  const cards=page.locator('.report-photo-example');await expect(cards).toHaveCount(3);
  const location=page.locator('[data-walkthrough-step="1"]'),photo=page.locator('[data-walkthrough-step="2"]'),note=page.locator('[data-walkthrough-step="3"]');
  await expect(location.locator('.report-example-photo')).toHaveAttribute('src',/boston-location-example\.webp$/);

@@ -1,0 +1,35 @@
+name: Collect approved Common sources
+on:
+  schedule:
+    - cron: '9,39 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: approved-common-sources
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: python -m pip install pypdf==6.10.0
+      - name: Process due sources with recorded owner approval
+        run: node scripts/ingest-meetings/run.mjs --production
+        env:
+          SUPABASE_URL: https://mtllkwmmuqmipavnxqpd.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      - if: always()
+        run: |
+          if test -f output/ingestion.json; then
+            cat output/ingestion.json >> "$GITHUB_STEP_SUMMARY"
+          fi

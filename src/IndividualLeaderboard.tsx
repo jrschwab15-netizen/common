@@ -25,7 +25,7 @@ export default function IndividualLeaderboard() {
   return <section className="page narrow">
     <h1>Individual Common Points rankings</h1>
     <p>Members who opt in appear under pseudonyms. Town rankings use eligible report and assessment points. Statewide rankings also include challenge and referral rewards.</p>
-    <p>{town ? <Link to={`/town-commons/${encodeURIComponent(town)}`}>Back to town profile</Link> : <Link to="/town-commons">Back to Town Commons</Link>}</p>
+    <p>{town ? <Link to={`/town-commons/${encodeURIComponent(town)}`}>Back to town profile</Link> : <Link to="/town-commons">Back to the town directory</Link>}</p>
     <label>Ranking period<select value={period} onChange={event => {
       setRows(null);
       setError(false);

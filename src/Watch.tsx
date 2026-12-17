@@ -1,3 +1,4 @@
+import {Link} from "react-router-dom";
 import {useState} from "react";
 import {api} from "./lib";
 import {msg} from "./i18n";
@@ -9,7 +10,7 @@ export function Watch({target,kind,initial=false}:{target:string;kind:string;ini
  const active=on??!!data?.rows.some(x=>x.kind===kind);
  return <><button className="secondary" aria-pressed={active} onClick={async()=>{
   try{await api("civic-follow",{kind,target,follow:!active});set(!active);fail(false)}catch{fail(true)}
- }}>{msg(active?"Unfollow":"Follow")} {msg(kind)}</button>{error&&<p role="alert">{msg("Sign in to manage follows.")}</p>}</>;
+ }}>{msg(active?"Unfollow":"Follow")} {msg(kind)}</button>{error&&<p role="alert"><Link to="/auth">{msg("Sign in to manage follows.")}</Link></p>}</>;
 }
 export function Watchlist({uid}:{uid:string}){
  const data=useRows<Follow>("civic_follows","member_id",uid);

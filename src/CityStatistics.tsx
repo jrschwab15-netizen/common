@@ -1,3 +1,4 @@
+import {msg} from "./i18n";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { verifiedFixRate, type MapCity } from "./map-data";
@@ -6,7 +7,7 @@ type Sort = "fix-rate" | "reports" | "litter";
 type RankedCity = MapCity & { openLitter: number };
 
 const rankLabels: Record<Sort, string> = {
-  "fix-rate": "Verified-fix rate",
+  "fix-rate": msg("Fixed and confirmed"),
   reports: "Most reports",
   litter: "Fewest open litter cases",
 };
@@ -60,7 +61,7 @@ export default function CityStatistics({ cities, openLitterByCity, litterComplet
         <thead><tr>
           <th scope="col">Rank</th>
           <th scope="col">City</th>
-          <th scope="col" aria-sort={sort === "fix-rate" ? "descending" : undefined}>Verified-fix rate</th>
+          <th scope="col" aria-sort={sort === "fix-rate" ? "descending" : undefined}>{msg("Fixed and confirmed")}</th>
           <th scope="col" aria-sort={sort === "reports" ? "descending" : undefined}>Reports</th>
           <th scope="col" aria-sort={sort === "litter" ? "ascending" : undefined}>Open litter &amp; dumping</th>
         </tr></thead>
@@ -81,7 +82,7 @@ export default function CityStatistics({ cities, openLitterByCity, litterComplet
 
     <details className="city-statistics-method">
       <summary>How the rankings work</summary>
-      <p>The verified-fix rate is the share of published cases independently verified fixed. Small report totals can make this percentage change quickly.</p>
+      <p>{msg("Fixed and confirmed shows the share of published cases checked after a repair. A few reports can change this percentage quickly.")}</p>
       <p>Open litter and dumping counts reflect reports submitted to Common. A cleanest-city ranking requires comparable street observations across cities.</p>
     </details>
   </section>;

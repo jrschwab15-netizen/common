@@ -1,3 +1,4 @@
+import {stagingTarget} from "./staging-target.mjs";
 import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir, stat, readdir } from "node:fs/promises";
 import { lookup } from "node:dns/promises";
@@ -49,7 +50,7 @@ async function request(u,delay=1000,validators={}) {
   last.set(host,Date.now());
   const {stdout}=await exec("curl",["-q","-sS","--proto","=https","--resolve",host+":443:"+address,"-A",agent,
     ...Object.entries(validators).flatMap(([key,value])=>["-H",key+": "+value]),"--max-time","35","--max-filesize","25000000","-w","\n%header{etag}\n%header{last-modified}\n%{http_code}\n%{redirect_url}",u.href],
-    {encoding:"buffer",windowsHide:true,maxBuffer:25100000});
+    {env:{PATH:process.env.PATH,SYSTEMROOT:process.env.SYSTEMROOT},encoding:"buffer",windowsHide:true,maxBuffer:25100000});
   const end=stdout.lastIndexOf(10),start=stdout.lastIndexOf(10,end-1);
   const lm=stdout.lastIndexOf(10,start-1),et=stdout.lastIndexOf(10,lm-1);
   const body=stdout.subarray(0,et),checksum=hash(body),retrieved_at=new Date().toISOString();
@@ -64,7 +65,7 @@ export async function fetchPage(u,depth=0,validators={}){
     let r=await request(new URL("/robots.txt",u));
     for(let i=0;i<4 && r.redirect && r.status>=300 && r.status<400;i++){
       const next=new URL(r.redirect);
-      if(!next.pathname.endsWith("/robots.txt")) break;
+      if(!next.pathname.endsWith("/robots.txt")||next.hostname.replace(/^www\./,"")!==u.hostname.replace(/^www\./,""))throw Error("Review robots.txt redirect");
       r=await request(next);
     }
     if([404,410].includes(r.status)) return policy("");
@@ -183,7 +184,8 @@ async function run(){
   const towns=(await readFile("docs/redesign/inside-95-towns.csv","utf8")).trim().split(/\r?\n/).slice(1).map(line=>line.split(",")[0]);
   if(new Set(towns).size!==41 || towns.length!==41) throw Error("Check pilot CSV");
   let dir;
-  if(process.argv.includes("--saved-directory")){
+  if(process.argv.includes("--replay")) dir=await replay(JSON.parse(await readFile(archive+"/directory.json","utf8")));
+  else if(process.argv.includes("--saved-directory")){
     const file="output/mma-directory.html";
     const bytes=await readFile(file);
     const checksum=hash(bytes);
@@ -239,17 +241,17 @@ async function run(){
   await writeFile("docs/redesign/pilot-sources.csv",reports(rows));
   await writeFile(archive+"/pending.json",JSON.stringify(rows));
   if(process.argv.includes("--stage")){
-    const origin=new URL(process.env.STAGING_SUPABASE_URL);
+    const origin=new URL(stagingTarget(process.env.STAGING_SUPABASE_URL));
     if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(origin.origin) ||
         origin.hostname==="mtllkwmmuqmipavnxqpd.supabase.co" || !process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY)
       throw Error("Configure an isolated staging project");
     const key=process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY;
-    const response=await fetch(origin.origin+"/rest/v1/rpc/stage_municipal_sources",{
+    const response=await fetch(origin.origin+"/rest/v1/rpc/stage_discovery",{
       method:"POST",redirect:"error",headers:{"Content-Type":"application/json",apikey:key,
         ...(key.startsWith("sb_secret_")?{}:{Authorization:"Bearer "+key})},body:JSON.stringify({batch:rows})
     });
     if(!response.ok) throw Error("Staging import failed: "+response.status);
-    console.log("New pending sources",await response.json());
+    console.log("Staging auto-approved sources",await response.json());
   }
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) await run();

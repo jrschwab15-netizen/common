@@ -8,6 +8,7 @@ permissions:
 concurrency: civic-staging
 jobs:
   archive:
+    if: github.event_name == 'workflow_dispatch' || vars.CIVIC_STAGING_ENABLED == '1'
     runs-on: ubuntu-latest
     environment: staging
     timeout-minutes: 180

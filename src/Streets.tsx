@@ -1,3 +1,4 @@
+import {msg} from "./i18n";
 import {useUsageEvent} from "./usage-event";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -31,7 +32,7 @@ function useIndex(slug?: string) {
 }
 
 function Grade({ row }: { row: IndexRow }) {
-  return row.score === null ? <>Not yet rated — {row.all_time_reports ? "no published reports in the Index window" : "no published reports"}</>
+  return row.score === null ? <>Not yet rated · {row.all_time_reports ? "no published reports in the Index window" : "no published reports"}</>
     : <><strong>{row.grade} · {row.score.toFixed(1)}/100</strong> <small>{row.confidence}</small></>;
 }
 
@@ -84,7 +85,7 @@ export function TownIndexStatus({ slug, compact = false }: { slug: string; compa
     {error && <IndexError retry={retry} />}
     {row ? <>
       <p><Grade row={row} /></p>
-      <p><small>Updated {new Date(row.as_of).toLocaleString()}{Date.now() - Date.parse(row.as_of) > 36 * 3600 * 1000 && " · Update overdue"}</small></p>
+      <p><small><time dateTime={row.as_of} title={new Date(row.as_of).toLocaleString()}>{msg("Updated")} {new Date(row.as_of).toDateString()===new Date().toDateString()?msg("today"):new Date(row.as_of).toLocaleDateString()}</time>{Date.now() - Date.parse(row.as_of) > 36 * 3600 * 1000 && " · Update overdue"}</small></p>
       {!compact && <>
         <p>{row.all_time_reports} published · {row.all_time_reports - row.all_time_fixed} open · {row.all_time_reports
           ? (100 * row.all_time_fixed / row.all_time_reports).toFixed(1) + "% fixed" : "— fixed"} (all time)</p>

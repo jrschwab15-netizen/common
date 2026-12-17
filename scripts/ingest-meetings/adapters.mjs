@@ -35,10 +35,10 @@ export function parse(page,platform,asOf){
   if(!Object.hasOwn(adapters,platform))throw Error("Unsupported platform");
   if(/^\s*[\[{]/.test(page.text)){
     const data=JSON.parse(page.text);
-    for(const r of data.events??data.meetings??data){
+    for(const r of data.events??data.meetings??data.value??data){
       const day=r.EventDate?.split("T")[0];
-      add(r.EventBodyName??r.bodyName??r.title,r.EventTime?day+" "+r.EventTime:r.eventDate??r.meetingDate??r.start,
-        [{label:"agenda",url:r.EventAgendaFile??r.agendaUrl},{label:"minutes",url:r.EventMinutesFile??r.minutesUrl},{label:"video",url:r.videoUrl}],r.status);
+      add(r.EventBodyName??r.bodyName??r.eventName??r.title,r.EventTime?day+" "+r.EventTime:r.eventDate??r.meetingDate??r.startDateTime??r.start,
+        [{label:"agenda",url:r.EventAgendaFile??r.agendaUrl},{label:"minutes",url:r.EventMinutesFile??r.minutesUrl},{label:"video",url:r.EventVideoPath??r.videoUrl}],r.EventAgendaStatusName??r.status);
     }
   }else{
     const html=page.text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");
@@ -46,7 +46,9 @@ export function parse(page,platform,asOf){
       const text=m[2].replace(/<[^>]*>|&nbsp;/gi," ").replace(/\s+/g," ");
       const date=m[0].match(/datetime=["']([^"']+)/i)?.[1]??text.match(/(?:\d{1,2}\/\d{1,2}\/\d{4}|[A-Z][a-z]+ \d{1,2},? \d{4})\s+(?:at )?\d{1,2}:\d\d(?:\s*[ap]m)?/i)?.[0]?.replace(" at "," ");
       const files=links({...page,text:m[2]});
-      if(platform==="unknown"||platform==="custom"||adapters[platform].test(page.text))add(text,date,files,text);
+      const area=html.slice(Math.max(0,m.index-15000),m.index);
+      const group=[...area.matchAll(/<h[234]\b[^>]*>([\s\S]*?)<\/h[234]>/gi)].at(-1)?.[1].replace(/<[^>]*>/g," ")??"";
+      if(platform==="unknown"||platform==="custom"||adapters[platform].test(page.text))add(text+" "+group,date,files,text);
     }
   }
   return rows;

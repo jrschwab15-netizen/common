@@ -1,3 +1,5 @@
+import {digest,type Job} from "../_shared/digest.ts";
+import {Webhook} from "npm:svix@1.64.1";
 import Stripe from "npm:stripe@18.5.0";
 import type {SupabaseClient} from "npm:@supabase/supabase-js@2.118.0";
 import {entitlement,exportCell} from "../_shared/tiers.ts";
@@ -46,27 +48,40 @@ export async function membership(db:SupabaseClient,uid:string,b:Record<string,an
  if(error)throw error;
  return {csv:["Title,Summary,Date",...items.map(i=>[i.title,i.summary,i.proposed_on].map(exportCell).join(","))].join("\r\n")};
 }
-const messages:Record<string,string>={agenda:"A board agenda was posted",permit:"A permit item was posted",zoning:"A zoning item was posted",meeting:"A meeting was scheduled",vote:"A vote was recorded",status:"An item changed",recap:"A meeting recap is available",street:"A street report was closed"};
+
+export async function mailEvent(req:Request,db:SupabaseClient){
+ const event=new Webhook(env("RESEND_WEBHOOK_SECRET")).verify(await req.text(),Object.fromEntries(req.headers.entries())) as {type:string;data:{email_id:string}};
+ const field=event.type==="email.opened"?"opened_at":event.type==="email.clicked"?"clicked_at":null;
+ if(field&&event.data.email_id){
+  const {error}=await db.from("civic_outbox").update({[field]:new Date().toISOString()}).eq("provider_id",event.data.email_id).is(field,null);
+  if(error)throw error;
+ }
+}
 export async function deliver(db:SupabaseClient,token:string){
  if(token!==env("CIVIC_WORKER_TOKEN"))throw Error("Unauthorized");
- const {data,error}=await db.from("civic_outbox").select("*").is("sent_at",null).order("created_at").limit(50);
+ const {data,error}=await db.from("civic_due").select("*").order("created_at").order("id").limit(500);
  if(error)throw error;
  let sent=0;
- for(const job of data){
-  const {data:p}=await db.from("member_community_preferences").select("civic_alerts").eq("user_id",job.member_id).single();
-  const {data:subs}=await db.from("civic_subscriptions").select("tier").eq("member_id",job.member_id).eq("active",true);
-  const canMail=p?.civic_alerts&&(await Promise.all((subs??[]).filter(s=>s.tier==="pro"||!["agenda","permit","zoning"].includes(job.topic)).map(s=>enabled(db,job.municipality_id,s.tier+"_enabled")))).some(Boolean);
-  if(canMail){
-    const {data:{user}}=await db.auth.admin.getUserById(job.member_id);
-    if(!user?.email_confirmed_at||!user.email)continue;
-    const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+env("RESEND_API_KEY"),"Content-Type":"application/json","Idempotency-Key":job.id},
-      body:JSON.stringify({from:env("CIVIC_FROM"),to:[user.email],subject:messages[job.topic],
-      text:messages[job.topic]+"\nhttps://ourcommon.co/#"+job.path+"\nTurn off civic alerts at https://ourcommon.co/#/my-reports"})});
-    if(!response.ok)throw Error("Delivery failed");
-    sent++;
-  }
-  const result=await db.from("civic_outbox").update({sent_at:new Date().toISOString()}).eq("id",job.id);
+ const groups=new Map<string,Job[]>();
+ for(const item of data as Job[]){
+  const jobs=groups.get(item.member_id)??[];
+  jobs.push(item);groups.set(item.member_id,jobs);
+ }
+ for(const [member,jobs] of groups){
+  const {data:{user}}=await db.auth.admin.getUserById(member);
+  if(!user?.email_confirmed_at||!user.email)continue;
+  const {data:slot,error:claim}=await db.rpc("claim_digest",{member,jobs:jobs.map(j=>j.id)});
+  if(claim)throw claim;
+  if(!slot)continue;
+  const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{
+   Authorization:"Bearer "+env("RESEND_API_KEY"),"Content-Type":"application/json","Idempotency-Key":member+"-"+slot.day},
+   body:JSON.stringify({from:env("CIVIC_FROM"),to:[user.email],...digest(jobs,slot)})});
+  if(!response.ok)throw Error("Delivery failed");
+  const {id}=await response.json();
+  if(!id)throw Error("Missing delivery receipt");
+  const result=await db.rpc("finish_digest",{member,delivery_day:slot.day,provider:id});
   if(result.error)throw result.error;
+  sent++;
  }
  return {sent};
 }

@@ -20,6 +20,7 @@ export function placeStateName(slug: string) {
 }
 
 export type Place = {
+  government_form?: string;
   id: string;
   name: string;
   slug: string;

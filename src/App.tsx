@@ -1,3 +1,5 @@
+import {Welcome,Directory} from "./Welcome";
+import {rankTowns} from "./findTown";
 import {trust} from "./trust";
 import {msg} from "./i18n";
 import {Watchlist} from "./Watch";
@@ -87,7 +89,7 @@ function Search({ initial = "" }: { initial?: string }) {
     const timer = setTimeout(async () => {
       const { data, error } = await supabase.rpc("search_places", { q: query }).abortSignal(request.signal);
       if (!request.signal.aborted) {
-        R(data || []);
+        R(rankTowns(data || [],query));
         E(error ? "Search is temporarily unavailable. Please try again." : "");
         B(false);
         A(-1);
@@ -173,7 +175,7 @@ function Search({ initial = "" }: { initial?: string }) {
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => choose(p)}
             >
-              {p.matched_alias && <small>{p.matched_alias} · </small>}
+              {p.matched_alias && <small>{p.matched_alias} ({msg("a village in")} {p.name}) · </small>}
               {p.name}, {placeState(p.slug)} {p.county && <small>· {p.county} County</small>}
             </li>
           ))}
@@ -192,20 +194,7 @@ function Search({ initial = "" }: { initial?: string }) {
 function Home({ session }: { session: Session | null }) {
   return <>
     {session && <MemberOverview key={session.user.id} user={session.user} />}
-    <section className="home-town-bar" aria-labelledby="home-town-title">
-      <div className="home-town-inner">
-        <h2 id="home-town-title">Find your town</h2>
-        <Search />
-        <Link className="secondary" to="/town-commons">Explore Town Commons</Link>
-      </div>
-    </section>
-    <section className="home-town-bar" aria-label="Help your town">
-      <div className="home-town-inner">
-        <div><h2>My footprint</h2><p>See the verified improvements you helped make.</p><Link to={session ? "/my-reports" : "/auth/member?return=%2Fmy-reports"}>My footprint</Link></div>
-        <div><Link to="/town-commons">See how your town ranks</Link><br /><Link to="/town-commons?reports=1">Help verify nearby reports</Link><br /><Link to="/support">Contact Common</Link></div>
-      </div>
-    </section>
-    <ApprovedHome />
+    <Welcome><Search /></Welcome>
   </>;
 }
 function SearchPage() {
@@ -216,7 +205,7 @@ function SearchPage() {
       <div className="eyebrow">YOUR COMMUNITY</div>
       <h1>Find your place.</h1>
       <Search key={query} initial={query} />
-      <Link to="/town-commons">Browse the Town Commons map</Link>
+      <Link to="/town-commons">Browse the Town directory map</Link>
       <p>
         Search Massachusetts, New Jersey, and North Carolina. Add a state to narrow your results.
       </p>
@@ -313,7 +302,7 @@ function TownCommonsPage() {
   return <section className="page town-commons">
     <div className="town-commons-heading">
       <div>
-        <h1>Town Commons<span className="punctuation">.</span></h1>
+        <h1>Town directory<span className="punctuation">.</span></h1>
         <p>Compare city statistics, then open a city to see what’s been reported.</p>
       </div>
       <Search />
@@ -322,7 +311,7 @@ function TownCommonsPage() {
     <Streets />
     {issues ? <>
       <CityStatistics cities={cities} openLitterByCity={openLitterByCity} litterComplete={litterComplete} />
-      <CityMap name="Town Commons" issues={issues} cities={cities} />
+      <CityMap name="Town directory" issues={issues} cities={cities} />
       {cities.length > 0 && <details className="city-coverage-details">
         <summary>Browse cities with reports</summary>
         <ul className="town-city-directory">
@@ -363,7 +352,7 @@ function PlacePage({selectTown,view}:{selectTown:(slug:string)=>void;view?:strin
       const { data, error } = await supabase
         .from("municipalities")
         .select(
-          "id,name,slug,county,municipality_type,source_version,imported_at,boundary,coverage(*)",
+          "id,name,slug,county,municipality_type,source_version,imported_at,government_form,boundary,coverage(*)",
         )
         .eq("slug", slug)
         .abortSignal(request.signal)
@@ -406,20 +395,13 @@ function PlacePage({selectTown,view}:{selectTown:(slug:string)=>void;view?:strin
   const fixed = issues.filter(i => i.maintenance_status === "verified_fixed").length;
   return (
     <section className="page town-commons">
-      <div className="town-commons-heading town-profile-search">
-        <div>
-          <Link className="textlink" to="/town-commons">Town Commons</Link>
-          {params.get("neighborhood") && <p>Showing town-wide reports for {params.get("neighborhood")}.</p>}
-        </div>
-        <Search />
-      </div>
+      {params.get("neighborhood") && <p>{msg("Showing town-wide reports for")} {params.get("neighborhood")}.</p>}
       <ErrorNotice error={error} />
-      <TownShell key={p.id} name={p.name} id={p.id} slug={p.slug} view={view} count={reportsComplete ? issues.length : null}/>
-      {!view && <>
+      {view!=="streets"&&<TownShell fixed={fixed} government={p.government_form} key={p.id} name={p.name} id={p.id} slug={p.slug} view={view} count={reportsComplete ? issues.length : null}/>}
+      {view==="streets" && <><h1><Link to={"/town-commons/"+p.slug}>{p.name}</Link> · {t("streets")}</h1>
       <CityMap name={p.name} state={placeStateName(p.slug)} boundary={p.boundary} issues={filteredIssues}
         summary={<CitySnapshot name={p.name} state={placeStateName(p.slug)} reports={issues.length} fixed={fixed} profile><TownIndexStatus key={p.slug} slug={p.slug} compact /></CitySnapshot>} />
       <TownIndexStatus key={p.slug} slug={p.slug} />
-      <TownDemographics key={p.id} id={p.id} reportCount={reportsComplete ? issues.length : null} />
       <TownOutcomeMetrics key={p.slug} town={p.slug} />
       <TownVerifiedPlaces key={p.slug} slug={p.slug} />
       <Link className="secondary" to={`/town-commons/${p.slug}/assess?town=${encodeURIComponent(p.name)}`}>Assess a public space</Link>
@@ -821,7 +803,7 @@ function ReportPage({ session }: { session: Session | null }) {
             </Link>
           </>
         )}
-        <Link className="secondary wide" to="/town-commons">See the public map</Link>
+        <Link className="secondary wide" to="/town-commons">See the public map</Link><Link to="/town-commons">{msg("Follow a town for updates")} →</Link>
         <details className="notice receipt-tracking">
           <summary>Copy or save your private tracking link</summary>
           <p>
@@ -1692,6 +1674,16 @@ export default function App() {
   const [town,selectTown] = useState(()=>{try{return localStorage.getItem("common.town")||""}catch{return ""}});
   useEffect(()=>{if(town) try{localStorage.setItem("common.town",town)}catch{}},[town]);
   const route = useLocation();
+  useEffect(()=>{
+    if(town||!session?.user.id)return;
+    const abort=new AbortController();
+    void supabase.from("civic_follows").select("municipality_id,municipalities(slug)").eq("member_id",session.user.id)
+    .eq("kind","town").order("label").limit(1).abortSignal(abort.signal).maybeSingle().then(({data})=>{
+      const followed=data?.municipalities as unknown as {slug?:string}|null;
+      if(!abort.signal.aborted&&followed?.slug)selectTown(followed.slug);
+    });
+    return ()=>abort.abort();
+  },[town,session?.user.id]);
   const pageScreen = useScreenTransition<HTMLElement>(route.pathname, authReady && route.pathname !== "/report");
   const navigate = useNavigate();
   useEffect(() => {
@@ -1742,7 +1734,7 @@ export default function App() {
       privateRoute ? "noindex,nofollow,noarchive" : "index,follow",
     );
     document.title = route.pathname.startsWith("/town-commons")
-      ? "Town Commons | Common"
+      ? "Town directory | Common"
       : "common — Public spaces. Public record.";
   }, [route.pathname]);
   return (
@@ -1752,7 +1744,7 @@ export default function App() {
       </a>
       <header className="shared-header">
         <div className="header-left"><Link className="wordmark" to="/" aria-label="Common home"><img src={import.meta.env.BASE_URL + "brand/common-mark.png"} alt=""/>common.</Link></div>
-        <Link className="button small header-quick-report" to="/report"><span className="quick-report-plus" aria-hidden="true">+</span>Quick Report</Link>
+        <Link className="switch-town" to="/search">{town ? town.split(/-(?:ma|nc|nj)-/)[0].replaceAll("-"," ") : msg("Find town")} ▾</Link>
         <TownNav slug={town}/>
         {session ? <AccountMenu key={session.user.id + route.pathname} user={session.user} /> :
           authReady && <Link className="header-account header-login" to="/auth">Log in</Link>}
@@ -1761,9 +1753,10 @@ export default function App() {
         <ErrorNotice error={authError} />
         {authReady ? (
           <Routes>
-            <Route path="/" element={town && !route.search ? <Navigate replace to={"/town-commons/"+town}/> : <Home session={session} />} />
-            {(["threads","numbers"] as const).map(view=><Route key={view} path={"/town-commons/:slug/"+view} element={<PlacePage selectTown={selectTown} view={view}/>}/>)}
-            {(["threads","numbers"] as const).map(view=><Route key={view} path={"/"+view} element={<section className="page"><h1>{t(view)}</h1><p>{t("choose")}</p><Search /></section>}/>)}
+            <Route path="/" element={route.search.includes("section=")?<ApprovedHome/>:town && !route.search ? <Navigate replace to={"/town-commons/"+town}/> : <Home session={session} />} />
+            {(["threads","numbers","streets","stalled","year"] as const).map(view=><Route key={view} path={"/town-commons/:slug/"+view} element={<PlacePage selectTown={selectTown} view={view}/>}/>)}
+            {(["threads","numbers"] as const).map(view=><Route key={view} path={"/"+view} element={<section className="page"><h1>{t(view)}</h1><p>{t("choose")}</p><Search /><Directory view={view}/></section>}/>)}
+            <Route path="/streets-guide" element={<ApprovedHome/>}/>
             <Route path="/search" element={<SearchPage />} />
             <Route path="/bot" element={<section className="page narrow"><h1>{t("bot")}</h1>
               <p>CommonBot/0.1 (+https://ourcommon.co/bot)</p><p>{t("botRules")}</p><p>{t("botPrivacy")}</p>
@@ -1822,12 +1815,12 @@ export default function App() {
           </section>
         )}
       </main>
-      {route.pathname !== "/report" && <div className="filters page">
-        <Link to="/?section=how">How it works</Link>
-        <Link to="/?section=issues">Public reports</Link>
+      {route.pathname !== "/report" && <div className="guide-links">
+        <Link to="/streets-guide?section=how">How it works</Link>
+        <Link to="/streets-guide?section=issues">Public reports</Link>
         {!session && <Link to="/my-reports">My Reports</Link>}
       </div>}
-      {route.pathname !== "/" && route.pathname !== "/report" && (
+      {route.pathname !== "/report" && (
       <footer>
         <div className="footer-top">
           <Link className="wordmark" to="/">
@@ -1845,7 +1838,7 @@ export default function App() {
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} Common · openbeta.net</span>
           <div>
-            <Link to="/town-commons">Town Commons</Link>
+            <Link to="/town-commons">{msg("See how your town ranks")}</Link><Link to={session?"/my-reports":"/auth/member?return=%2Fmy-reports"}>{msg("My footprint")}</Link>
             <Link to="/how-we-work">{msg("How we work")}</Link><Link to="/about">{msg("About")}</Link><Link to="/contact">{msg("Town clerks")}</Link><Link to="/corrections">{msg("Corrections")}</Link>
             <Link to="/bot">{t("bot")}</Link>
             {["methodology", "privacy", "terms", "accessibility", "safety", "support"].map(

@@ -25,3 +25,6 @@ No hosted staging branch was present. Set the two public STAGING variables in ig
 ## Checks
 npm and npx were absent. Equivalent pnpm scripts passed 28 Vitest cases, TypeScript and production build. Baseline Playwright on Chrome passed 46/50. Boston and Cambridge search depended on live services on both devices. Saved directory responses now exercise both paths.
 Rerun passed all 50 Playwright checks, 28 unit tests, tsc and build.
+
+## December follow-up at 8737db7
+The released Phase 0–13 branch covers the core routes, moderation and storage. Missing from the new specification are the compact town home, Schedule A fallback, ranked aliases, staging auto-review, and Phase 10.5. No isolated hosted database is connected. Use local disposable fixtures.

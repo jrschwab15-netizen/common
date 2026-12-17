@@ -19,7 +19,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 
     await page.goto("/#/methodology");
     await expect(page.getByRole("heading", { name: "Evidence before conclusions." })).toBeVisible();
-    await page.locator(".header-quick-report").click();
+    await page.locator(".town-nav a[href='#/report']").click();
     await page.getByRole("button", { name: "Continue as guest" }).click();
     await page.getByRole("button", { name: "No immediate emergency" }).click();
     await page.getByRole("button", { name: "Continue to photo" }).click();

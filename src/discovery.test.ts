@@ -16,3 +16,10 @@ it("extracts public records and ignores logins and script links",()=>{
   expect(platform("https://example.legistar.com")).toBe("legistar");
   expect(reports([{town:"Example",sources,gaps:["budget"]}])).toContain("https://example.invalid/AgendaCenter");
 });
+
+// @ts-expect-error Node staging helper
+import {stagingTarget} from "../scripts/staging-target.mjs";
+it("refuses production and ambiguous staging destinations",()=>{
+ for(const url of [undefined,"https://mtllkwmmuqmipavnxqpd.supabase.co","https://abcdefghijklmnopqrst.supabase.co@other.test"])expect(()=>stagingTarget(url)).toThrow();
+ expect(stagingTarget("https://abcdefghijklmnopqrst.supabase.co")).toBeTruthy();
+});

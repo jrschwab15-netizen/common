@@ -1,6 +1,6 @@
 # Common
 
-The redesign integration branch includes fixture-tested civic work through the Phase 13 review. The last authorized production release was Phase 2. See [launch gates](docs/redesign/LAUNCH-CHECKLIST.md), [owner tasks](docs/redesign/OWNER-TODO.md) and [DLS imports](docs/data-sources/dls.md). No live data or vendor setup is required to run the offline checks.
+The follow-up redesign on `redesign/all` starts at release 8737db7. See the [launch checklist](docs/redesign/LAUNCH-CHECKLIST.md), [owner approvals](docs/redesign/OWNER-TODO.md), [screen review](docs/redesign/review/README.md) and [DLS imports](docs/data-sources/dls.md). The staging review script never runs on production.
 
 Public spaces. Public record.
 

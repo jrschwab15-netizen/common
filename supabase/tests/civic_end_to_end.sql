@@ -2,7 +2,7 @@
 begin;
 do $$
 declare
- actor_id uuid:=gen_random_uuid(); town uuid; ds uuid; source uuid; board uuid; meeting uuid; doc uuid; item uuid; poll uuid;
+ actor_id uuid:=gen_random_uuid(); town uuid; ds uuid; source uuid; board uuid; meeting uuid; doc uuid; item uuid; poll uuid; slot jsonb; jobs uuid[];
 begin
  select id,data_source_id into strict town,ds from public.municipalities where slug='cambridge';
  insert into auth.users(id) values(actor_id);
@@ -24,6 +24,20 @@ begin
  values(town,item,'Example only?',ds,true,now()+interval '1 day') returning id into poll;
  if exists(select from public.pulse_results where id=poll) then raise exception 'Civic switch failed';end if;
  perform public.change_civic_flag(actor_id,town,'civic_enabled',true);
+
+ perform public.update_vote_night(actor_id,meeting,true,'[{"state":"passed","title":"Example roof"}]');
+ if not exists(select from public.vote_night where id=meeting) then raise exception 'Missing live coverage';end if;
+ if exists(select from public.civic_year where municipality_id=town) then raise exception 'Year leaked';end if;
+ perform public.change_civic_flag(actor_id,town,'year_enabled',true);
+ if not exists(select from public.civic_year where municipality_id=town) then raise exception 'Missing year';end if;
+ perform public.change_civic_flag(actor_id,town,'plus_enabled',true);
+ insert into public.civic_subscriptions(member_id,subscription_id,tier,active) values(actor_id,'sub_fixture','plus',true);
+ select array_agg(id) into jobs from public.civic_due where member_id=actor_id;
+ if jobs is null then raise exception 'Missing due job';end if;
+ slot:=public.claim_digest(actor_id,jobs);
+ if slot is null or slot->>'invite' is null then raise exception 'Missing dispatch';end if;
+ perform public.finish_digest(actor_id,(slot->>'day')::date,'fixture');
+ if public.claim_digest(actor_id,jobs) is not null then raise exception 'Duplicate send';end if;
  insert into public.civic_poll_responses select poll,i::text,'yes' from generate_series(1,49)i;
  if not exists(select from public.pulse_results where id=poll and total=49 and yes is null) then raise exception 'Threshold leak';end if;
  insert into public.civic_addresses(user_id,municipality_id,address_hash,verified_at) values(actor_id,town,'fixture',now());
