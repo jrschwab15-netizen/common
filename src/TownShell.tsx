@@ -49,9 +49,9 @@ export function TownShell({id,slug,name,view,count,fixed,government}:{fixed:numb
         <FollowThrough town={id}/></section>
       {active&&<section><h2>{t("last")}</h2><Latest town={id} recaps={active && enabled(rows,id,"recaps_enabled")}/>
         <Link to={home+"/threads"}>{t("threads")} →</Link>{threads}
-        <Link to={home+"/numbers"}>{t("more")} →</Link></section>}
+        </section>}
     </div>
-    <Numbers compact id={id}/><Link to={home+"/numbers"}>{t("numbers")} →</Link><section className="street-call"><div><h2>{t("near")}</h2>{count!==null&&<p>{count-fixed} {msg("open")} · {fixed} {msg("fixed")}</p>}</div><Link to={home+"/streets"}>{msg("View Streets")} →</Link></section>
+    <Numbers compact id={id}/><Link to={home+"/numbers"}>{t("more")} →</Link><section className="street-call"><div><h2>{t("near")}</h2>{count!==null&&<p>{count-fixed} {msg("open")} · {fixed} {msg("fixed")}</p>}</div><Link to={home+"/streets"}>{msg("View Streets")} →</Link></section>
   </div>;
 }
 

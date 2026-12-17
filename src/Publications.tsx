@@ -8,7 +8,9 @@ type Publication={id:string;municipality_id:string;kind:string;body_name:string;
 const date=(row:Publication)=>new Date(row.scheduled_at).toLocaleDateString("en-US",{timeZone:"America/New_York",month:"long",day:"numeric",year:"numeric"});
 export function Share({title,note,path,town}:{title:string;note:string;path?:string;town?:string}){
  const [message,set]=useState("");
- const link=location.origin+"/"+(path?"#"+path:location.hash);
+ const route=path||location.hash.slice(1);
+ const indexed=import.meta.env.VITE_STATIC_RECORDS&&/^\/civic\/(items|threads|recap|explain)\/[a-z0-9-]+$/i.test(route);
+ const link=location.origin+(indexed?route+"/":"/#"+route);
  function track(){
  if(town)void supabase.auth.getSession().then(({data})=>{if(data.session)void supabase.rpc("civic_touch",{kind:"share",town}).then(()=>{})});
  }
@@ -29,7 +31,7 @@ export function Share({title,note,path,town}:{title:string;note:string;path?:str
   ctx.font="34px Arial";ctx.fillText(note,68,474,1050);ctx.fillStyle="#b9ccff";ctx.fillText(link,68,555,1050);
   const a=document.createElement("a");a.href=canvas.toDataURL();a.download="common.png";a.click();track();
  }
- return <div className="filters"><button onClick={card}>{msg("Save share card")}</button>
+ return <div className="filters">{indexed&&<a download href={link+"square.png"}>{msg("Square image")}</a>}<button onClick={card}>{msg("Save share card")}</button>
  <button className="secondary" onClick={()=>navigator.clipboard.writeText(link).then(()=>{track();set(msg("Copied"))},()=>set(link))}>{msg("Copy link")}</button><span role="status">{message}</span></div>;
 }
 export function Latest({town,recaps}:{town:string;recaps:boolean}){

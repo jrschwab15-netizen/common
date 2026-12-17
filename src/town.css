@@ -83,3 +83,12 @@ body:has(.town-intro,.welcome) .footer-bottom{margin-top:0;padding-top:10px}
 }
 
 .night{border:1px solid #cad9ff;background:#e7efff;padding:20px;border-radius:18px;margin:16px 0}.night h3{text-transform:capitalize}.night>b{color:#93290c}
+
+body footer .footer-bottom,body footer>small{font-size:13px}
+.civic-record .filters button,.night .filters button{font:600 15px Manrope,sans-serif;border:1px solid #ccd5e4;border-radius:12px;padding:12px 15px;background:white;color:#173fc9;cursor:pointer}
+.civic-record .filters button:first-child:not(.secondary){background:#234de0;color:white}
+.town-intro .town-panels .city-snapshot-index{background:none;padding:0;min-height:0}
+.town-intro .town-panels .city-snapshot-index p{margin:4px 0}
+.town-intro .town-panels h2{margin-top:14px}
+.town-intro .town-panels h2:first-child{margin-top:0}
+.town-intro .town-panels section{min-width:0}

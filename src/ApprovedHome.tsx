@@ -225,7 +225,7 @@ export default function ApprovedHome() {
           const link = document.createElement("a");
           link.className = "btn";
           link.href = "#/town-commons";
-          link.textContent = "Explore Town Commons";
+          link.textContent = "Explore the town directory";
           townCard.replaceChildren(link);
           const intro = townCard.previousElementSibling?.querySelector("p");
           if (intro) intro.textContent = "Find a community in Massachusetts, New Jersey, or North Carolina and see its public reports, open cases, and verified fixes.";
