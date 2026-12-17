@@ -1,3 +1,4 @@
+import PublicationPage from "./Publications";
 import FollowThrough from "./FollowThrough";
 import CivicRecord,{Corrections} from "./CivicRecord";
 import {TownNav,TownShell,CivicAlerts} from "./TownShell";
@@ -1761,6 +1762,8 @@ export default function App() {
             <Route path="/civic/threads/:slug" element={<CivicRecord/>}/>
             <Route path="/corrections" element={<Corrections/>}/>
             <Route path="/civic/index/:id" element={<FollowThrough/>}/>
+            <Route path="/civic/recap/:id" element={<PublicationPage/>}/>
+            <Route path="/civic/explain/:id" element={<PublicationPage/>}/>
             <Route path="/support" element={<Support />} />
             <Route path="/town-commons" element={<TownCommonsPage />} />
             <Route path="/leaderboard" element={<Navigate to="/town-commons" replace />} />
