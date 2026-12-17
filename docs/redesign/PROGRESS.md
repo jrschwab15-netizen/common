@@ -53,3 +53,5 @@ Phase 3. Extend meeting feed formats and verify cancellation fixtures. Unit, typ
 Phase 4. Select the latest available fiscal year independently per tile. Unit, type, build and focused browser checks passed.
 
 Phase 5. Use dated evidence for stalls and exclude future events. Unit, type, build and focused browser checks passed.
+
+Phase 6. Verify the longer town meeting maturity window. Unit, type, build and focused browser checks passed.
