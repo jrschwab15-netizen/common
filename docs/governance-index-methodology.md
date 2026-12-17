@@ -12,7 +12,7 @@ The overall Common Index weights Streets and Follow-through equally. Both scores
 | Timeliness | 20% | How long do decisions take, and how much is stuck? | Same |
 | Transparency | 20% | Are agendas posted, minutes approved on time, records requests answered? | Town posting dates, Common records request log |
 | Fiscal stewardship | 20% | Are reserves, budget execution, capital projects and credit in good shape? | MA DLS Municipal Databank, Schedule A, budget books |
-| Responsiveness | 10% | Do reported street issues get fixed? | Existing Common Index "Issues fixed" component |
+| Responsiveness | 10% | Do reported street issues get fixed? | Streets "Issues fixed" component |
 
 Score = weighted average, 0 to 100. Follow-through, Timeliness and Transparency are required. If Fiscal or Responsiveness is missing, the others are re-weighted and the score can only be Provisional.
 

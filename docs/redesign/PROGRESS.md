@@ -12,7 +12,7 @@
 - [x] 9 Resident polls (Pulse)
 - [x] 10 Follows, alerts, Plus and Pro
 - [x] 11 Search visibility
-- [ ] 12 Trust pages and outreach
+- [x] 12 Trust pages and outreach
 - [ ] 13 Launch readiness
 
 Continue with fixtures only. Never ingest pending links.
@@ -36,3 +36,5 @@ Phase 9 · One response per canonical address, mailed codes, thresholded aggrega
 Phase 10 · Opt-in follows, event queue, paid alert delivery, approved payer checkout, webhook verification and CSV exports. Provider round trips and scheduled delivery remain unverified.
 
 Phase 11 · Rendered 351 directory pages offline. Civic content is opt-in at release build time, from public reads only. Real content awaits publication.
+
+Phase 12 · Added trust pages and an unsent clerk outreach template. Founder disclosure remains an explicit placeholder.
