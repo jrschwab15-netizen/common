@@ -3,18 +3,40 @@
 - [x] 0 Audit and setup
 - [x] 1 Information architecture and naming
 - [x] 2 Test group and source discovery
-- [ ] 3 Meeting records and archive
-- [ ] 4 Town numbers
-- [ ] 5 Civic core
-- [ ] 6 Follow-through score
-- [ ] 7 AI drafting with citations
-- [ ] 8 Screens
-- [ ] 9 Resident polls (Pulse)
-- [ ] 10 Follows, alerts, Plus and Pro
-- [ ] 11 Search visibility
-- [ ] 12 Trust pages and outreach
-- [ ] 13 Launch readiness
+- [x] 3 Meeting records and archive
+- [x] 4 Town numbers
+- [x] 5 Civic core
+- [x] 6 Follow-through score
+- [x] 7 AI drafting with citations
+- [x] 8 Screens
+- [x] 9 Resident polls (Pulse)
+- [x] 10 Follows, alerts, Plus and Pro
+- [x] 11 Search visibility
+- [x] 12 Trust pages and outreach
+- [x] 13 Launch readiness review (release blocked)
 
-Stop at source discovery for owner review. Never ingest pending links.
+STOP at Phase 13. The checklist tracks code and fixture milestones. Live readiness is separate. Read LAUNCH-CHECKLIST.md before scheduling any staging work. No production release is authorized for Phases 3 through 13. Never ingest pending links.
 
-Phase 0 passed. Phase 1 passed 29 unit and 52 preview browser tests, TypeScript and build. Discovery completed for 41 towns. Local checks passed (31 unit, 54 browser, TypeScript and build). See DISCOVERY.md. Confirm GitHub CI and deployed release before resuming. Stop here for source review. Owner requested live site and backend after verification.
+Phase 0 passed. Phase 1 passed 29 unit and 52 preview browser tests, TypeScript and build. Discovery completed for 41 towns. Local checks passed (31 unit, 54 browser, TypeScript and build). See DISCOVERY.md. Confirm GitHub CI and deployed release before resuming. Source approvals remain owner-controlled. Owner requested live site and backend after verification.
+
+Phase 3 · Added a private PDF archive, staging runner, coverage and fixture checks. Real backfill, vendor pagination and staging validation remain outstanding. No production deployment.
+
+Phase 4 · Local export importer covers 351 towns. DLS exports and actual staging import remain pending.
+
+Phase 5 · Added versioned rules, official verification, event creation, merging, holds and corrections. Neutral capital example stays in test fixtures.
+
+Phase 6 · Added gated snapshots and a pure projection from reviewed inputs. Proposed timing and weighting await review. No live scores computed.
+
+Phase 7 · Private editorial queue and server-only drafting with resolvable page references. Validate vendor, transcripts and privacy on staging before use. Human review is required.
+
+Phase 8 · Cited reading views, balanced quotes, rule chips and share cards. Eight responsive Chrome cases with axe across four widths passed. Full design parity needs owner review.
+
+Phase 9 · One response per canonical address, mailed codes, thresholded aggregate view and share disclosure. No real codes issued or votes collected.
+
+Phase 10 · Opt-in follows, event queue, paid alert delivery, approved payer checkout, webhook verification and CSV exports. Provider round trips and scheduled delivery remain unverified.
+
+Phase 11 · Rendered 351 directory pages offline. Civic content is opt-in at release build time, from public reads only. Real content awaits publication.
+
+Phase 12 · Added trust pages and an unsent clerk outreach template. Founder disclosure remains an explicit placeholder.
+
+Phase 13 · Reviewed accessibility, fixture performance, security and external gates. Keep all new services off until staging passes and owner approval is recorded.

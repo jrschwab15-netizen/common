@@ -59,6 +59,7 @@ jobs:
       - run: npm run test
       - run: npm run build
         env:
+          CIVIC_PRERENDER: ${{ github.event_name == 'workflow_dispatch' && vars.CIVIC_PRERENDER || '0' }}
           VITE_GOOGLE_MAPS_API_KEY: ${{ secrets.GOOGLE_MAPS_API_KEY }}
           VITE_GOOGLE_MAPS_MAP_ID: ${{ vars.GOOGLE_MAPS_MAP_ID }}
           VITE_SUPABASE_URL: https://mtllkwmmuqmipavnxqpd.supabase.co

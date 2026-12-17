@@ -1,3 +1,9 @@
+import {trust} from "./trust";
+import {msg} from "./i18n";
+import {Watchlist} from "./Watch";
+import PublicationPage from "./Publications";
+import FollowThrough from "./FollowThrough";
+import CivicRecord,{Corrections} from "./CivicRecord";
 import {TownNav,TownShell,CivicAlerts} from "./TownShell";
 import {t} from "./i18n";
 import { useUsageEvent } from "./usage-event";
@@ -1363,6 +1369,7 @@ function MyReports({ session }: { session: Session | null }) {
       )}
       <FollowedIssues key={"issues"+session.user.id} />
       <FollowedPlaces key={"places"+session.user.id} />
+      <Watchlist uid={session.user.id}/>
       <CivicAlerts uid={session.user.id}/>
       <details className="city-coverage-details">
         <summary>Community activity</summary>
@@ -1604,6 +1611,7 @@ function IssuePage({ signedIn }: { signedIn: boolean }) {
   );
 }
 const policies: Record<string, { title: string; paragraphs: string[] }> = {
+  ...trust,
   methodology: {
     title: "Evidence before conclusions.",
     paragraphs: [
@@ -1611,6 +1619,10 @@ const policies: Record<string, { title: string; paragraphs: string[] }> = {
       "New reports can publish an approximate issue location and a category. With your consent, Common can publish your photo and description after review. Account details stay private.",
       "Agency delivery, acknowledgment, closure and independent verification are separate events. A single community answer is evidence for review, not a resolution.",
       t("method"),
+      msg("The proposed overall score gives equal weight to Streets and Follow-through. Both must be available. No missing document counts as a failure."),
+      msg("Follow-through uses decisions and delivery (30%), timeliness (20%), transparency (20%), fiscal stewardship (20%) and responsiveness (10%). Missing optional measures are left out and the other weights are scaled up."),
+      msg("We need 30 mature items, three bodies, a year of records and 70% meeting coverage. A rank needs 60 items, all measures and approved methods. Peers share a government form and population band. Boston and Cambridge have no peer rank."),
+      msg("December 17, 2026 · Proposed first version. Council items mature at 365 days. Town Meeting items have 548 days to allow for less frequent sessions. A completed or rejected item counts immediately."),
       "Streets uses published issues from the past 365 days and older open issues. It weights issues fixed (45%), open issue age (25%), reported issue burden (20%), and spending context (10%). Missing population or comparable spending uses a neutral score of 50 for the affected component.",
       "Early means 1–9 reports, preliminary means 10–29, and developing coverage means 30 or more. These labels describe reporting coverage. The Index grades observed maintenance and cannot assess safety or overall government performance.",
       "Municipality boundaries: MassGIS, Massachusetts Municipalities with Generalized Coast, official hosted layer. Original CRS EPSG:26986; imported in EPSG:4326. Invalid source polygons are repaired only with recorded reasons and operations. New Jersey and North Carolina boundaries come from the U.S. Census Bureau’s TIGERweb service. Alias results appear only after a source-supported import.",
@@ -1658,10 +1670,11 @@ function PolicyPage({ kind }: { kind: string }) {
   return (
     <section className="page narrow prose">
       <div className="eyebrow">COMMON / {kind.toUpperCase()}</div>
-      <h1>{p.title}</h1>
+      <h1>{msg(p.title)}</h1>
       {p.paragraphs.map((t) => (
-        <p key={t}>{t}</p>
+        <p key={t}>{msg(t)}</p>
       ))}
+      {kind in trust && <div className="filters"><Link to="/support">{msg("Contact Common")}</Link><Link to="/corrections">{msg("Corrections log")}</Link><Link to="/methodology">{msg("Methodology")}</Link></div>}
       {kind === "methodology" && (
         <p>
           <a href="https://www.mass.gov/info-details/massgis-data-municipalities">
@@ -1755,6 +1768,12 @@ export default function App() {
             <Route path="/bot" element={<section className="page narrow"><h1>{t("bot")}</h1>
               <p>CommonBot/0.1 (+https://ourcommon.co/bot)</p><p>{t("botRules")}</p><p>{t("botPrivacy")}</p>
               <Link to="/support">{t("botContact")}</Link></section>}/>
+            <Route path="/civic/items/:id" element={<CivicRecord/>}/>
+            <Route path="/civic/threads/:slug" element={<CivicRecord/>}/>
+            <Route path="/corrections" element={<Corrections/>}/>
+            <Route path="/civic/index/:id" element={<FollowThrough/>}/>
+            <Route path="/civic/recap/:id" element={<PublicationPage/>}/>
+            <Route path="/civic/explain/:id" element={<PublicationPage/>}/>
             <Route path="/support" element={<Support />} />
             <Route path="/town-commons" element={<TownCommonsPage />} />
             <Route path="/leaderboard" element={<Navigate to="/town-commons" replace />} />
@@ -1827,6 +1846,7 @@ export default function App() {
           <span>© {new Date().getFullYear()} Common · openbeta.net</span>
           <div>
             <Link to="/town-commons">Town Commons</Link>
+            <Link to="/how-we-work">{msg("How we work")}</Link><Link to="/about">{msg("About")}</Link><Link to="/contact">{msg("Town clerks")}</Link><Link to="/corrections">{msg("Corrections")}</Link>
             <Link to="/bot">{t("bot")}</Link>
             {["methodology", "privacy", "terms", "accessibility", "safety", "support"].map(
               (k) => (

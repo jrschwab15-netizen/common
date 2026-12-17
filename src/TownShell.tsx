@@ -1,3 +1,9 @@
+import {Watch,Offers} from "./Watch";
+import {Latest} from "./Publications";
+import FollowThrough from "./FollowThrough";
+import {Threads} from "./CivicRecord";
+import Numbers from "./Numbers";
+import Coverage from "./Coverage";
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { supabase } from "./lib";
@@ -27,21 +33,21 @@ export function TownShell({id,slug,name,view,count}:{id:string;slug:string;name:
   },[id]);
   const active = enabled(rows,id,"civic_enabled");
   const home = "/town-commons/"+slug;
-  const threads = <p>{active ? t("emptyThreads") : t("future")}</p>;
+  const threads = active ? <Threads town={id}/> : <p>{t("future")}</p>;
   if(view==="threads") return <><h1>{name} · {t("threads")}</h1>{threads}</>;
   if(view==="numbers") return <><h1>{name} · {t("numbers")}</h1>
-    <TownDemographics id={id} reportCount={count}/><TownIndexStatus slug={slug}/></>;
+    <Numbers id={id}/><TownDemographics id={id} reportCount={count}/><TownIndexStatus slug={slug}/></>;
   return <div className="town-intro">
-    <h1>{name}</h1>
+    <h1>{name}</h1><Coverage town={id}/><Watch target={id} kind="town"/><Offers town={id} plus={enabled(rows,id,"plus_enabled")} pro={enabled(rows,id,"pro_enabled")}/>
     <div className="town-panels">
       <section><Link to="/methodology">{t("index")} ↗</Link>
         <h2>{t("streets")}</h2><TownIndexStatus slug={slug} compact/>
-        <h2>{t("follow")}</h2><p>{t("unrated")}</p></section>
-      <section><h2>{t("last")}</h2><p>{active && enabled(rows,id,"recaps_enabled") ? t("emptyRecap") : t("noRecaps")}</p>
+        <FollowThrough town={id}/></section>
+      <section><h2>{t("last")}</h2><Latest town={id} recaps={active && enabled(rows,id,"recaps_enabled")}/>
         <Link to={home+"/threads"}>{t("threads")} →</Link>{threads}
         <Link to={home+"/numbers"}>{t("more")} →</Link></section>
     </div>
-    <h2>{t("near")}</h2>
+    <Numbers compact id={id}/><h2>{t("near")}</h2>
   </div>;
 }
 
