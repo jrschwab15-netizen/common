@@ -12,3 +12,4 @@
 - [ ] Configure staging secrets and GitHub failure notifications. Confirm approved meeting feeds and validate platform-specific parsing before enabling nightly jobs.
 - [ ] Provide and validate DLS exports per docs/data-sources/dls.md before publishing fiscal snapshots.
 - [ ] Review proposed 50/50 overall weighting, population bands and Town Meeting schedule before approving scores.
+- [ ] Set server-only ANTHROPIC_API_KEY and ANTHROPIC_MODEL, review privacy and citation accuracy, and get legal review before enabling recaps.

@@ -7,7 +7,7 @@
 - [x] 4 Town numbers
 - [x] 5 Civic core
 - [x] 6 Follow-through score
-- [ ] 7 AI drafting with citations
+- [x] 7 AI drafting with citations
 - [ ] 8 Screens
 - [ ] 9 Resident polls (Pulse)
 - [ ] 10 Follows, alerts, Plus and Pro
@@ -26,3 +26,5 @@ Phase 4 · Local export importer covers 351 towns. DLS exports and actual stagin
 Phase 5 · Added versioned rules, official verification, event creation, merging, holds and corrections. Neutral capital example stays in test fixtures.
 
 Phase 6 · Added gated snapshots and a pure projection from reviewed inputs. Proposed timing and weighting await review. No live scores computed.
+
+Phase 7 · Private editorial queue and server-only drafting with resolvable page references. Validate vendor, transcripts and privacy on staging before use. Human review is required.
