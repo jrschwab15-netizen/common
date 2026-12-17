@@ -74,6 +74,18 @@ Deno.serve(async req=>{
   const raw=await req.text();if(raw.length>limit)fail('Request too large.',413);
   b=JSON.parse(raw);if(!b||typeof b.action!=='string')fail('Invalid action.');
  }
+ if(b.action==='change-civic-flag'){
+  const actor=requireUser();
+  const sessionClient=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{
+   global:{headers:{Authorization:bearer!}},auth:{persistSession:false,autoRefreshToken:false}
+  });
+  const permission=await sessionClient.rpc('can_review_report_rewards');
+  if(permission.error||permission.data!==true)fail('Moderator access with MFA required.',403);
+  if((b.town!==null&&!uuid(b.town))||typeof b.flag!=='string'||(b.enabled!==null&&typeof b.enabled!=='boolean'))fail('Invalid setting.');
+  const {error}=await db.rpc('change_civic_flag',{p_actor:actor,p_town:b.town,p_flag:b.flag,p_value:b.enabled});
+  if(error)fail('Cannot change setting.');
+  return send({ok:true});
+ }
  if(b.action==='usage-event'){
   if(!uuid(b.event_id)||!['report_started','town_view','index_view'].includes(b.event_name))fail('Invalid event.');
   await limited(`usage:${network}:${Math.floor(Date.now()/3600000)}`,30,3600);

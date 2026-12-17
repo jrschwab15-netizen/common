@@ -20,7 +20,7 @@ export default function AdminReportIndex() {
   useEffect(()=>{void load(false);},[]);
 
   return <section className="page">
-    <h1>Common Index operations</h1>
+    <h1>Streets operations</h1>
     <button type="button" disabled={busy} onClick={()=>void load(true)}>Recalculate now</button>
     {busy&&<p role="status">Loading Index status…</p>}
     {error&&<p role="alert">{error}</p>}

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { evaluateConditionSnapshot, passesObservationCoverage, weightedConditionScore } from "./common-index-scoring";
+import { evaluateConditionSnapshot, passesObservationCoverage, weightedConditionScore } from "./streets-scoring";
 
-describe("Common Index v1 scoring", () => {
+describe("Streets v1 scoring", () => {
   const coverage = {
     effectiveObservations: 30,
     distinctContributors: 10,
