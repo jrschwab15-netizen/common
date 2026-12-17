@@ -11,6 +11,7 @@ test("town navigation remembers a verified selection and keeps missing scores em
   await expect(page.getByRole("heading",{name:"Boston · Threads"})).toBeVisible();
   await nav.getByText("Numbers").click();
   await expect(page.getByRole("heading",{name:"Boston · Numbers"})).toBeVisible();
+  await expect(page.getByText("No reviewed fiscal figures yet.")).toBeVisible();
   await page.goto("/");
   await expect(page).toHaveURL(/town-commons\/boston-ma-35$/);
   await page.setViewportSize({width:320,height:720});
