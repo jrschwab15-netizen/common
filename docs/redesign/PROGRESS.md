@@ -49,3 +49,5 @@ Phase 1. Replaced the home, ranked town suggestions, moved map and reports to St
 Phase 2. Added a staging-only batch RPC with auto_approved markers. Production has no such endpoint. Discovery uses the saved 41-town archive because staging is unavailable.
 
 Phase 3. Extend meeting feed formats and verify cancellation fixtures. Unit, type, build and focused browser checks passed.
+
+Phase 4. Select the latest available fiscal year independently per tile. Unit, type, build and focused browser checks passed.
