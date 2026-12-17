@@ -82,7 +82,7 @@ export default function CityStatistics({ cities, openLitterByCity, litterComplet
 
     <details className="city-statistics-method">
       <summary>How the rankings work</summary>
-      <p>The verified-fix rate is the share of published cases independently verified fixed. Small report totals can make this percentage change quickly.</p>
+      <p>{msg("Fixed and confirmed shows the share of published cases checked after a repair. A few reports can change this percentage quickly.")}</p>
       <p>Open litter and dumping counts reflect reports submitted to Common. A cleanest-city ranking requires comparable street observations across cities.</p>
     </details>
   </section>;

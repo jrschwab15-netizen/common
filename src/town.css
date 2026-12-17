@@ -92,3 +92,5 @@ body footer .footer-bottom,body footer>small{font-size:13px}
 .town-intro .town-panels h2{margin-top:14px}
 .town-intro .town-panels h2:first-child{margin-top:0}
 .town-intro .town-panels section{min-width:0}
+
+.town-panels :is(strong,h3,a),.city-statistics-totals dd{overflow-wrap:anywhere;max-width:100%}

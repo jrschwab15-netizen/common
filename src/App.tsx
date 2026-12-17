@@ -1674,6 +1674,16 @@ export default function App() {
   const [town,selectTown] = useState(()=>{try{return localStorage.getItem("common.town")||""}catch{return ""}});
   useEffect(()=>{if(town) try{localStorage.setItem("common.town",town)}catch{}},[town]);
   const route = useLocation();
+  useEffect(()=>{
+    if(town||!session?.user.id)return;
+    const abort=new AbortController();
+    void supabase.from("civic_follows").select("municipality_id,municipalities(slug)").eq("member_id",session.user.id)
+    .eq("kind","town").order("label").limit(1).abortSignal(abort.signal).maybeSingle().then(({data})=>{
+      const followed=data?.municipalities as unknown as {slug?:string}|null;
+      if(!abort.signal.aborted&&followed?.slug)selectTown(followed.slug);
+    });
+    return ()=>abort.abort();
+  },[town,session?.user.id]);
   const pageScreen = useScreenTransition<HTMLElement>(route.pathname, authReady && route.pathname !== "/report");
   const navigate = useNavigate();
   useEffect(() => {

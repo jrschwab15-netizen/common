@@ -7,7 +7,7 @@
 - [ ] Configure separate staging and production secrets. STAGING_SUPABASE_URL and STAGING_SUPABASE_PUBLISHABLE_KEY identify the preview. Keep STAGING_SUPABASE_SERVICE_ROLE_KEY server-only.
 - [ ] Review 213 candidates under Town sources in admin before ingestion. Resolve duplicate directory entries for Marblehead, Milton and Wakefield. See DISCOVERY.md for access gaps.
 - [ ] Confirm beta towns (Lexington, Waltham, Stoneham and Arlington proposed).
-- [ ] Approve each future production deployment. Phase 2 site and backend authorized in chat.
+- [ ] Approve each future production deployment. The existing baseline is 8737db7. No release is authorized for redesign/all.
 
 - [ ] Configure staging secrets and GitHub failure notifications. Confirm approved meeting feeds and validate platform-specific parsing before enabling nightly jobs.
 - [ ] Provide and validate DLS exports per docs/data-sources/dls.md before publishing fiscal snapshots.

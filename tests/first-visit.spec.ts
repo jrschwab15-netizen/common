@@ -9,7 +9,7 @@ async function seed(page:Page){
  municipalities:town,civic_flags:["civic_enabled","recaps_enabled"].map(flag=>({municipality_id:"town",flag,enabled:true})),
  stalled_candidates:[{...item,board_name:"Planning Board",body_id:"board"}],
  civic_threads:[{...item,slug:"example"}],civic_items:[item],
- town_numbers:[{metric:"residential",amount:11.2,peer_median:12.5,url:"https://example.invalid",fiscal_year:2026}],
+ town_numbers:[{metric:"operating_budget",amount:1234567890,peer_median:null,url:"https://example.invalid",fiscal_year:2026},{metric:"bond_rating",rating:"AAA",peer_median:null,url:"https://example.invalid",fiscal_year:2026},{metric:"single_family_bill",amount:12345,peer_median:null,url:"https://example.invalid",fiscal_year:2026},{metric:"residential",amount:11.2,peer_median:12.5,url:"https://example.invalid",fiscal_year:2026}],
  civic_coverage:[{municipality_id:"town",meetings:8,bodies:2,last_success:"2026-10-01",minutes_share:0.75}],
  civic_publications:[{id:"example",municipality_id:"town",kind:"recap",body_name:"Example Select Board",scheduled_at:"2026-10-01T19:00Z",sentences:[{section:"summary",text:"Example only. Roof bid accepted.",refs:[{page:2,url:"https://example.invalid"}]}]}]
  };

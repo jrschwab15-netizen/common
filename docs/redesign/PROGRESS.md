@@ -11,11 +11,13 @@
 - [x] 8 Screens
 - [x] 9 Resident polls (Pulse)
 - [x] 10 Follows, alerts, Plus and Pro
+- [x] 10.5 Return visits and digest implementation
 - [x] 11 Search visibility
 - [x] 12 Trust pages and outreach
 - [x] 13 Launch readiness review (release blocked)
 
-STOP at Phase 13. The checklist tracks code and fixture milestones. Live readiness is separate. Read LAUNCH-CHECKLIST.md before scheduling any staging work. No production release is authorized for Phases 3 through 13. Never ingest pending links.
+## Historical run before 8737db7
+The following notes predate the release. Current status appears under Second pass below.
 
 Phase 0 passed. Phase 1 passed 29 unit and 52 preview browser tests, TypeScript and build. Discovery completed for 41 towns. Local checks passed (31 unit, 54 browser, TypeScript and build). See DISCOVERY.md. Confirm GitHub CI and deployed release before resuming. Source approvals remain owner-controlled. Owner requested live site and backend after verification.
 
@@ -69,3 +71,7 @@ Phase 10.5. Added live meeting moderation, town visits, board filters, private y
 Phase 11. Prerender sourced item histories and square and Open Graph images. Unit, type, build and focused browser checks passed.
 
 Phase 12. Explain unofficial votes and direct questions to the town board. Unit, type, build and focused browser checks passed.
+
+Phase 13. No deployment. The final fixture run passed 65 Vitest cases, tsc, Vite production build and 68 Chromium cases, including the new 375px height and throttled phone checks. Four duplicate device runs were skipped by design. Deno checked the functions. The disposable PostGIS database passed 39 scenarios, including live gates, the delivery cap, search, permissions, vote privacy and account workflows. The staging-only RPC processed 213 archived links once and zero on repeat. Python checked PDF handling and 351 synthetic fiscal records. 41 town loads measured p95 278 ms locally. See LAUNCH-CHECKLIST.md and review/README.md.
+
+Known limits. Static HTML and JSON adapters still require real vendor testing. Source approvals do not activate production jobs. The dated record, document privacy and proposed scoring gates still require review. The home examples remain labeled samples. The Stalled board link leads to instructions since verified per-board contact details are unavailable. Metrics use signed-in activity, return counts and message-level provider events. Historical votes use the item page and its action count for sharing. The private year panel shows current follows. Recap email sections appear only when there is sourced material. Hosted sign-in, payments, signed events and mail need sandbox testing. Do not enable services solely from fixture evidence.
