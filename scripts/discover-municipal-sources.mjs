@@ -40,7 +40,7 @@ export function policy(text) {
   };
 }
 const last=new Map(), permissions=new Map();
-async function request(u,delay=1000) {
+async function request(u,delay=1000,validators={}) {
   const host=u.hostname;
   if(u.protocol!=="https:" || u.port || u.username || u.password || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)) throw Error("Invalid URL");
   const {address}=await lookup(host,{family:4});
@@ -48,16 +48,17 @@ async function request(u,delay=1000) {
   while(Date.now()-(last.get(host)||0)<delay) await sleep(delay-(Date.now()-last.get(host)));
   last.set(host,Date.now());
   const {stdout}=await exec("curl",["-q","-sS","--proto","=https","--resolve",host+":443:"+address,"-A",agent,
-    "--max-time","18","--max-filesize","5000000","-w","\n%{http_code}\n%{redirect_url}",u.href],
-    {encoding:"buffer",windowsHide:true,maxBuffer:5100000});
+    ...Object.entries(validators).flatMap(([key,value])=>["-H",key+": "+value]),"--max-time","35","--max-filesize","25000000","-w","\n%header{etag}\n%header{last-modified}\n%{http_code}\n%{redirect_url}",u.href],
+    {encoding:"buffer",windowsHide:true,maxBuffer:25100000});
   const end=stdout.lastIndexOf(10),start=stdout.lastIndexOf(10,end-1);
-  const body=stdout.subarray(0,start),checksum=hash(body),retrieved_at=new Date().toISOString();
-  const record={url:u.href,status:Number(stdout.subarray(start+1,end).toString()),redirect:stdout.subarray(end+1).toString(),checksum,retrieved_at};
+  const lm=stdout.lastIndexOf(10,start-1),et=stdout.lastIndexOf(10,lm-1);
+  const body=stdout.subarray(0,et),checksum=hash(body),retrieved_at=new Date().toISOString();
+  const record={etag:stdout.subarray(et+1,lm).toString(),last_modified:stdout.subarray(lm+1,start).toString(),url:u.href,status:Number(stdout.subarray(start+1,end).toString()),redirect:stdout.subarray(end+1).toString(),checksum,retrieved_at};
   await writeFile(archive+"/"+checksum,body);
   await writeFile(archive+"/"+hash(JSON.stringify(record))+".json",JSON.stringify(record));
   return {...record,text:body.toString()};
 }
-async function fetchPage(u,depth=0){
+export async function fetchPage(u,depth=0,validators={}){
   if(depth>3) throw Error("Redirect limit");
   if(!permissions.has(u.origin)) permissions.set(u.origin,(async()=>{
     let r=await request(new URL("/robots.txt",u));
@@ -72,7 +73,8 @@ async function fetchPage(u,depth=0){
   })());
   const robots=await permissions.get(u.origin);
   if(!robots.allowed(u.pathname+u.search)) throw Error("Blocked by robots.txt");
-  const response=await request(u,robots.delay);
+  const response=await request(u,robots.delay,validators);
+  if(response.status===304)return response;
   if(response.status>=300 && response.status<400 && response.redirect){
     const next=new URL(response.redirect);
     if(next.hostname.replace(/^www\./,"")!==u.hostname.replace(/^www\./,"")) throw Error("Review cross-domain redirect");

@@ -8,3 +8,5 @@
 - [ ] Review 213 candidates under Town sources in admin before ingestion. Resolve duplicate directory entries for Marblehead, Milton and Wakefield. See DISCOVERY.md for access gaps.
 - [ ] Confirm beta towns (Lexington, Waltham, Stoneham and Arlington proposed).
 - [ ] Approve each future production deployment. Phase 2 site and backend authorized in chat.
+
+- [ ] Configure staging secrets and GitHub failure notifications. Confirm approved meeting feeds and validate platform-specific parsing before enabling nightly jobs.

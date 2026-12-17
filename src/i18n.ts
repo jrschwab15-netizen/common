@@ -1,4 +1,5 @@
 const en = {
+  coverage:"Data coverage",meetings:"meetings in the past year",bodies:"Boards",delay:"Median days to minutes",year:"Fiscal year",lastRun:"Last successful run",noArchive:"No meeting archive yet.",
   bot:"How CommonBot works", botRules:"CommonBot checks public town websites for agendas, minutes, budgets and other public records. It follows robots.txt and makes at most one request per second to each host.",
   botPrivacy:"CommonBot does not sign in, solve CAPTCHAs or bypass paywalls. Common keeps a private copy of each response with its retrieval date and SHA-256 checksum.",
   botContact:"Contact Common about a website or correction", sources:"Town sources", approve:"Approve", reject:"Reject",
