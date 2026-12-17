@@ -1752,6 +1752,9 @@ export default function App() {
             {(["threads","numbers"] as const).map(view=><Route key={view} path={"/town-commons/:slug/"+view} element={<PlacePage selectTown={selectTown} view={view}/>}/>)}
             {(["threads","numbers"] as const).map(view=><Route key={view} path={"/"+view} element={<section className="page"><h1>{t(view)}</h1><p>{t("choose")}</p><Search /></section>}/>)}
             <Route path="/search" element={<SearchPage />} />
+            <Route path="/bot" element={<section className="page narrow"><h1>{t("bot")}</h1>
+              <p>CommonBot/0.1 (+https://ourcommon.co/bot)</p><p>{t("botRules")}</p><p>{t("botPrivacy")}</p>
+              <Link to="/support">{t("botContact")}</Link></section>}/>
             <Route path="/support" element={<Support />} />
             <Route path="/town-commons" element={<TownCommonsPage />} />
             <Route path="/leaderboard" element={<Navigate to="/town-commons" replace />} />
@@ -1824,6 +1827,7 @@ export default function App() {
           <span>© {new Date().getFullYear()} Common · openbeta.net</span>
           <div>
             <Link to="/town-commons">Town Commons</Link>
+            <Link to="/bot">{t("bot")}</Link>
             {["methodology", "privacy", "terms", "accessibility", "safety", "support"].map(
               (k) => (
                 <Link key={k} to={`/${k}`}>

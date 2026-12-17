@@ -37,9 +37,11 @@ jobs:
           export PGDATABASE=common_acceptance
           psql -X -v ON_ERROR_STOP=1 -f supabase/test-fixtures/bootstrap.sql
           for migration in supabase/migrations/*.sql; do
+            if [[ "$migration" == *_pilot_sources.sql ]]; then
+              psql -X -v ON_ERROR_STOP=1 -f supabase/test-fixtures/municipalities.sql
+            fi
             psql -X -v ON_ERROR_STOP=1 -f "$migration"
           done
-          psql -X -v ON_ERROR_STOP=1 -f supabase/test-fixtures/municipalities.sql
           for scenario in supabase/tests/*.sql; do
             psql -X -v ON_ERROR_STOP=1 -f "$scenario"
           done

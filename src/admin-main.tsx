@@ -1,3 +1,4 @@
+import AdminSources from "./AdminSources";
 import AdminCivic from "./AdminCivic";
 import {t} from "./i18n";
 import { StrictMode, useEffect, useState, type FormEvent } from "react";
@@ -29,6 +30,7 @@ const adminViews = [
   { label: "Authority updates", View: AdminAuthorityUpdates },
   { label: "Public places", View: AdminPlaces },
   { label: "Streets", View: AdminReportIndex },
+  { label: t("sources"), View: AdminSources },
   { label: t("settings"), View: AdminCivic },
   { label: "Support", View: AdminSupport },
   { label: "Community metrics", View: AdminCommunityMetrics },
