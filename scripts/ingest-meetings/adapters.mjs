@@ -35,10 +35,10 @@ export function parse(page,platform,asOf){
   if(!Object.hasOwn(adapters,platform))throw Error("Unsupported platform");
   if(/^\s*[\[{]/.test(page.text)){
     const data=JSON.parse(page.text);
-    for(const r of data.events??data.meetings??data){
+    for(const r of data.events??data.meetings??data.value??data){
       const day=r.EventDate?.split("T")[0];
-      add(r.EventBodyName??r.bodyName??r.title,r.EventTime?day+" "+r.EventTime:r.eventDate??r.meetingDate??r.start,
-        [{label:"agenda",url:r.EventAgendaFile??r.agendaUrl},{label:"minutes",url:r.EventMinutesFile??r.minutesUrl},{label:"video",url:r.videoUrl}],r.status);
+      add(r.EventBodyName??r.bodyName??r.eventName??r.title,r.EventTime?day+" "+r.EventTime:r.eventDate??r.meetingDate??r.startDateTime??r.start,
+        [{label:"agenda",url:r.EventAgendaFile??r.agendaUrl},{label:"minutes",url:r.EventMinutesFile??r.minutesUrl},{label:"video",url:r.EventVideoPath??r.videoUrl}],r.EventAgendaStatusName??r.status);
     }
   }else{
     const html=page.text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");

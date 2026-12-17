@@ -1,3 +1,4 @@
+import {stagingTarget} from "../staging-target.mjs";
 import {createClient} from "@supabase/supabase-js";
 import {readFile,mkdir,writeFile} from "node:fs/promises";
 import {execFileSync} from "node:child_process";
@@ -7,8 +8,7 @@ import {parse} from "./adapters.mjs";
 process.env.TZ="America/New_York";
 const root="output/common-private/";
 await mkdir(root,{recursive:true});
-const url=process.env.STAGING_SUPABASE_URL;
-if(!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)||url.includes("mtllkwmmuqmipavnxqpd")) throw Error("Isolated staging required");
+const url=stagingTarget(process.env.STAGING_SUPABASE_URL);
 const db=createClient(url,process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false}});
 async function ok(p){const {data,error}=await p;if(error) throw Error(error.message);return data}
 const up=(table,values,onConflict)=>ok(db.from(table).upsert(values,{onConflict}).select().single());
