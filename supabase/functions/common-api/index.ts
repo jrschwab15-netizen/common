@@ -75,19 +75,53 @@ Deno.serve(async req=>{
   const raw=await req.text();if(raw.length>limit)fail('Request too large.',413);
   b=JSON.parse(raw);if(!b||typeof b.action!=='string')fail('Invalid action.');
  }
+ if(['postal-request','postal-confirm','pulse-vote'].includes(b.action)){
+  const uid=requireUser();
+  if(!uuid(b.town)||!uuid(b.poll)||typeof b.value!=='string'||b.value.length>300)fail('Invalid request.');
+  const {data:poll}=await db.from('pulse_results').select('id').eq('id',b.poll).eq('municipality_id',b.town).gt('ends_at',new Date().toISOString()).maybeSingle();
+  if(!poll)fail('No open poll.');
+  if(b.action==='pulse-vote'){
+   const {error}=await db.rpc('civic_vote',{actor_id:uid,payload:{poll:b.poll,choice:b.value}});
+   if(error)fail('Address already used or unverified.',403);
+  }else if(b.action==='postal-request'){
+   await limited('mail:'+uid,3,86400);
+   if(b.value.trim().length<8)fail('Full address required.');
+   const {error}=await db.from('civic_addresses').upsert({user_id:uid,municipality_id:b.town,address:b.value.trim(),code_hash:null,address_hash:null,verified_at:null,expires_at:null},{onConflict:'user_id,municipality_id'});
+   if(error)fail('Request unavailable.');
+  }else{
+   await limited('code:'+uid,5,3600);
+   const {error}=await db.from('civic_addresses').update({verified_at:new Date().toISOString(),code_hash:null})
+    .eq('user_id',uid).eq('municipality_id',b.town).gt('expires_at',new Date().toISOString()).eq('code_hash',await hash('postal:'+b.value.trim())).select('id').single();
+   if(error)fail('Invalid code.');
+  }
+  return send({ok:true});
+ }
  if(b.action==='civic-response'){
   const actor=requireUser();
   const {data,error}=await db.rpc('civic_response',{actor_id:actor,payload:b.payload});
   if(error)fail('Verified official required.',403);
   return send(data);
  }
- if(['draft-review','draft-queue','draft-create','civic-edit','civic-library','change-civic-flag','pending-sources','review-source'].includes(b.action)){
+ if(['postal-queue','postal-mail','draft-review','draft-queue','draft-create','civic-edit','civic-library','change-civic-flag','pending-sources','review-source'].includes(b.action)){
   const actor=requireUser();
   const sessionClient=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{
    global:{headers:{Authorization:bearer!}},auth:{persistSession:false,autoRefreshToken:false}
   });
   const permission=await sessionClient.rpc('can_review_report_rewards');
   if(permission.error||permission.data!==true)fail('Moderator access with MFA required.',403);
+  if(b.action==='postal-queue'){
+   const {data,error}=await db.from('civic_addresses').select('id,address,municipalities(name)').not('address','is',null);
+   if(error)fail('Unavailable.');return send(data);
+  }
+  if(b.action==='postal-mail'){
+   const key=Deno.env.get('CIVIC_ADDRESS_PEPPER');
+   if(!key||typeof b.address!=='string'||b.address.trim().length<8)fail('Postal verification unavailable.');
+   const address=b.address.normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g,'');
+   const code=crypto.randomUUID().replaceAll('-','').slice(0,16);
+   const {error}=await db.rpc('mail_civic_code',{actor_id:actor,payload:{id:b.id,original:b.original,hash:await hash(key+':'+address),code:await hash('postal:'+code)}});
+   if(error)fail('Unable to verify.');
+   return send({code});
+  }
   if(b.action.startsWith('draft-'))return send(await editorial(db,actor,b));
   if(b.action==='civic-library'){
    const {data,error}=await db.from('civic_documents').select('id,url,text_extracted,meeting_id').order('last_seen_at',{ascending:false}).limit(30);

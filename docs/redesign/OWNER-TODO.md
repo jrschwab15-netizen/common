@@ -13,3 +13,4 @@
 - [ ] Provide and validate DLS exports per docs/data-sources/dls.md before publishing fiscal snapshots.
 - [ ] Review proposed 50/50 overall weighting, population bands and Town Meeting schedule before approving scores.
 - [ ] Set server-only ANTHROPIC_API_KEY and ANTHROPIC_MODEL, review privacy and citation accuracy, and get legal review before enabling recaps.
+- [ ] Store a stable server-only CIVIC_ADDRESS_PEPPER and validate postal normalization. Mail each code manually after address review. Codes expire after 21 days. Approve retention and mailing controls before enabling Pulse.
