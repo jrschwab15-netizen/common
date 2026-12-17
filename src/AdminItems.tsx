@@ -3,7 +3,7 @@ import {adminSupabase as db} from "./admin-auth";
 import {msg} from "./i18n";
 const operations=["create","referred","studied","scheduled","adopted","funded","in_progress","completed","rejected","withdrawn","hold","resume","merge","verify","correction"];
 export default function AdminItems(){
- const [docs,set]=useState<{id:string;url:string;text_extracted:string[]}[]>([]);
+ const [docs,set]=useState<{id:string;meeting_id:string;url:string;text_extracted:string[]}[]>([]);
  const [notice,say]=useState("");
  const [doc,pick]=useState("");
  const [op,choose]=useState("create");
@@ -15,7 +15,7 @@ export default function AdminItems(){
  say(error?msg("Review the IDs, page and date. Nothing saved."):msg("Saved")+" "+data.id);
  }}>
  <label>{msg("Source document")}<select required name="document" value={doc} onChange={e=>pick(e.target.value)}><option value="">{msg("Choose a record")}</option>
- {docs.map(d=><option key={d.id} value={d.id}>{d.url}</option>)}</select></label>
+ {docs.map(d=><option key={d.id} value={d.id}>{d.meeting_id} · {d.url}</option>)}</select></label>
  <details><summary>{msg("Read extracted pages")}</summary>{docs.find(d=>d.id===doc)?.text_extracted?.map((p,i)=><p key={i}>{i+1}. {p}</p>)}</details>
  <label>{msg("Action")}<select name="operation" value={op} onChange={e=>choose(e.target.value)}>{operations.map(o=><option key={o} value={o}>{msg(o.replaceAll("_"," "))}</option>)}</select></label>
  <label>{msg("Page")}<input name="page" type="number" min={1} required/></label>

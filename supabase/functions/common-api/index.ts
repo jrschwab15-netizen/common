@@ -1,3 +1,4 @@
+import {editorial} from "./drafts.ts";
 import {createClient} from 'npm:@supabase/supabase-js@2.118.0';
 import {imageSize} from 'npm:image-size@2.0.2';
 import {publicPhoto} from './public-photo.ts';
@@ -80,15 +81,16 @@ Deno.serve(async req=>{
   if(error)fail('Verified official required.',403);
   return send(data);
  }
- if(['civic-edit','civic-library','change-civic-flag','pending-sources','review-source'].includes(b.action)){
+ if(['draft-review','draft-queue','draft-create','civic-edit','civic-library','change-civic-flag','pending-sources','review-source'].includes(b.action)){
   const actor=requireUser();
   const sessionClient=createClient(url,Deno.env.get('SUPABASE_ANON_KEY')!,{
    global:{headers:{Authorization:bearer!}},auth:{persistSession:false,autoRefreshToken:false}
   });
   const permission=await sessionClient.rpc('can_review_report_rewards');
   if(permission.error||permission.data!==true)fail('Moderator access with MFA required.',403);
+  if(b.action.startsWith('draft-'))return send(await editorial(db,actor,b));
   if(b.action==='civic-library'){
-   const {data,error}=await db.from('civic_documents').select('id,url,text_extracted').order('last_seen_at',{ascending:false}).limit(30);
+   const {data,error}=await db.from('civic_documents').select('id,url,text_extracted,meeting_id').order('last_seen_at',{ascending:false}).limit(30);
    if(error)fail('Archive unavailable.',503);
    return send(data);
   }
