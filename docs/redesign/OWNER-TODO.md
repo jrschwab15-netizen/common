@@ -15,3 +15,4 @@
 - [ ] Set server-only ANTHROPIC_API_KEY and ANTHROPIC_MODEL, review privacy and citation accuracy, and get legal review before enabling recaps.
 - [ ] Store a stable server-only CIVIC_ADDRESS_PEPPER and validate postal normalization. Mail each code manually after address review. Codes expire after 21 days. Approve retention and mailing controls before enabling Pulse.
 - [ ] Set server-only STRIPE_SECRET_KEY, STRIPE_PLUS_PRICE, STRIPE_PRO_PRICE, STRIPE_WEBHOOK_SECRET, RESEND_API_KEY, CIVIC_FROM and CIVIC_WORKER_TOKEN. Configure signed subscription webhooks, authenticated delivery schedule and opt-out tests. Review each customer for conflicts and record permission in civic_billing_eligibility before accepting payment.
+- [ ] Enable CIVIC_PRERENDER=1 only after database release and privacy review. Rebuild on corrections, withdrawals and flag changes to clear static copies.

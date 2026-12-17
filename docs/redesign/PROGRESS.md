@@ -11,7 +11,7 @@
 - [x] 8 Screens
 - [x] 9 Resident polls (Pulse)
 - [x] 10 Follows, alerts, Plus and Pro
-- [ ] 11 Search visibility
+- [x] 11 Search visibility
 - [ ] 12 Trust pages and outreach
 - [ ] 13 Launch readiness
 
@@ -34,3 +34,5 @@ Phase 8 · Cited reading views, balanced quotes, rule chips and share cards. Eig
 Phase 9 · One response per canonical address, mailed codes, thresholded aggregate view and share disclosure. No real codes issued or votes collected.
 
 Phase 10 · Opt-in follows, event queue, paid alert delivery, approved payer checkout, webhook verification and CSV exports. Provider round trips and scheduled delivery remain unverified.
+
+Phase 11 · Rendered 351 directory pages offline. Civic content is opt-in at release build time, from public reads only. Real content awaits publication.
