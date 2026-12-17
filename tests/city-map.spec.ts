@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-test('homepage opens the observed-report Common Index and city statistics',async({page})=>{
+test('homepage opens the observed-report Streets and city statistics',async({page})=>{
  await page.route('**/rest/v1/latest_report_index?*', route => route.fulfill({json:[
   {name:'Cambridge',slug:'cambridge-test',reports:5,score:82.4,grade:'B',rank:1,confidence:'Early',as_of:'2026-12-07T12:00:00Z',population:100000,density:2000},
   {name:'Boston',slug:'boston-test',reports:10,score:75,grade:'C',rank:2,confidence:'Preliminary',as_of:'2026-12-07T12:00:00Z',population:700000,density:3000},
@@ -21,7 +21,7 @@ test('homepage opens the observed-report Common Index and city statistics',async
  await expect(rankings.getByRole('rowheader').first()).toHaveText('Cambridge');
  await expect(rankings.getByRole('link',{name:'Cambridge'})).toHaveAttribute('href','#/town-commons/cambridge-test');
  await expect(rankings.getByRole('row').filter({hasText:'Cambridge'})).toContainText('80%');
- const index = page.getByRole('region', { name: 'Common Index' });
+ const index = page.getByRole('region', { name: 'Streets' });
  await expect(index.getByRole('listitem').filter({hasText:'Cambridge'})).toContainText('B · 82.4/100');
  await index.getByRole('searchbox',{name:'Find a town'}).fill('Lexington');
  await expect(index.getByRole('listitem')).toContainText('Not yet rated — no published reports');
