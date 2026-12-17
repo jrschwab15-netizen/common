@@ -1,3 +1,4 @@
+import {Watchlist} from "./Watch";
 import PublicationPage from "./Publications";
 import FollowThrough from "./FollowThrough";
 import CivicRecord,{Corrections} from "./CivicRecord";
@@ -1366,6 +1367,7 @@ function MyReports({ session }: { session: Session | null }) {
       )}
       <FollowedIssues key={"issues"+session.user.id} />
       <FollowedPlaces key={"places"+session.user.id} />
+      <Watchlist uid={session.user.id}/>
       <CivicAlerts uid={session.user.id}/>
       <details className="city-coverage-details">
         <summary>Community activity</summary>

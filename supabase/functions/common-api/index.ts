@@ -1,3 +1,4 @@
+import {membership,deliver,webhook} from "./services.ts";
 import {editorial} from "./drafts.ts";
 import {createClient} from 'npm:@supabase/supabase-js@2.118.0';
 import {imageSize} from 'npm:image-size@2.0.2';
@@ -54,6 +55,7 @@ Deno.serve(async req=>{
  if(origin&&!allowed.has(origin))return send({error:'Origin not allowed.'},403);
  if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});if(req.method!=='POST')return send({error:'POST required.'},405);
  try{
+ if(req.headers.has('stripe-signature')){await webhook(req,db);return send({ok:true})}
  const multipart=req.headers.get('content-type')?.startsWith('multipart/form-data');
  const limit=multipart ? 10505760 : 20000;
  const length=Number(req.headers.get('content-length')||0);
@@ -96,6 +98,8 @@ Deno.serve(async req=>{
   }
   return send({ok:true});
  }
+ if(['civic-follow','checkout','civic-export'].includes(b.action))return send(await membership(db,requireUser(),b));
+ if(b.action==='deliver-alerts')return send(await deliver(db,req.headers.get('x-worker-token')||''));
  if(b.action==='civic-response'){
   const actor=requireUser();
   const {data,error}=await db.rpc('civic_response',{actor_id:actor,payload:b.payload});
@@ -122,6 +126,7 @@ Deno.serve(async req=>{
    if(error)fail('Unable to verify.');
    return send({code});
   }
+
   if(b.action.startsWith('draft-'))return send(await editorial(db,actor,b));
   if(b.action==='civic-library'){
    const {data,error}=await db.from('civic_documents').select('id,url,text_extracted,meeting_id').order('last_seen_at',{ascending:false}).limit(30);

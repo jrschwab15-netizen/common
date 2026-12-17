@@ -10,7 +10,7 @@
 - [x] 7 AI drafting with citations
 - [x] 8 Screens
 - [x] 9 Resident polls (Pulse)
-- [ ] 10 Follows, alerts, Plus and Pro
+- [x] 10 Follows, alerts, Plus and Pro
 - [ ] 11 Search visibility
 - [ ] 12 Trust pages and outreach
 - [ ] 13 Launch readiness
@@ -32,3 +32,5 @@ Phase 7 · Private editorial queue and server-only drafting with resolvable page
 Phase 8 · Cited reading views, balanced quotes, rule chips and share cards. Eight responsive Chrome cases with axe across four widths passed. Full design parity needs owner review.
 
 Phase 9 · One response per canonical address, mailed codes, thresholded aggregate view and share disclosure. No real codes issued or votes collected.
+
+Phase 10 · Opt-in follows, event queue, paid alert delivery, approved payer checkout, webhook verification and CSV exports. Provider round trips and scheduled delivery remain unverified.
