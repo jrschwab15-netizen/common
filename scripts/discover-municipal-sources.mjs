@@ -1,3 +1,4 @@
+import {stagingTarget} from "./staging-target.mjs";
 import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir, stat, readdir } from "node:fs/promises";
 import { lookup } from "node:dns/promises";
@@ -183,7 +184,8 @@ async function run(){
   const towns=(await readFile("docs/redesign/inside-95-towns.csv","utf8")).trim().split(/\r?\n/).slice(1).map(line=>line.split(",")[0]);
   if(new Set(towns).size!==41 || towns.length!==41) throw Error("Check pilot CSV");
   let dir;
-  if(process.argv.includes("--saved-directory")){
+  if(process.argv.includes("--replay")) dir=await replay(JSON.parse(await readFile(archive+"/directory.json","utf8")));
+  else if(process.argv.includes("--saved-directory")){
     const file="output/mma-directory.html";
     const bytes=await readFile(file);
     const checksum=hash(bytes);
@@ -239,17 +241,17 @@ async function run(){
   await writeFile("docs/redesign/pilot-sources.csv",reports(rows));
   await writeFile(archive+"/pending.json",JSON.stringify(rows));
   if(process.argv.includes("--stage")){
-    const origin=new URL(process.env.STAGING_SUPABASE_URL);
+    const origin=new URL(stagingTarget(process.env.STAGING_SUPABASE_URL));
     if(!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(origin.origin) ||
         origin.hostname==="mtllkwmmuqmipavnxqpd.supabase.co" || !process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY)
       throw Error("Configure an isolated staging project");
     const key=process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY;
-    const response=await fetch(origin.origin+"/rest/v1/rpc/stage_municipal_sources",{
+    const response=await fetch(origin.origin+"/rest/v1/rpc/stage_discovery",{
       method:"POST",redirect:"error",headers:{"Content-Type":"application/json",apikey:key,
         ...(key.startsWith("sb_secret_")?{}:{Authorization:"Bearer "+key})},body:JSON.stringify({batch:rows})
     });
     if(!response.ok) throw Error("Staging import failed: "+response.status);
-    console.log("New pending sources",await response.json());
+    console.log("Staging auto-approved sources",await response.json());
   }
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) await run();

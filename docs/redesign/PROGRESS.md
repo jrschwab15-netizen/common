@@ -45,3 +45,5 @@ Phase 13 · Reviewed accessibility, fixture performance, security and external g
 Phase 0. Imported all supplied files, restored the later scoring rules and tests from the released branch. Baseline 50 tests and 64 browser cases, TypeScript and build passed via pnpm (npm unavailable). Use a disposable local database in place of hosted staging.
 
 Phase 1. Replaced the home, ranked town suggestions, moved map and reports to Streets and financial detail to Numbers. Retained the street guide on a separate route. 56 unit and 32 desktop tests passed after updating route expectations. Mobile, accessibility and visual checks repeat with Phase 8.
+
+Phase 2. Added a staging-only batch RPC with auto_approved markers. Production has no such endpoint. Discovery uses the saved 41-town archive because staging is unavailable.

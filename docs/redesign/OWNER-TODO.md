@@ -18,3 +18,5 @@
 - [ ] Enable CIVIC_PRERENDER=1 only after database release and privacy review. Rebuild on corrections, withdrawals and flag changes to clear static copies.
 - [ ] Review trust copy, replace founder placeholder, and send clerk-outreach.md only when ready.
 - [ ] Configure budget alerts and caps before enabling external services. Run the isolated staging load test and rollback exercise in LAUNCH-CHECKLIST.md.
+
+- [ ] **Blocking the beta**. Provision isolated staging with the cohort, apply scripts/staging-sources.sql there only. Set STAGING_SUPABASE_URL and STAGING_SUPABASE_SERVICE_ROLE_KEY. Run node scripts/discover-municipal-sources.mjs --replay --stage from the archive, then node scripts/ingest-meetings/run.mjs. Verify forms of government, all four beta feeds and DLS snapshots. Production review stays manual.
