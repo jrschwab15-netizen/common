@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
+Allow: /civic/
+Allow: /town-commons/
+Disallow: /track/
+Disallow: /my-reports/
 Disallow: /admin/
 Sitemap: https://ourcommon.co/sitemap.xml
 # Hash-routed private views additionally set noindex and never enter a sitemap.
