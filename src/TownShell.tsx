@@ -1,3 +1,4 @@
+import FollowThrough from "./FollowThrough";
 import {Threads} from "./CivicRecord";
 import Numbers from "./Numbers";
 import Coverage from "./Coverage";
@@ -39,7 +40,7 @@ export function TownShell({id,slug,name,view,count}:{id:string;slug:string;name:
     <div className="town-panels">
       <section><Link to="/methodology">{t("index")} ↗</Link>
         <h2>{t("streets")}</h2><TownIndexStatus slug={slug} compact/>
-        <h2>{t("follow")}</h2><p>{t("unrated")}</p></section>
+        <FollowThrough town={id}/></section>
       <section><h2>{t("last")}</h2><p>{active && enabled(rows,id,"recaps_enabled") ? t("emptyRecap") : t("noRecaps")}</p>
         <Link to={home+"/threads"}>{t("threads")} →</Link>{threads}
         <Link to={home+"/numbers"}>{t("more")} →</Link></section>
