@@ -1,3 +1,4 @@
+import {Watch,Offers} from "./Watch";
 import {Latest} from "./Publications";
 import FollowThrough from "./FollowThrough";
 import {Threads} from "./CivicRecord";
@@ -37,7 +38,7 @@ export function TownShell({id,slug,name,view,count}:{id:string;slug:string;name:
   if(view==="numbers") return <><h1>{name} · {t("numbers")}</h1>
     <Numbers id={id}/><TownDemographics id={id} reportCount={count}/><TownIndexStatus slug={slug}/></>;
   return <div className="town-intro">
-    <h1>{name}</h1><Coverage town={id}/>
+    <h1>{name}</h1><Coverage town={id}/><Watch target={id} kind="town"/><Offers town={id} plus={enabled(rows,id,"plus_enabled")} pro={enabled(rows,id,"pro_enabled")}/>
     <div className="town-panels">
       <section><Link to="/methodology">{t("index")} ↗</Link>
         <h2>{t("streets")}</h2><TownIndexStatus slug={slug} compact/>
