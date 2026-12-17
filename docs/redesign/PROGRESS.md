@@ -8,7 +8,7 @@
 - [x] 5 Civic core
 - [x] 6 Follow-through score
 - [x] 7 AI drafting with citations
-- [ ] 8 Screens
+- [x] 8 Screens
 - [ ] 9 Resident polls (Pulse)
 - [ ] 10 Follows, alerts, Plus and Pro
 - [ ] 11 Search visibility
@@ -28,3 +28,5 @@ Phase 5 · Added versioned rules, official verification, event creation, merging
 Phase 6 · Added gated snapshots and a pure projection from reviewed inputs. Proposed timing and weighting await review. No live scores computed.
 
 Phase 7 · Private editorial queue and server-only drafting with resolvable page references. Validate vendor, transcripts and privacy on staging before use. Human review is required.
+
+Phase 8 · Cited reading views, balanced quotes, rule chips and share cards. Eight responsive Chrome cases with axe across four widths passed. Full design parity needs owner review.
