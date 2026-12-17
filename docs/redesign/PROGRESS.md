@@ -6,7 +6,7 @@
 - [x] 3 Meeting records and archive
 - [x] 4 Town numbers
 - [x] 5 Civic core
-- [ ] 6 Follow-through score
+- [x] 6 Follow-through score
 - [ ] 7 AI drafting with citations
 - [ ] 8 Screens
 - [ ] 9 Resident polls (Pulse)
@@ -24,3 +24,5 @@ Phase 3 · Added a private PDF archive, staging runner, coverage and fixture che
 Phase 4 · Local export importer covers 351 towns. DLS exports and actual staging import remain pending.
 
 Phase 5 · Added versioned rules, official verification, event creation, merging, holds and corrections. Neutral capital example stays in test fixtures.
+
+Phase 6 · Added gated snapshots and a pure projection from reviewed inputs. Proposed timing and weighting await review. No live scores computed.
