@@ -15,7 +15,7 @@
   html:has(.town-nav) { scroll-padding-bottom:80px; }
   .shared-header nav.town-nav { position:fixed; inset:auto 0 0; z-index:1100; background:white; display:flex; justify-content:space-evenly; gap:0; border-top:1px solid #d8e0ef; padding:6px 0 calc(6px + env(safe-area-inset-bottom)); font-size:clamp(12px,3.4vw,15px); }
   .shared-header nav.town-nav a { font-size:inherit; min-width:44px; text-align:center; line-height:20px; }
-  
+
   .mobile-report.button {display:none;}
 }
 
@@ -79,7 +79,7 @@ body:has(.town-intro,.welcome) .footer-top{display:none}
 body:has(.town-intro,.welcome) .footer-bottom{margin-top:0;padding-top:10px}
 .town-intro .town-panels article{padding:12px;margin:6px 0}
 .town-intro .town-panels article a{font-size:16px}
-.town-intro .town-panels article p,.town-intro .figures p{display:none}
+.town-intro .town-panels article>p,.town-intro .figures p{display:none}
 }
 
 .night{border:1px solid #cad9ff;background:#e7efff;padding:20px;border-radius:18px;margin:16px 0}.night h3{text-transform:capitalize}.night>b{color:#93290c}
@@ -94,3 +94,9 @@ body footer .footer-bottom,body footer>small{font-size:13px}
 .town-intro .town-panels section{min-width:0}
 
 .town-panels :is(strong,h3,a),.city-statistics-totals dd{overflow-wrap:anywhere;max-width:100%}
+
+.town-panels .overall{font:800 28px Manrope,sans-serif;color:#173fc9}
+.chip.stalled summary,.chip.cancelled summary{background:#ffe5d9;color:#922905}
+.chip.landed summary,.chip.onTrack summary{background:#dcf6e8;color:#11593c}
+.chip.delayed summary{background:#fff0c4;color:#704000}
+.town-panels article .chip{margin-bottom:8px}

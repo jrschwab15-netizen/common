@@ -9,7 +9,7 @@ export default function FollowThrough({town}:{town?:string}){
  const rows=useRows<Score>("follow_through","municipality_id",town??id!);
  const s=rows?.rows.slice().sort((a,b)=>b.as_of.localeCompare(a.as_of))[0];
  const value=(x?:number|null)=>x==null?t("unrated"):x.toFixed(1)+" / 100";
- if(town)return <><h2><Link to={"/civic/index/"+town}>{t("follow")} →</Link></h2><p>{value(s?.score)}</p></>;
+ if(town)return <><Link to="/methodology">{t("index")} ↗</Link>{s?.overall!=null&&<strong className="overall">{value(s.overall)}</strong>}<h2><Link to={"/civic/index/"+town}>{t("follow")} →</Link></h2>{s?.score!=null&&<p>{value(s.score)}</p>}</>;
  return <section className="page narrow civic-record"><h1>{s?.name} {t("follow")}</h1>
  <strong>{value(s?.score)}</strong> · {msg(s?.status.replaceAll("_"," ")??"No reviewed score yet")}
  <p>{t("index")} · {value(s?.overall)}</p>

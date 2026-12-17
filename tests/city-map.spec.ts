@@ -24,7 +24,7 @@ test('homepage opens the observed-report Streets and city statistics',async({pag
  const index = page.getByRole('region', { name: 'Streets' });
  await expect(index.getByRole('listitem').filter({hasText:'Cambridge'})).toContainText('B · 82.4/100');
  await index.getByRole('searchbox',{name:'Find a town'}).fill('Lexington');
- await expect(index.getByRole('listitem')).toContainText('Not yet rated — no published reports');
+ await expect(index.getByRole('listitem')).toContainText('Not yet rated · no published reports');
  await index.getByRole('searchbox',{name:'Find a town'}).clear();
  await index.getByRole('combobox',{name:'Population'}).selectOption('small');
  await expect(index.getByRole('listitem')).toHaveCount(1);

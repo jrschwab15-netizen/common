@@ -8,7 +8,7 @@ async function seed(page:Page){
  const rows:Record<string,unknown>={
  municipalities:town,civic_flags:["civic_enabled","recaps_enabled"].map(flag=>({municipality_id:"town",flag,enabled:true})),
  stalled_candidates:[{...item,board_name:"Planning Board",body_id:"board"}],
- civic_threads:[{...item,slug:"example"}],civic_items:[item],
+ civic_threads:[{...item,civic_items:[item],slug:"example"}],civic_items:[item],
  town_numbers:[{metric:"operating_budget",amount:1234567890,peer_median:null,url:"https://example.invalid",fiscal_year:2026},{metric:"bond_rating",rating:"AAA",peer_median:null,url:"https://example.invalid",fiscal_year:2026},{metric:"single_family_bill",amount:12345,peer_median:null,url:"https://example.invalid",fiscal_year:2026},{metric:"residential",amount:11.2,peer_median:12.5,url:"https://example.invalid",fiscal_year:2026}],
  civic_coverage:[{municipality_id:"town",meetings:8,bodies:2,last_success:"2026-10-01",minutes_share:0.75}],
  civic_publications:[{id:"example",municipality_id:"town",kind:"recap",body_name:"Example Select Board",scheduled_at:"2026-10-01T19:00Z",sentences:[{section:"summary",text:"Example only. Roof bid accepted.",refs:[{page:2,url:"https://example.invalid"}]}]}]
@@ -31,7 +31,7 @@ for(const width of [375,390,1440])test("first visits at "+width,async({page},inf
  await page.getByRole("link",{name:"Lexington",exact:true}).click();
  await expect(page.getByText("Example library roof",{exact:false}).first()).toBeVisible();
  expect.soft(await page.evaluate(()=>document.documentElement.scrollHeight)).toBeLessThanOrEqual(2436);
- await audit("town");
+ await expect(page.locator(".town-intro .chip summary")).toHaveText("Stalled");await audit("town");
  const open=async()=>{await page.goto("/#/town-commons/"+slug);await expect(page.locator(".town-intro")).toBeVisible()};
  await page.getByRole("link",{name:/Example Select Board/}).click();await expect(page.getByText(/Roof bid accepted/)).toBeVisible();await expect(page.getByRole("button",{name:"Follow town"})).toBeVisible();await audit("recap");
  await open();await page.getByRole("link",{name:/Example library roof/}).click();await expect(page.locator("summary").first()).toContainText("Stalled");await audit("thread");
@@ -56,4 +56,18 @@ test("town ready within two seconds on a throttled phone",async({page},info)=>{
  }));
  console.log("Throttled town ready",elapsed);
  expect(elapsed).toBeLessThan(2000);
+});
+test("a live vote stays unofficial and year review needs a town flag",async({page})=>{
+ await seed(page);
+ let year=false;
+ await page.route("**/rest/v1/civic_flags?*",r=>r.fulfill({json:[{municipality_id:"town",flag:"civic_enabled",enabled:true},{municipality_id:"town",flag:"year_enabled",enabled:year}]}));
+ await page.route("**/rest/v1/vote_night?*",r=>r.fulfill({json:[{id:"test",name:"Example session",url:"https://example.invalid",updated_at:"2026-09-01T10:00Z",articles:[{title:"Roof repair",state:"passed"},{title:"Library stairs",state:"now"}]}]}));
+ await page.route("**/rest/v1/civic_year?*",r=>r.fulfill({json:[{year:2026,meetings:15,boards:2,minutes:11}]}));
+ await page.goto("/#/town-commons/"+slug);
+ await expect(page.locator(".night")).toContainText("1 of 2 decided");
+ await expect(page.locator(".night")).toContainText("Unofficial until minutes are approved");
+ await expect(page.getByRole("link",{name:/Year in review/})).toHaveCount(0);
+ year=true;await page.reload();
+ await page.getByRole("link",{name:/Year in review/}).click();
+ await expect(page.getByText(/15 public meetings/)).toBeVisible();
 });

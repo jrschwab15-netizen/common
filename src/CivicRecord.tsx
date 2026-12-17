@@ -19,8 +19,8 @@ export function Chip({item}:{item:ItemState}){
  return <details className={"chip "+code}><summary>{msg(label)}</summary><p>{msg(why)} · {version}</p></details>;
 }
 export function Threads({town,compact=false}:{town:string;compact?:boolean}){
- const data=useRows<{slug:string;title:string;summary:string}>("civic_threads","municipality_id",town);
- return <>{data?.rows.slice(0,compact?3:undefined).map(x=><article key={x.slug}><Link to={"/civic/threads/"+x.slug}>{x.title} →</Link><p>{x.summary}</p></article>)}
+ const data=useRows<{slug:string;title:string;summary:string;civic_items?:ItemState[]}>("civic_threads","municipality_id",town,"slug,title,summary,civic_items(proposed_on,due_on,external_hold,civic_events(occurred_on,kind))");
+ return <>{data?.rows.slice(0,compact?3:undefined).map(x=><article key={x.slug}>{x.civic_items?.length===1&&<Chip item={x.civic_items[0]}/>}<Link to={"/civic/threads/"+x.slug}>{x.title} →</Link><p>{x.summary}</p></article>)}
  {!compact&&data&&!data.rows.length&&<p>{msg(data.error?"Could not load threads.":"No public threads yet.")}</p>}</>;
 }
 export function Corrections(){

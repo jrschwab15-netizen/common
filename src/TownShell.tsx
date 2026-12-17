@@ -44,10 +44,8 @@ export function TownShell({id,slug,name,view,count,fixed,government}:{fixed:numb
   return <div className="town-intro">
     <h1>{name}</h1>{active&&<><Visit town={id}/><LiveVotes town={id}/>{enabled(rows,id,"year_enabled")&&<Link to={home+"/year"}>{msg("Year in review")} →</Link>}</>}{government&&<p className="form-name">{msg(government.replaceAll("_"," ").replace("rep ","representative "))}</p>}{active?<Coverage town={id}/>:<p>{msg("We’re still collecting meeting records for")} {name}. {msg("Follow this town for updates.")}</p>}<Watch target={id} kind="town"/><Offers town={id} plus={enabled(rows,id,"plus_enabled")} pro={enabled(rows,id,"pro_enabled")}/>
     <div className="town-panels">
-      <section><Link to="/methodology">{t("index")} ↗</Link>
-        <h2>{t("streets")}</h2><TownIndexStatus slug={slug} compact/>
-        <FollowThrough town={id}/></section>
-      {active&&<section><h2>{t("last")}</h2><Latest town={id} recaps={active && enabled(rows,id,"recaps_enabled")}/>
+      <section><FollowThrough town={id}/><h2>{t("streets")}</h2><TownIndexStatus slug={slug} compact/></section>
+      {active&&<section><Latest town={id} recaps={active && enabled(rows,id,"recaps_enabled")}/>
         <Link to={home+"/threads"}>{t("threads")} →</Link>{threads}
         </section>}
     </div>

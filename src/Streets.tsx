@@ -32,7 +32,7 @@ function useIndex(slug?: string) {
 }
 
 function Grade({ row }: { row: IndexRow }) {
-  return row.score === null ? <>Not yet rated — {row.all_time_reports ? "no published reports in the Index window" : "no published reports"}</>
+  return row.score === null ? <>Not yet rated · {row.all_time_reports ? "no published reports in the Index window" : "no published reports"}</>
     : <><strong>{row.grade} · {row.score.toFixed(1)}/100</strong> <small>{row.confidence}</small></>;
 }
 

@@ -38,8 +38,8 @@ export function Latest({town,recaps}:{town:string;recaps:boolean}){
  const data=useRows<Publication>("civic_publications","municipality_id",town);
  const rows=data?.rows.slice().sort((a,b)=>b.scheduled_at.localeCompare(a.scheduled_at))??[];
  const recap=recaps&&rows.find(r=>r.kind==="recap");
- return <>{recap?<><Link to={"/civic/recap/"+recap.id}>{recap.body_name} · {date(recap)}</Link>
- {!recap.minutes_approved_at&&<p>{msg("Unofficial until minutes are approved")}</p>}<p>{recap.sentences[0].text}</p></>:<p>{msg(recaps?"No meeting recap has been published yet.":"Meeting recaps are not available here yet.")}</p>}
+ return <>{recap?<><h2>{msg("Last meeting")}</h2><Link to={"/civic/recap/"+recap.id}>{recap.body_name} · {date(recap)}</Link>
+ {!recap.minutes_approved_at&&<p>{msg("Unofficial until minutes are approved")}</p>}<p>{recap.sentences[0].text}</p></>:null}
  {rows.filter(r=>r.kind==="explainer").map(r=><Link key={r.id} to={"/civic/explain/"+r.id}>{r.sentences[0].text} →</Link>)}</>;
 }
 const sections:Record<string,string>={summary:"In 60 seconds",decision:"Decided",next:"Coming up",proposal:"What it does",passes:"If it passes",fails:"If it fails",proposer:"Who proposed it",cost:"Total cost",perHome:"Cost per home",for:"For",against:"Against"};
