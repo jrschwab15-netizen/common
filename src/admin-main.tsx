@@ -1,7 +1,8 @@
+import AdminItems from "./AdminItems";
 import Coverage from "./Coverage";
 import AdminSources from "./AdminSources";
 import AdminCivic from "./AdminCivic";
-import {t} from "./i18n";
+import {t,msg} from "./i18n";
 import { StrictMode, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
@@ -32,6 +33,7 @@ const adminViews = [
   { label: "Public places", View: AdminPlaces },
   { label: "Streets", View: AdminReportIndex },
   { label: t("coverage"), View: Coverage },
+  { label: msg("Civic records"), View: AdminItems },
   { label: t("sources"), View: AdminSources },
   { label: t("settings"), View: AdminCivic },
   { label: "Support", View: AdminSupport },

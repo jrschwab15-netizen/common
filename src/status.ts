@@ -1,0 +1,11 @@
+export const version="2026-12-17.1";
+export type ItemState={proposed_on:string;due_on?:string|null;external_hold?:boolean;civic_events:{occurred_on:string;kind:string}[]};
+export function status(item:ItemState,asOf=new Date().toISOString().slice(0,10)){
+ const events=item.civic_events.filter(e=>e.occurred_on<=asOf).sort((a,b)=>b.occurred_on.localeCompare(a.occurred_on));
+ const last=events[0];
+ if(events.some(e=>e.kind==="completed"))return "landed";
+ if(events.some(e=>["rejected","withdrawn"].includes(e.kind)))return "cancelled";
+ if(Date.parse(asOf)-Date.parse(last?.occurred_on??item.proposed_on)>=180*86400000)return "stalled";
+ if(item.external_hold || (item.due_on&&item.due_on<asOf))return "delayed";
+ return !last||last.kind==="raised"?"boarding":"onTrack";
+}

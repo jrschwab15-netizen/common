@@ -25,3 +25,6 @@ const en = {
   nav:"Main navigation", townLink:"Change town", more:"View numbers", unavailable:"Settings unavailable."
 };
 export const t = (key: keyof typeof en) => en[key];
+
+const translations:Record<string,string>={};
+export const msg=(english:string)=>translations[english]??english;
