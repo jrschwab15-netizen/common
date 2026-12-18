@@ -24,3 +24,10 @@ it("cross-checks an AgendaCenter cover with its dated URL and requires a time",(
  expect(cover("Planning Board Agenda October 2, 2026 7:00 PM")).toBeNull();
  expect(cover("Planning Board Agenda October 1, 2026")).toBeNull();
 });
+it("does not treat a meeting room name as the board that is meeting",()=>{
+ // Cover text from lexingtonma.gov AgendaCenter _12172026-4534, retrieved 2026-12-18.
+ const text="NOTICE OF PUBLIC MEETING Affordable Housing Trust Meeting Agenda TO BE HELD HYBRID ON ZOOM AND IN-PERSON IN THE SELECT BOARD MEETING ROOM, TOWN OFFICE BUILDING December 17, 2026, 10:30 a.m.";
+ expect(fromCover("https://www.lexingtonma.gov/AgendaCenter/ViewFile/Agenda/_12172026-4534",{text_extracted:[text]},new Date("2026-12-18"))).toBeNull();
+ const real="NOTICE OF PUBLIC MEETING Select Board Meeting Agenda HYBRID IN THE SELECT BOARD MEETING ROOM December 21, 2026, 6:30 p.m.";
+ expect(fromCover("https://www.lexingtonma.gov/AgendaCenter/ViewFile/Agenda/_12212026-4547",{text_extracted:[real]},new Date("2026-12-18"))?.type).toBe("select_board");
+});
