@@ -194,3 +194,6 @@ body:has(main .cv){background:#f4f6f9}
 .cv-town-pair{align-items:start}
 .cv .cv-link{color:var(--blue);font-weight:700;font-size:14px;text-decoration:none}
 .cv .cv-strip .cv-muted,.cv .cv-dark .cv-muted{color:#b4bfd0}
+.cv a.cv-tile,.cv .cv-tile{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:4px;text-decoration:none;color:var(--ink)}
+.cv .cv-tile .cv-num{font-size:28px;line-height:1.1}
+.cv-town-pair>:only-child{grid-column:1/-1}
