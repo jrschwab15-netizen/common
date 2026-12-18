@@ -14,3 +14,28 @@ it("reads a Legistar envelope, cancellation and archived video",()=>{
  const page={url:"https://example.invalid/",text:JSON.stringify({value:[event]})};
  expect(parse(page,"legistar",new Date("2026-12-01"))[0]).toMatchObject({type:"city_council",status:"cancelled",video_url:event.EventVideoPath});
 });
+it("reads CivicClerk events as Boston local time with official file links",()=>{
+ const event={eventName:"City Council Regular Meeting",categoryName:"City Council",startDateTime:"2026-12-15T19:00:00Z",isDeleted:false,
+  publishedFiles:[{fileId:1069,type:"Agenda",url:"stream/MEDFORDMA/a.pdf"},{fileId:1071,type:"Agenda Packet",url:"stream/MEDFORDMA/b.pdf"}]};
+ const page={url:"https://medfordma.api.civicclerk.com/v1/Events?$top=1",text:JSON.stringify({value:[event]})};
+ const [row]=parse(page,"civicclerk",new Date("2026-12-17T12:00:00-05:00"));
+ expect(row.type).toBe("city_council");
+ expect(new Date(row.scheduled_at).toLocaleString("en-US",{timeZone:"America/New_York"})).toBe("12/15/2026, 7:00:00 PM");
+ expect(row.docs).toEqual([{kind:"agenda",url:"https://medfordma.api.civicclerk.com/v1/Meetings/GetMeetingFileStream(fileId=1069,plainText=false)"}]);
+});
+
+it("converts Boston wall time across daylight saving",async()=>{
+ // @ts-expect-error Node-only module
+ const {boston}=await import("../scripts/ingest-meetings/adapters.mjs");
+ expect(boston("2026-07-01T19:00:00")).toBe("2026-07-01T23:00:00.000Z");
+ expect(boston("2026-12-15T19:00:00")).toBe("2026-12-16T00:00:00.000Z");
+});
+
+it("follows only same-host OData next links",async()=>{
+ // @ts-expect-error Node-only module
+ const {nextPages}=await import("../scripts/ingest-meetings/adapters.mjs");
+ const url="https://medfordma.api.civicclerk.com/v1/Events?$top=15";
+ expect(nextPages({url,text:JSON.stringify({value:[],"@odata.nextLink":"https://medfordma.api.civicclerk.com/v1/Events?$skip=15"})})).toEqual(["https://medfordma.api.civicclerk.com/v1/Events?$skip=15"]);
+ expect(nextPages({url,text:JSON.stringify({value:[],"@odata.nextLink":"https://elsewhere.example/v1/Events"})})).toEqual([]);
+ expect(nextPages({url,text:"<html></html>"})).toEqual([]);
+});

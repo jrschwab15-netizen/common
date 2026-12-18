@@ -9,6 +9,24 @@ export const adapters={
   novus:/novusagenda|MeetingView/i,laserfiche_weblink:/weblink|docview/i,
   municode_meetings:/municode|meeting-date/i,ecode360:/ecode360|publicdocuments/i,custom:/./
 };
+// Follow an OData API's own next-page link, only on the same host.
+export function nextPages(page){
+  if(!/^\s*\{/.test(page.text))return [];
+  let next;
+  try{next=JSON.parse(page.text)["@odata.nextLink"]}catch{return []}
+  if(typeof next!=="string")return [];
+  const url=new URL(next,page.url);
+  return url.protocol==="https:"&&url.origin===new URL(page.url).origin?[url.href]:[];
+}
+// Read a wall-clock time as Boston local time, whatever zone this process runs in.
+export function boston(wall){
+  const m=wall?.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);
+  if(!m)return undefined;
+  const guess=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);
+  const parts=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}).formatToParts(guess).map(x=>[x.type,x.value]));
+  const shown=Date.UTC(+parts.year,+parts.month-1,+parts.day,+parts.hour,+parts.minute);
+  return new Date(guess+(guess-shown)).toISOString();
+}
 // Runner sets TZ=America/New_York. Reject date-only records rather than invent a time.
 export function parse(page,platform,asOf){
   const cutoff=new Date(asOf); cutoff.setUTCMonth(cutoff.getUTCMonth()-24);
@@ -36,6 +54,14 @@ export function parse(page,platform,asOf){
   if(/^\s*[\[{]/.test(page.text)){
     const data=JSON.parse(page.text);
     for(const r of data.events??data.meetings??data.value??data){
+      if(Array.isArray(r.publishedFiles)){
+        // CivicClerk stores the local wall-clock time with a trailing Z. Drop it so the runner's America/New_York clock reads 7:00 PM as 7:00 PM.
+        const api=new URL("/v1/",page.url);
+        const files=r.publishedFiles.filter(f=>/^(agenda|minutes)$/i.test(f.type)&&Number.isInteger(f.fileId))
+          .map(f=>({label:f.type,url:new URL("Meetings/GetMeetingFileStream(fileId="+f.fileId+",plainText=false)",api).href}));
+        add((r.eventName??"")+" "+(r.categoryName??""),boston((r.startDateTime??r.eventDate)?.replace(/(?:\.\d+)?Z$/,"")),files,r.isDeleted?"cancelled":"");
+        continue;
+      }
       const day=r.EventDate?.split("T")[0];
       add(r.EventBodyName??r.bodyName??r.eventName??r.title,r.EventTime?day+" "+r.EventTime:r.eventDate??r.meetingDate??r.startDateTime??r.start,
         [{label:"agenda",url:r.EventAgendaFile??r.agendaUrl},{label:"minutes",url:r.EventMinutesFile??r.minutesUrl},{label:"video",url:r.EventVideoPath??r.videoUrl}],r.EventAgendaStatusName??r.status);
