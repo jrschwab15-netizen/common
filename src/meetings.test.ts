@@ -2,6 +2,7 @@ import {it,expect} from "vitest";
 // @ts-expect-error Node-only module
 import {parse,adapters} from "../scripts/ingest-meetings/adapters.mjs";
 import text from "../scripts/ingest-meetings/example.html?raw";
+import lexington from "../scripts/ingest-meetings/fixtures/lexington-agendacenter.html?raw";
 it("archives only dated, in-window public meetings",()=>{
  const page={url:"https://example.invalid/",text};
  expect(parse(page,"civicplus_agendacenter",new Date("2026-12-01"))[0].docs[0].kind).toBe("agenda");
@@ -52,4 +53,18 @@ it("never reads a REVISED stamp in an agenda title as the meeting time",()=>{
  const row=`<table><tr class="catAgendaRow"><td><h3><strong>Dec 21, 2026</strong> — Posted Dec 17, 2026 3:07 PM</h3><p><a href="/AgendaCenter/ViewFile/Agenda/_12212026-4547">REVISED Select Board Hybrid Meeting Agenda with Executive Session - December 21, 2026 - REVISED 12/17/2026 3:07 PM</a></p></td></tr></table>`;
  const page={url:"https://www.lexingtonma.gov/AgendaCenter",text:`<h2>Select Board</h2>`+row};
  expect(parse(page,"civicplus_agendacenter",new Date("2026-12-18T12:00:00-05:00"))).toEqual([]);
+});
+
+it("reads Lexington's Agenda Center by committee heading and row date",async()=>{
+ // @ts-expect-error Node-only module
+ const {agendaCenterListings}=await import("../scripts/ingest-meetings/adapters.mjs");
+ const text=lexington;
+ const page={url:"https://www.lexingtonma.gov/AgendaCenter",text};
+ const items=agendaCenterListings(page,new Date("2026-12-18T12:00:00-05:00"));
+ expect(items).toEqual([
+  {type:"select_board",date:"2026-12-21",agenda:"https://www.lexingtonma.gov/AgendaCenter/ViewFile/Agenda/_12212026-4543",minutes:null},
+  {type:"select_board",date:"2026-12-14",agenda:"https://www.lexingtonma.gov/AgendaCenter/ViewFile/Agenda/_12142026-4521",minutes:null},
+  {type:"finance_committee",date:"2026-12-21",agenda:"https://www.lexingtonma.gov/AgendaCenter/ViewFile/Agenda/_12212026-4546",minutes:null},
+ ]);
+ expect(parse(page,"civicplus_agendacenter",new Date("2026-12-18"))).toEqual([]);
 });

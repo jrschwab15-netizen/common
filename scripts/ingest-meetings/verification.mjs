@@ -1,3 +1,4 @@
+import {boston} from "./adapters.mjs";
 // Cross-check the PDF heading against the listing, never only its URL.
 const boards={
  select_board:/\b(?:select\s*board|board of selectmen)\b/i,
@@ -53,4 +54,22 @@ export function fromCover(url,info,asOf=new Date()){
  if(when.getDate()!==Number(dd)||when.getMonth()+1!==Number(mm)||when<cutoff||when>new Date(+asOf+90*86400000))return null;
  const row={type:types[0],scheduled_at:when.toISOString(),status:when>asOf?"scheduled":"unknown",video_url:null,docs:[{kind,url}]};
  return verified(row,kind,info)?row:null;
+}
+
+// Agenda Center listing plus the agenda's own cover: board from the listing, start time from the cover, right after the meeting date.
+export function fromListing(item,info,asOf=new Date()){
+ const header=withoutRooms(info?.text_extracted?.slice(0,2).join(" ").replace(/\s+/g," ").slice(0,1500)??"")
+  .replace(/\b(?:posted|revised|amended|updated|modified)\b[^.]{0,40}?\d{1,2}:\d\d\s*[ap]\.?\s?m\b\.?/gi," ");
+ if(info?.needs_ocr||!header)return null;
+ const [y,m,d]=item.date.split("-").map(Number);
+ const month=new Date(Date.UTC(y,m-1,d)).toLocaleString("en-US",{month:"long",timeZone:"UTC"});
+ const at=header.search(new RegExp("\\b(?:"+month.slice(0,3)+"(?:"+month.slice(3)+")?\\.? 0?"+d+"(?:st|nd|rd|th)?,? "+y+"|0?"+m+"[./-]0?"+d+"[./-]"+y+")\\b","i"));
+ if(at<0||/cancell?ed|postponed/i.test(header.slice(0,at+200)))return null;
+ const time=header.slice(at,at+200).match(/\b(1[0-2]|0?[1-9]):([0-5]\d)\s*([ap])\.?\s?m\b\.?/i);
+ if(!time)return null;
+ const hour=Number(time[1])%12+(time[3].toLowerCase()==="p"?12:0);
+ const scheduled_at=boston(`${item.date}T${String(hour).padStart(2,"0")}:${time[2]}`);
+ const docs=[{kind:"agenda",url:item.agenda}];
+ if(item.minutes)docs.push({kind:"minutes",url:item.minutes});
+ return {type:item.type,scheduled_at,status:new Date(scheduled_at)>asOf?"scheduled":"unknown",video_url:null,docs};
 }
