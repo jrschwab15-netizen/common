@@ -18,6 +18,32 @@ export function nextPages(page){
   const url=new URL(next,page.url);
   return url.protocol==="https:"&&url.origin===new URL(page.url).origin?[url.href]:[];
 }
+// CivicPlus Agenda Center: the committee heading says which board is meeting and the row id carries the meeting date.
+// Times are never taken from the listing; the runner reads them from the agenda cover.
+const listingBodies=[[/^select\s*board$/i,"select_board"],[/^board of selectmen$/i,"select_board"],[/^planning board$/i,"planning_board"],
+  [/^(?:appropriation|finance) committee$/i,"finance_committee"],[/^school committee$/i,"school_committee"],[/^(?:annual |special )?town meeting$/i,"town_meeting"],[/^(?:city|town) council$/i,"city_council"]];
+export function agendaCenterListings(page,asOf){
+  const out=[],seen=new Set(),min=new Date(asOf),max=new Date(+asOf+90*864e5);
+  min.setUTCMonth(min.getUTCMonth()-24);
+  const abs=u=>new URL(u.replace(/&amp;/g,"&"),page.url).href;
+  for(const part of page.text.split(/(?=<div\b[^>]*\bid="cat\d+")/i).slice(1)){
+    const name=(part.match(/<h2\b[^>]*>([\s\S]*?)<\/h2>/i)?.[1]??"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").replace(/\s*\([^)]*\)\s*$/,"").trim();
+    const type=listingBodies.find(([re])=>re.test(name))?.[1];
+    if(!type)continue;
+    for(const [,row] of part.matchAll(/<tr\b[^>]*catAgendaRow[^>]*>([\s\S]*?)<\/tr>/gi)){
+      const id=row.match(/\bid="_(\d{2})(\d{2})(\d{4})-\d+"/);
+      const agenda=row.match(/href="([^"]*\/ViewFile\/Agenda\/_\d{8}-\d+[^"]*)"/i)?.[1];
+      if(!id||!agenda)continue;
+      const date=`${id[3]}-${id[1]}-${id[2]}`,day=new Date(date+"T12:00:00Z");
+      // The first row for a date is the newest posting, so a revised agenda wins over the original.
+      if(!Number.isFinite(+day)||day<min||day>max||seen.has(type+date))continue;
+      seen.add(type+date);
+      const minutes=row.match(/href="([^"]*\/ViewFile\/Minutes\/_\d{8}-\d+[^"]*)"/i)?.[1];
+      out.push({type,date,agenda:abs(agenda),minutes:minutes?abs(minutes):null});
+    }
+  }
+  return out;
+}
 // Read a wall-clock time as Boston local time, whatever zone this process runs in.
 export function boston(wall){
   const m=wall?.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);
@@ -67,6 +93,7 @@ export function parse(page,platform,asOf){
         [{label:"agenda",url:r.EventAgendaFile??r.agendaUrl},{label:"minutes",url:r.EventMinutesFile??r.minutesUrl},{label:"video",url:r.EventVideoPath??r.videoUrl}],r.EventAgendaStatusName??r.status);
     }
   }else{
+    if(platform==="civicplus_agendacenter"&&/catAgendaRow/.test(page.text))return rows;
     const html=page.text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");
     for(const m of html.matchAll(/<(tr|article|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)){
       // CivicPlus rows show "Posted Aug 18, 2026 4:59 PM" beside a date-only meeting. Never read a posting stamp as the meeting time.

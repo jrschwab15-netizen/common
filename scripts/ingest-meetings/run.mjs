@@ -1,11 +1,11 @@
-import {fromCover,productionTarget,meetingFeed,verified,outcome} from "./verification.mjs";
+import {fromCover,fromListing,productionTarget,meetingFeed,verified,outcome} from "./verification.mjs";
 import {stagingTarget} from "../staging-target.mjs";
 import {createClient} from "@supabase/supabase-js";
 import {readFile,mkdir,writeFile} from "node:fs/promises";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {fetchPage,links} from "../discover-municipal-sources.mjs";
-import {parse,nextPages} from "./adapters.mjs";
+import {parse,nextPages,agendaCenterListings} from "./adapters.mjs";
 process.env.TZ="America/New_York";
 const root="output/common-private/";
 await mkdir(root,{recursive:true});
@@ -67,7 +67,8 @@ async function ingest(source){
    const rows=parse(page,source.platform,new Date());
    const allowed=kind=>!production||source.kind==="meeting_portal"||source.kind===kind||(kind==="agenda"&&source.kind==="agendas");
    const known=new Set(rows.flatMap(r=>r.docs.map(d=>d.url)));
-   const extra=links(page).filter(l=>new URL(l.url).origin===new URL(page.url).origin&&/\/ViewFile\/(Agenda|Minutes)\/_\d{8}-\d+/i.test(l.url));
+   const listing=source.platform==="civicplus_agendacenter"&&/catAgendaRow/.test(page.text);
+   const extra=listing?[]:links(page).filter(l=>new URL(l.url).origin===new URL(page.url).origin&&/\/ViewFile\/(Agenda|Minutes)\/_\d{8}-\d+/i.test(l.url));
    let missed=0;
    for(const link of extra){
     const kind=/\/ViewFile\/Minutes/i.test(link.url)?"minutes":"agenda";
@@ -81,6 +82,21 @@ async function ingest(source){
      if(record){record.docs[0].loaded={file:{id:file.id,page:{checksum:file.page.checksum},finish:file.finish,body:Buffer.from(file.body.subarray(0,5)),bytes:file.body.length},info};rows.push(record)}
      else await file.finish();
     }catch{missed++}
+   }
+   // Read at most 45 new agendas a run and skip ones already stored, so a large Agenda Center fills in over a few runs.
+   let fresh=0;
+   if(listing&&allowed("agenda"))for(const item of agendaCenterListings(page,new Date())){
+    if(fresh>=45)break;
+    if((await ok(db.from("civic_documents").select("id").eq("url",item.agenda).limit(1))).length)continue;
+    fresh++;
+    try{
+     const file=await load(source,item.agenda);
+     if(file.body.subarray(0,5).toString()!=="%PDF-"){await file.finish();continue}
+     const info=extract(file);
+     const record=fromListing(item,info);
+     if(record){record.docs[0].loaded={file:{id:file.id,page:{checksum:file.page.checksum},finish:file.finish,body:Buffer.from(file.body.subarray(0,5)),bytes:file.body.length},info};rows.push(record)}
+     else await file.finish();
+    }catch(e){if(/time limit/i.test(e.message))throw e;missed++}
    }
    for(const link of links(page))if(/^(next|older|next page|previous month)/i.test(link.label)&&new URL(link.url).origin===new URL(source.url).origin)queue.push(link.url);
    for(const next of nextPages(page))if(new URL(next).origin===new URL(source.url).origin)queue.push(next);
