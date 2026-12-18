@@ -15,7 +15,7 @@ type IndexRow = {
   resolution: number; backlog: number; burden: number; resources: number;
 };
 
-function useIndex(slug?: string) {
+export function useIndex(slug?: string) {
   const [state, setState] = useState<{ rows?: IndexRow[]; error?: boolean }>({});
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -31,7 +31,7 @@ function useIndex(slug?: string) {
   return {...state,retry: () => setAttempt(count => count + 1)};
 }
 
-function Grade({ row }: { row: IndexRow }) {
+export function Grade({ row }: { row: IndexRow }) {
   return row.score === null ? <>Not yet rated · {row.all_time_reports ? "no published reports in the Index window" : "no published reports"}</>
     : <><strong>{row.grade} · {row.score.toFixed(1)}/100</strong> <small>{row.confidence}</small></>;
 }

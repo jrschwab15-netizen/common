@@ -11,7 +11,7 @@ test('public record uses real photos and clearly separates example response stag
 });
 test('My Reports sends guests to account choices and town access stays frontend only',async({page},info)=>{
  await page.setViewportSize({width:320,height:700});
- await page.goto('/');await page.getByRole('link',{name:'My Reports',exact:true}).click();
+ await page.goto('/');await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'You',exact:true}).click();
  await expect(page).toHaveURL(/#\/auth$/);
  await expect(page.getByRole('heading',{name:'Community member',exact:true})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
@@ -74,7 +74,7 @@ test('signed-in members can see their stats, update their name, and sign out', a
  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
  await trigger.click();
  await page.screenshot({ path: info.outputPath('signed-in-home.png') });
- await page.getByRole('link', { name: 'My Reports', exact: true }).click();
+ await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'You', exact: true }).click();
  const impact = page.getByRole('region', { name: 'My footprint', exact: true });
  await expect(impact).toBeVisible();
  await expect(impact.getByText('First Spot')).toBeVisible();

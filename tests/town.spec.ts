@@ -3,7 +3,7 @@ import {directory} from "./directory";
 test("town navigation remembers a verified selection and keeps missing scores empty",async({page})=>{
   await directory(page,"Boston");
   await page.goto("/#/town-commons/boston-ma-35");
-  await expect(page.getByText(/Follow-through/)).toBeVisible();
+  await expect(page.getByText(/Follow-through/).first()).toBeVisible();
   await expect(page.getByText(/still collecting meeting records/)).toBeVisible();
   const nav=page.getByRole("navigation",{name:"Main navigation"});
   await expect(nav.getByRole("link")).toHaveText(["Town","Threads","Report","Numbers","You"]);

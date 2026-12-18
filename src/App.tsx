@@ -1,5 +1,6 @@
 import {Welcome,Directory} from "./Welcome";
 import {rankTowns} from "./findTown";
+import towns from "../data/municipality-pages.json";
 import {trust} from "./trust";
 import {msg} from "./i18n";
 import {Watchlist} from "./Watch";
@@ -377,8 +378,12 @@ function PlacePage({selectTown,view}:{selectTown:(slug:string)=>void;view?:strin
   }, [slug]);
   if (loading)
     return (
-      <section className="page" role="status">
-        Loading community…
+      <section className="cv cv-town cv-loading" role="status" aria-label="Loading community…">
+        <div className="cv-skel cv-skel-h" />
+        <div className="cv-town-grid">
+          <div className="cv-stack"><div className="cv-skel cv-skel-dark" /><div className="cv-skel" /><div className="cv-skel" /></div>
+          <div className="cv-stack"><div className="cv-skel" /><div className="cv-skel" /></div>
+        </div>
       </section>
     );
   if (!p)
@@ -1744,7 +1749,7 @@ export default function App() {
       </a>
       <header className="shared-header">
         <div className="header-left"><Link className="wordmark" to="/" aria-label="Common home"><img src={import.meta.env.BASE_URL + "brand/common-mark.png"} alt=""/>common.</Link></div>
-        <Link className="switch-town" to="/search">{town ? town.split(/-(?:ma|nc|nj)-/)[0].replaceAll("-"," ") : msg("Find town")} ▾</Link>
+        <Link className="switch-town" to="/search">{town ? (towns.find(x=>x.slug===town)?.name ?? town.split(/-(?:ma|nc|nj)-/)[0].replaceAll("-"," ")) : msg("Find your town")} ▾</Link>
         <TownNav slug={town}/>
         {session ? <AccountMenu key={session.user.id + route.pathname} user={session.user} /> :
           authReady && <Link className="header-account header-login" to="/auth">Log in</Link>}
@@ -1815,52 +1820,23 @@ export default function App() {
           </section>
         )}
       </main>
-      {route.pathname !== "/report" && <div className="guide-links">
-        <Link to="/streets-guide?section=how">How it works</Link>
-        <Link to="/streets-guide?section=issues">Public reports</Link>
-        {!session && <Link to="/my-reports">My Reports</Link>}
-      </div>}
       {route.pathname !== "/report" && (
-      <footer>
-        <div className="footer-top">
-          <Link className="wordmark" to="/">
-            <img src={`${import.meta.env.BASE_URL}brand/common-mark.png`} alt="" />common.
-          </Link>
-          <p>
-            Public spaces.
-            <br />
-            Public record.
-          </p>
-          <Link className="textlink" to="/report">
-            Notice something? ↗
-          </Link>
-        </div>
-        <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} Common · openbeta.net</span>
-          <div>
-            <Link to="/town-commons">{msg("See how your town ranks")}</Link><Link to={session?"/my-reports":"/auth/member?return=%2Fmy-reports"}>{msg("My footprint")}</Link>
-            <Link to="/how-we-work">{msg("How we work")}</Link><Link to="/about">{msg("About")}</Link><Link to="/contact">{msg("Town clerks")}</Link><Link to="/corrections">{msg("Corrections")}</Link>
-            <Link to="/bot">{t("bot")}</Link>
-            {["methodology", "privacy", "terms", "accessibility", "safety", "support"].map(
-              (k) => (
-                <Link key={k} to={`/${k}`}>
-                  {k[0].toUpperCase() + k.slice(1)}
-                </Link>
-              ),
-            )}
+      <footer className="cv cv-footer">
+        <div className="cv-wrap cv-stack" style={{gap:18}}>
+          <div className="cv-row" style={{flexWrap:"wrap",alignItems:"flex-start"}}>
+            <Link className="cv-logo" to="/"><i></i>common</Link>
+            <nav aria-label={msg("Footer")}>
+              <Link to="/how-we-work">{msg("How we work")}</Link><Link to="/methodology">{msg("Methodology")}</Link><Link to="/corrections">{msg("Corrections")}</Link>
+              <Link to="/about">{msg("About")}</Link><Link to="/contact">{msg("For town clerks")}</Link><Link to="/support">{msg("Contact")}</Link>
+              <Link to="/streets-guide?section=how">{msg("Street reporting")}</Link><Link to="/bot">{t("bot")}</Link>
+              {["privacy","terms","accessibility","safety"].map(k=><Link key={k} to={"/"+k}>{k[0].toUpperCase()+k.slice(1)}</Link>)}
+            </nav>
           </div>
+          <p className="cv-xs" style={{color:"#8e9ab0"}}>© {new Date().getFullYear()} Common · openbeta.net · {msg("Independent and nonpartisan. Not an official town service and not an emergency service.")}</p>
         </div>
-        <small>
-          Not an emergency service. Coverage and agency routing vary by
-          jurisdiction.
-        </small>
       </footer>
       )}
-      {route.pathname !== "/" && !route.pathname.startsWith("/report") && !route.pathname.startsWith("/auth") && (
-        <Link className="mobile-report button" to="/report">
-          Quick Report ↗
-        </Link>
-      )}
+
     </div>
   );
 }
