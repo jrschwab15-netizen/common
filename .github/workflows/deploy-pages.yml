@@ -65,7 +65,12 @@ jobs:
           VITE_SUPABASE_URL: https://mtllkwmmuqmipavnxqpd.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_iBm8XG4NUrxSSIxv7mq1zw_ox3c4HE8
       - run: test "$(cat dist/CNAME)" = 'ourcommon.co'
-      - run: npm run test:e2e -- --workers=4
+      - run: npm run test:e2e -- --workers=4 --grep-invert "throttled phone"
+        env:
+          COMMON_E2E_PREVIEW: "1"
+          COMMON_E2E_CHROME_CHANNEL: chrome
+      - name: Run the phone timing check on its own so other tests don't slow it down
+        run: npm run test:e2e -- --workers=1 --grep "throttled phone"
         env:
           COMMON_E2E_PREVIEW: "1"
           COMMON_E2E_CHROME_CHANNEL: chrome
