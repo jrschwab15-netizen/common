@@ -39,3 +39,10 @@ it("follows only same-host OData next links",async()=>{
  expect(nextPages({url,text:JSON.stringify({value:[],"@odata.nextLink":"https://elsewhere.example/v1/Events"})})).toEqual([]);
  expect(nextPages({url,text:"<html></html>"})).toEqual([]);
 });
+
+it("never reads a CivicPlus posting stamp as the meeting time",()=>{
+ // Row shape from lexingtonma.gov/AgendaCenter, retrieved 2026-12-18.
+ const row=`<table><tr class="catAgendaRow"><td><h3 class="noMargin" id="_12212026-4546"><strong aria-label="Agenda for December 21, 2026"><abbr title="December">Dec</abbr> 21, 2026</strong> — Posted <abbr title="December">Dec</abbr> 17, 2026 4:48 PM </h3><p><a href="/AgendaCenter/ViewFile/Agenda/_12212026-4546">Appropriation Committee Meeting Agenda - December 21, 2026</a></p></td><td class="minutes"></td></tr></table>`;
+ const page={url:"https://www.lexingtonma.gov/AgendaCenter",text:`<h2>Appropriation Committee</h2>`+row};
+ expect(parse(page,"civicplus_agendacenter",new Date("2026-12-18T12:00:00-05:00"))).toEqual([]);
+});
