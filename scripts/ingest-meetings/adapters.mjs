@@ -9,6 +9,15 @@ export const adapters={
   novus:/novusagenda|MeetingView/i,laserfiche_weblink:/weblink|docview/i,
   municode_meetings:/municode|meeting-date/i,ecode360:/ecode360|publicdocuments/i,custom:/./
 };
+// Follow an OData API's own next-page link, only on the same host.
+export function nextPages(page){
+  if(!/^\s*\{/.test(page.text))return [];
+  let next;
+  try{next=JSON.parse(page.text)["@odata.nextLink"]}catch{return []}
+  if(typeof next!=="string")return [];
+  const url=new URL(next,page.url);
+  return url.protocol==="https:"&&url.origin===new URL(page.url).origin?[url.href]:[];
+}
 // Read a wall-clock time as Boston local time, whatever zone this process runs in.
 export function boston(wall){
   const m=wall?.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);

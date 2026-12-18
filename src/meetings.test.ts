@@ -30,3 +30,12 @@ it("converts Boston wall time across daylight saving",async()=>{
  expect(boston("2026-07-01T19:00:00")).toBe("2026-07-01T23:00:00.000Z");
  expect(boston("2026-12-15T19:00:00")).toBe("2026-12-16T00:00:00.000Z");
 });
+
+it("follows only same-host OData next links",async()=>{
+ // @ts-expect-error Node-only module
+ const {nextPages}=await import("../scripts/ingest-meetings/adapters.mjs");
+ const url="https://medfordma.api.civicclerk.com/v1/Events?$top=15";
+ expect(nextPages({url,text:JSON.stringify({value:[],"@odata.nextLink":"https://medfordma.api.civicclerk.com/v1/Events?$skip=15"})})).toEqual(["https://medfordma.api.civicclerk.com/v1/Events?$skip=15"]);
+ expect(nextPages({url,text:JSON.stringify({value:[],"@odata.nextLink":"https://elsewhere.example/v1/Events"})})).toEqual([]);
+ expect(nextPages({url,text:"<html></html>"})).toEqual([]);
+});

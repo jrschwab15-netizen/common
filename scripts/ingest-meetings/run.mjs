@@ -5,7 +5,7 @@ import {readFile,mkdir,writeFile} from "node:fs/promises";
 import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {fetchPage,links} from "../discover-municipal-sources.mjs";
-import {parse} from "./adapters.mjs";
+import {parse,nextPages} from "./adapters.mjs";
 process.env.TZ="America/New_York";
 const root="output/common-private/";
 await mkdir(root,{recursive:true});
@@ -83,6 +83,7 @@ async function ingest(source){
     }catch{missed++}
    }
    for(const link of links(page))if(/^(next|older|next page|previous month)/i.test(link.label)&&new URL(link.url).origin===new URL(source.url).origin)queue.push(link.url);
+   for(const next of nextPages(page))if(new URL(next).origin===new URL(source.url).origin)queue.push(next);
    if(!rows.length && !queue.length && seen.size===1){await finish();throw Error("No supported records")}
    for(const {docs,type,...entry} of rows){
      const body=await up("civic_bodies",{municipality_id:source.municipality_id,type,name:type.replaceAll("_"," "),data_source_id:id},"municipality_id,type");
