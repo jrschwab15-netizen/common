@@ -9,9 +9,14 @@ const boards={
 };
 // "Held in the Select Board meeting room" names a place, not the body that is meeting.
 export const withoutRooms=t=>t.replace(/\b(?:select\s*board|board of selectmen|selectmen'?s?|city council|town council|school committee|planning board)(?:'s)?\s+(?:meeting\s+)?(?:room|chambers?|hearing room|conference room)\b/gi," ");
+// Only the title, the text before the meeting date, says which board is meeting. Agenda items can mention other boards.
+export function titleOf(t){
+ const at=t.search(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}(?:st|nd|rd|th)?,? \d{4}|\b\d{1,2}[./-]\d{1,2}[./-]\d{4}\b|\b\d{4}-\d\d-\d\d\b/i);
+ return t.slice(0,at<0?400:Math.min(at,600));
+}
 export function verified({type,scheduled_at},kind,info){
  const heading=withoutRooms(info?.text_extracted?.slice(0,2).join(" ").replace(/\s+/g," ").slice(0,1800)??"")||undefined;
- if(info?.needs_ocr||!heading||!boards[type]?.test(heading)||!["agenda","minutes"].includes(kind))return false;
+ if(info?.needs_ocr||!heading||!boards[type]?.test(titleOf(heading))||!["agenda","minutes"].includes(kind))return false;
  const [m,d,y]=new Date(scheduled_at).toLocaleDateString("en-US",{timeZone:"America/New_York"}).split("/");
  const month=new Date(Date.UTC(+y,+m-1,+d)).toLocaleString("en-US",{month:"long",timeZone:"UTC"});
  const date=new RegExp("\\b(?:"+month.slice(0,3)+"(?:"+month.slice(3)+")?\\.? 0?"+d+"(?:st|nd|rd|th)?,? "+y+"|0?"+m+"[./-]0?"+d+"[./-]"+y+"|"+y+"-0?"+m+"-0?"+d+")\\b","i");
@@ -40,7 +45,7 @@ export function fromCover(url,info,asOf=new Date()){
  const header=withoutRooms(info.text_extracted?.[0]?.replace(/\s+/g," ").slice(0,1000)??"");
  const time=header.match(/\b(1[0-2]|0?[1-9]):([0-5]\d)\s*([ap])\.?m\.?/i);
  if(!time||/cancelled|canceled|public safety|fire department/i.test(header))return null;
- const types=Object.keys(boards).filter(t=>boards[t].test(header));
+ const types=Object.keys(boards).filter(t=>boards[t].test(titleOf(header)));
  if(types.length!==1)return null;
  const hour=Number(time[1])%12+(time[3].toLowerCase()==="p"?12:0);
  const when=new Date(Number(yyyy),Number(mm)-1,Number(dd),hour,Number(time[2]));
