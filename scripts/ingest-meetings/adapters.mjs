@@ -70,7 +70,7 @@ export function parse(page,platform,asOf){
     const html=page.text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,"");
     for(const m of html.matchAll(/<(tr|article|li)\b[^>]*>([\s\S]*?)<\/\1>/gi)){
       // CivicPlus rows show "Posted Aug 18, 2026 4:59 PM" beside a date-only meeting. Never read a posting stamp as the meeting time.
-      const text=m[2].replace(/<[^>]*>|&nbsp;/gi," ").replace(/\s+/g," ").replace(/\b(?:posted|amended|modified|updated)\s+[A-Z][a-z]+\.? \d{1,2},? \d{4}\s+(?:at )?\d{1,2}:\d\d(?:\s*[ap]\.?m\.?)?/gi," ");
+      const text=m[2].replace(/<[^>]*>|&nbsp;/gi," ").replace(/\s+/g," ").replace(/\b(?:posted|amended|modified|updated|revised)\s+(?:[A-Z][a-z]+\.? \d{1,2},? \d{4}|\d{1,2}\/\d{1,2}\/\d{4})\s+(?:at )?\d{1,2}:\d\d(?:\s*[ap]\.?m\.?)?/gi," ");
       const date=m[0].match(/datetime=["']([^"']+)/i)?.[1]??text.match(/(?:\d{1,2}\/\d{1,2}\/\d{4}|[A-Z][a-z]+ \d{1,2},? \d{4})\s+(?:at )?\d{1,2}:\d\d(?:\s*[ap]m)?/i)?.[0]?.replace(" at "," ");
       const files=links({...page,text:m[2]});
       const area=html.slice(Math.max(0,m.index-15000),m.index);

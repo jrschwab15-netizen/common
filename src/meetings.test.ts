@@ -46,3 +46,10 @@ it("never reads a CivicPlus posting stamp as the meeting time",()=>{
  const page={url:"https://www.lexingtonma.gov/AgendaCenter",text:`<h2>Appropriation Committee</h2>`+row};
  expect(parse(page,"civicplus_agendacenter",new Date("2026-12-18T12:00:00-05:00"))).toEqual([]);
 });
+
+it("never reads a REVISED stamp in an agenda title as the meeting time",()=>{
+ // Row text from lexingtonma.gov/AgendaCenter, retrieved 2026-12-18.
+ const row=`<table><tr class="catAgendaRow"><td><h3><strong>Dec 21, 2026</strong> — Posted Dec 17, 2026 3:07 PM</h3><p><a href="/AgendaCenter/ViewFile/Agenda/_12212026-4547">REVISED Select Board Hybrid Meeting Agenda with Executive Session - December 21, 2026 - REVISED 12/17/2026 3:07 PM</a></p></td></tr></table>`;
+ const page={url:"https://www.lexingtonma.gov/AgendaCenter",text:`<h2>Select Board</h2>`+row};
+ expect(parse(page,"civicplus_agendacenter",new Date("2026-12-18T12:00:00-05:00"))).toEqual([]);
+});
