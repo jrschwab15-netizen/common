@@ -7,8 +7,10 @@ const boards={
  school_committee:/\bschool committee\b/i,
  town_meeting:/\btown meeting\b/i
 };
+// "Held in the Select Board meeting room" names a place, not the body that is meeting.
+export const withoutRooms=t=>t.replace(/\b(?:select\s*board|board of selectmen|selectmen'?s?|city council|town council|school committee|planning board)(?:'s)?\s+(?:meeting\s+)?(?:room|chambers?|hearing room|conference room)\b/gi," ");
 export function verified({type,scheduled_at},kind,info){
- const heading=info?.text_extracted?.slice(0,2).join(" ").replace(/\s+/g," ").slice(0,1800);
+ const heading=withoutRooms(info?.text_extracted?.slice(0,2).join(" ").replace(/\s+/g," ").slice(0,1800)??"")||undefined;
  if(info?.needs_ocr||!heading||!boards[type]?.test(heading)||!["agenda","minutes"].includes(kind))return false;
  const [m,d,y]=new Date(scheduled_at).toLocaleDateString("en-US",{timeZone:"America/New_York"}).split("/");
  const month=new Date(Date.UTC(+y,+m-1,+d)).toLocaleString("en-US",{month:"long",timeZone:"UTC"});
@@ -35,7 +37,7 @@ export function fromCover(url,info,asOf=new Date()){
  if(!parts)return null;
  const [,label,mm,dd,yyyy]=parts;
  const kind=label.toLowerCase();
- const header=info.text_extracted?.[0]?.replace(/\s+/g," ").slice(0,1000)??"";
+ const header=withoutRooms(info.text_extracted?.[0]?.replace(/\s+/g," ").slice(0,1000)??"");
  const time=header.match(/\b(1[0-2]|0?[1-9]):([0-5]\d)\s*([ap])\.?m\.?/i);
  if(!time||/cancelled|canceled|public safety|fire department/i.test(header))return null;
  const types=Object.keys(boards).filter(t=>boards[t].test(header));
